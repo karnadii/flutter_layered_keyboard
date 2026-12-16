@@ -65,7 +65,7 @@ class _MathToolbar extends StatelessWidget {
   final VoidCallback? onClear;
 
   void _dispatch(KeyboardAction action) {
-    controller.tapKey(KeyBinding(action: action, label: ''));
+    controller.tapBinding(KeyBinding(action: action, label: ''));
   }
 
   @override
@@ -91,13 +91,13 @@ class _MathToolbar extends StatelessWidget {
             KeyboardBarButton(
               icon: KeyboardIcons.undo,
               semanticLabel: 'Undo',
-              enabled: history.canUndo,
+              isEnabled: history.canUndo,
               onPressed: () => _dispatch(const KeyboardAction.undo()),
             ),
             KeyboardBarButton(
               icon: KeyboardIcons.redo,
               semanticLabel: 'Redo',
-              enabled: history.canRedo,
+              isEnabled: history.canRedo,
               onPressed: () => _dispatch(const KeyboardAction.redo()),
             ),
             if (onClear != null)

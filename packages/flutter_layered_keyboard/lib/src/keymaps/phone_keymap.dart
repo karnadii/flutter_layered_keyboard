@@ -3,8 +3,9 @@ import 'dial_pad.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
+import '../models/key_legend.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 
 /// A 4×4 phone dial pad, drawn as Gboard draws it: on a digit key the
@@ -20,10 +21,10 @@ import '../models/keyboard_layer.dart';
 /// dial-pad layout the date, decimal and signed pads also use.
 abstract final class PhoneKeymap {
   /// The phone keymap.
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Phone',
     defaultLayerName: 'default',
-    layers: {'default': _defaultLayer, 'symbols': _symbolsLayer},
+    layers: [_defaultLayer, _symbolsLayer],
   );
 
   static final KeyboardLayer _defaultLayer = dialPadLayer(
@@ -67,7 +68,8 @@ abstract final class PhoneKeymap {
     showPressPopup: false,
     action: const KeyboardAction.character('0'),
     label: '0',
-    hintLabel: '',
+    // An empty printed legend keeps the alternate from becoming the hint.
+    legends: const {KeyLegendPosition.topRight: KeyLegend('')},
     alternates: [
       const KeyAlternate(action: KeyboardAction.character('+'), label: '+'),
     ],

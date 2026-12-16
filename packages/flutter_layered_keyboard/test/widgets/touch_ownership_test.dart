@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
@@ -10,17 +11,15 @@ const _c = KeyBinding(action: KeyboardAction.character('c'), label: 'c');
 const _d = KeyBinding(action: KeyboardAction.character('d'), label: 'd');
 const _at = KeyBinding(action: KeyboardAction.character('@'), label: '@');
 
-KeyboardKeymap _layers(
-  List<List<KeyBinding>> first,
-  List<List<KeyBinding>> second,
-) => KeyboardKeymap(
-  name: 'two',
-  defaultLayerName: 'first',
-  layers: {
-    'first': KeyboardLayer.rows('first', first),
-    'second': KeyboardLayer.rows('second', second),
-  },
-);
+Keymap _layers(List<List<KeyBinding>> first, List<List<KeyBinding>> second) =>
+    Keymap(
+      name: 'two',
+      defaultLayerName: 'first',
+      layers: [
+        KeyboardLayer.rows('first', first),
+        KeyboardLayer.rows('second', second),
+      ],
+    );
 
 /// Events of [type] emitted for [key], by identity of the binding.
 List<LayeredKeyboardEvent> _eventsFor(
@@ -28,7 +27,7 @@ List<LayeredKeyboardEvent> _eventsFor(
   LayeredKeyboardEventType type,
   KeyBinding key,
 ) => harness.events
-    .where((event) => event.type == type && identical(event.key, key))
+    .where((event) => event.type == type && identical(event.binding, key))
     .toList();
 
 /// Asserts that [key] produced exactly one down and one up, and no tap.
@@ -84,7 +83,7 @@ void main() {
 
       _expectOneRelease(harness, _a);
       expect(
-        harness.events.where((event) => identical(event.key, _at)),
+        harness.events.where((event) => identical(event.binding, _at)),
         isEmpty,
         reason: 'the key that replaced it must see no event',
       );
@@ -119,7 +118,7 @@ void main() {
 
       _expectOneRelease(harness, _a);
       expect(
-        harness.events.where((event) => identical(event.key, _at)),
+        harness.events.where((event) => identical(event.binding, _at)),
         isEmpty,
       );
     });
@@ -151,24 +150,24 @@ void main() {
 
       _expectOneRelease(harness, _a);
       expect(
-        harness.events.where((event) => identical(event.key, _b)),
+        harness.events.where((event) => identical(event.binding, _b)),
         isEmpty,
       );
     });
   });
 
   group('key removed mid-press', () {
-    KeyboardKeymap shrinking() => KeyboardKeymap(
+    Keymap shrinking() => Keymap(
       name: 'shrinking',
       defaultLayerName: 'tall',
-      layers: {
-        'tall': KeyboardLayer.rows('tall', [
+      layers: [
+        KeyboardLayer.rows('tall', [
           [const KeyBinding(action: KeyboardAction.backspace(), label: 'del')],
         ]),
-        'short': KeyboardLayer.rows('short', [
+        KeyboardLayer.rows('short', [
           [const KeyBinding(action: KeyboardAction.noop(), label: 'gone')],
         ]),
-      },
+      ],
     );
 
     testWidgets('stops repeat and tap, but still releases exactly once', (
@@ -183,13 +182,13 @@ void main() {
 
       harness.controller.switchLayer('short');
       await tester.pumpAndSettle();
-      final repeats = harness.count(LayeredKeyboardEventType.keyRepeat);
+      final shouldRepeat = harness.count(LayeredKeyboardEventType.keyRepeat);
 
       await tester.pump(const Duration(seconds: 1));
       expect(
         harness.count(LayeredKeyboardEventType.keyRepeat),
-        repeats,
-        reason: 'a press without a key repeats no more',
+        shouldRepeat,
+        reason: 'a press without a key shouldRepeat no more',
       );
       expect(
         harness.count(LayeredKeyboardEventType.keyUp),
@@ -202,7 +201,7 @@ void main() {
 
       final backspace = harness.events
           .firstWhere((event) => event.type == LayeredKeyboardEventType.keyDown)
-          .key;
+          .binding;
       _expectOneRelease(harness, backspace);
     });
 
@@ -217,17 +216,17 @@ void main() {
       );
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'popup',
           defaultLayerName: 'tall',
-          layers: {
-            'tall': KeyboardLayer.rows('tall', [
+          layers: [
+            KeyboardLayer.rows('tall', [
               [withAlternates],
             ]),
-            'short': KeyboardLayer.rows('short', [
+            KeyboardLayer.rows('short', [
               [const KeyBinding(action: KeyboardAction.noop(), label: 'gone')],
             ]),
-          },
+          ],
         ),
       );
 
@@ -263,17 +262,17 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'plain',
           defaultLayerName: 'tall',
-          layers: {
-            'tall': KeyboardLayer.rows('tall', [
+          layers: [
+            KeyboardLayer.rows('tall', [
               [_a],
             ]),
-            'short': KeyboardLayer.rows('short', [
+            KeyboardLayer.rows('short', [
               [_b],
             ]),
-          },
+          ],
         ),
       );
       final gesture = await tester.startGesture(
@@ -289,7 +288,7 @@ void main() {
       await tester.pumpAndSettle();
       _expectOneRelease(harness, _a);
       expect(
-        harness.events.where((event) => identical(event.key, _b)),
+        harness.events.where((event) => identical(event.binding, _b)),
         isEmpty,
       );
     });
@@ -304,17 +303,17 @@ void main() {
       );
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'hold-tap',
           defaultLayerName: 'tall',
-          layers: {
-            'tall': KeyboardLayer.rows('tall', [
+          layers: [
+            KeyboardLayer.rows('tall', [
               [holdCtrl],
             ]),
-            'short': KeyboardLayer.rows('short', [
+            KeyboardLayer.rows('short', [
               [_b],
             ]),
-          },
+          ],
         ),
       );
       final gesture = await tester.startGesture(
@@ -344,19 +343,18 @@ void main() {
       final momentary = KeyBinding.layerMomentary('symbols', label: '?123');
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'momentary',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [_a],
               [momentary],
             ]),
-            // Only one row: the held key is unmounted on the switch.
-            'symbols': KeyboardLayer.rows('symbols', [
+            KeyboardLayer.rows('symbols', [
               [_b],
             ]),
-          },
+          ],
         ),
       );
       final gesture = await tester.startGesture(
@@ -364,16 +362,22 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(harness.controller.currentLayerName, 'symbols');
-      expect(harness.controller.heldMomentaryKeys, hasLength(1));
+      expect(
+        KeyboardRuntime.of(harness.controller).heldMomentaryKeys,
+        hasLength(1),
+      );
 
       harness.controller.switchLayer('default');
       await tester.pumpAndSettle();
       expect(harness.count(LayeredKeyboardEventType.keyUp), 0);
-      expect(harness.controller.heldMomentaryKeys, hasLength(1));
+      expect(
+        KeyboardRuntime.of(harness.controller).heldMomentaryKeys,
+        hasLength(1),
+      );
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(harness.controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(harness.controller).heldMomentaryKeys, isEmpty);
       _expectOneRelease(harness, momentary);
     });
   });
@@ -403,7 +407,7 @@ void main() {
                   child: LayeredKeyboard(
                     controller: controller,
                     feedback: KeyboardFeedback.none,
-                    showPressPopups: false,
+                    behavior: const KeyboardBehavior(showPressPopups: false),
                   ),
                 ),
               ),
@@ -471,17 +475,17 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'two',
           defaultLayerName: 'tall',
-          layers: {
-            'tall': KeyboardLayer.rows('tall', [
+          layers: [
+            KeyboardLayer.rows('tall', [
               [_a, _b],
             ]),
-            'short': KeyboardLayer.rows('short', [
+            KeyboardLayer.rows('short', [
               [_a, const KeyBinding(action: KeyboardAction.noop(), label: 'x')],
             ]),
-          },
+          ],
         ),
       );
       final first = await tester.startGesture(tester.getCenter(find.text('a')));
@@ -547,7 +551,7 @@ void main() {
 
       _expectOneRelease(harness, _a);
       expect(
-        harness.events.where((event) => identical(event.key, _at)),
+        harness.events.where((event) => identical(event.binding, _at)),
         isEmpty,
       );
     });
@@ -570,7 +574,7 @@ void main() {
         LayeredKeyboard(
           controller: controller,
           feedback: KeyboardFeedback.none,
-          showPressPopups: false,
+          behavior: const KeyboardBehavior(showPressPopups: false),
         ),
       );
 
@@ -614,7 +618,7 @@ void main() {
         LayeredKeyboard(
           controller: controller,
           feedback: KeyboardFeedback.none,
-          showPressPopups: false,
+          behavior: const KeyboardBehavior(showPressPopups: false),
         ),
       );
 
@@ -633,7 +637,7 @@ void main() {
           events.where(
             (event) =>
                 event.type == LayeredKeyboardEventType.keyUp &&
-                identical(event.key, key),
+                identical(event.binding, key),
           ),
           hasLength(1),
           reason: 'one release for ${key.label}',

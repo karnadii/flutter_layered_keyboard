@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/widgets/keyboard_body.dart';
 
 class _ConstantHalfCurve extends Curve {
@@ -20,13 +21,11 @@ void main() {
       required double expectedBody,
       required double expectedScale,
     }) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       Widget keyboard = LayeredKeyboard(
         controller: controller,
-        width: widgetWidth,
+        sizing: KeyboardSizing.stretched(width: widgetWidth),
       );
       if (unbounded) {
         keyboard = SingleChildScrollView(
@@ -52,17 +51,17 @@ void main() {
     testWidgets('minWidth greater than maxWidth does not throw', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: LayeredKeyboard(
               controller: controller,
-              minWidth: 500,
-              maxWidth: 300,
+              sizing: const KeyboardSizing.stretched(
+                minWidth: 500,
+                maxWidth: 300,
+              ),
             ),
           ),
         ),
@@ -122,9 +121,7 @@ void main() {
       tester.view.physicalSize = const Size(3000, 2400);
       await tester.pump();
       addTearDown(() => tester.view.physicalSize = previousSize);
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -132,7 +129,10 @@ void main() {
             body: SizedBox(
               width: 1000,
               height: 400,
-              child: LayeredKeyboard(controller: controller, maxWidth: 1000),
+              child: LayeredKeyboard(
+                controller: controller,
+                sizing: const KeyboardSizing.stretched(maxWidth: 1000),
+              ),
             ),
           ),
         ),
@@ -148,9 +148,7 @@ void main() {
 
   group('momentary layer edge cases', () {
     test('holding two different momentary keys uses last layer', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
@@ -161,36 +159,34 @@ void main() {
         label: 'Nav',
       );
 
-      controller.pressKey(symKey);
+      KeyboardRuntime.of(controller).pressBinding(symKey);
       expect(controller.currentLayerName, 'symbols');
 
-      controller.pressKey(navKey);
+      KeyboardRuntime.of(controller).pressBinding(navKey);
       expect(controller.currentLayerName, 'symbolsAlt');
 
-      controller.releaseKey(symKey);
+      KeyboardRuntime.of(controller).releaseBinding(symKey);
       expect(controller.currentLayerName, 'symbolsAlt');
 
-      controller.releaseKey(navKey);
+      KeyboardRuntime.of(controller).releaseBinding(navKey);
       expect(controller.currentLayerName, 'default');
 
       controller.dispose();
     });
 
     test('duplicate keyDown does not double-count momentary layer', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
         label: '?123',
       );
 
-      controller.pressKey(symKey);
-      controller.pressKey(symKey); // duplicate
+      KeyboardRuntime.of(controller).pressBinding(symKey);
+      KeyboardRuntime.of(controller).pressBinding(symKey); // duplicate
       expect(controller.currentLayerName, 'symbols');
 
-      controller.releaseKey(symKey);
+      KeyboardRuntime.of(controller).releaseBinding(symKey);
       expect(controller.currentLayerName, 'default');
 
       controller.dispose();
@@ -201,7 +197,7 @@ void main() {
     test('long press event is emitted for keys without alternates', () {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
 
@@ -210,11 +206,11 @@ void main() {
         label: 'Custom',
       );
 
-      controller.longPressKey(key);
+      KeyboardRuntime.of(controller).longPressBinding(key);
 
       expect(events.length, 1);
       expect(events[0].type, LayeredKeyboardEventType.keyLongPress);
-      expect(events[0].key, key);
+      expect(events[0].binding, key);
 
       controller.dispose();
     });
@@ -230,7 +226,7 @@ void main() {
   group('KeyboardPopupTheme', () {
     test('effectivePopup returns sub-theme values', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -247,7 +243,7 @@ void main() {
 
     test('effectivePopup defaults when no sub-theme', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -276,7 +272,7 @@ void main() {
   group('KeyboardFocusTheme', () {
     test('defaults from empty KeyboardTheme', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -293,7 +289,7 @@ void main() {
 
     test('from sub-theme', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -314,7 +310,7 @@ void main() {
 
     test('sub-theme fully replaces defaults', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -342,7 +338,7 @@ void main() {
   group('KeyboardTheme copyWith with sub-themes', () {
     test('preserves sub-themes', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -355,7 +351,7 @@ void main() {
 
     test('replaces sub-themes', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -371,7 +367,7 @@ void main() {
       const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
       final copy = key.copyWith(label: 'A');
       expect(copy.label, 'A');
-      expect((copy.action as CharacterAction).value, 'a');
+      expect((copy.action as CharacterAction).character, 'a');
     });
 
     test('preserves original when no changes', () {
@@ -382,11 +378,11 @@ void main() {
     });
   });
 
-  group('KeyboardThemes with sub-themes', () {
+  group('KeyboardTheme with sub-themes', () {
     test('material presets have no focus sub-theme (uses flat fields)', () {
       for (final theme in <KeyboardTheme>[
-        KeyboardThemes.materialLight,
-        KeyboardThemes.materialDark,
+        KeyboardTheme.materialLight,
+        KeyboardTheme.materialDark,
       ]) {
         expect(theme.focus, isNull);
         // effectiveFocus should still work
@@ -405,13 +401,11 @@ void main() {
   });
   group('LayeredKeyboard lifecycle', () {
     testWidgets('swapping controllers clears pressed keys', (tester) async {
-      final first = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
-      final second = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final first = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+      final second = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(first.dispose);
       addTearDown(second.dispose);
-      final qKey = UsEnKeymap.defaultKeymap
+      final qKey = UsEnKeymap.standard
           .layerFor('default')
           .bindings
           .values
@@ -422,13 +416,13 @@ void main() {
         MaterialApp(home: LayeredKeyboard(controller: first)),
       );
       await tester.pump();
-      first.pressKey(qKey);
-      first.focusedKey = qKey;
+      KeyboardRuntime.of(first).pressBinding(qKey);
+      KeyboardRuntime.of(first).focusedBinding = qKey;
       await tester.pump();
       expect(
         tester
             .widget<LayeredKeyboardScope>(find.byType(LayeredKeyboardScope))
-            .pressedKeys!
+            .pressedBindings!
             .value,
         contains(qKey),
       );
@@ -437,29 +431,29 @@ void main() {
         MaterialApp(home: LayeredKeyboard(controller: second)),
       );
       await tester.pump();
-      expect(first.focusedKey, isNull);
+      expect(first.focusedBinding, isNull);
       expect(
         tester
             .widget<LayeredKeyboardScope>(find.byType(LayeredKeyboardScope))
-            .pressedKeys!
+            .pressedBindings!
             .value,
         isEmpty,
       );
     });
 
-    testWidgets('changing animationCurve rebuilds the curved animation', (
+    testWidgets('changing showCurve rebuilds the curved animation', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       Widget build({required bool visible, required Curve curve}) =>
           MaterialApp(
             home: LayeredKeyboard(
               controller: controller,
               isVisible: visible,
-              animationCurve: curve,
+              theme: KeyboardTheme.materialLight.copyWith(
+                motion: KeyboardMotionTheme(showCurve: curve),
+              ),
             ),
           );
       await tester.pumpWidget(build(visible: false, curve: Curves.linear));
@@ -479,11 +473,11 @@ void main() {
   });
 
   group('explicit height', () {
-    KeyboardKeymap fourRowKeymap() => KeyboardKeymap(
+    Keymap fourRowKeymap() => Keymap(
       name: 'FourRows',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           for (var r = 0; r < 4; r++)
             [
               KeyBinding(
@@ -492,7 +486,7 @@ void main() {
               ),
             ],
         ]),
-      },
+      ],
     );
 
     Future<LayeredKeyboardController> pumpKeyboard(
@@ -515,11 +509,11 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.materialLight,
-              // Width 400 with the default baseWidth 400 gives a scale factor
-              // of 1.0, so intrinsic row height is exactly keyHeight (52).
-              width: 400,
-              height: height,
+              theme: KeyboardTheme.materialLight,
+              // Width 400 with the default baseWidth 400 gives a scale
+              // factor of 1.0, so intrinsic row height is exactly
+              // keyHeight (52).
+              sizing: KeyboardSizing.stretched(width: 400, height: height),
             ),
           ),
         ),
@@ -566,14 +560,14 @@ void main() {
       final rowSize = tester.getSize(find.byType(LayeredKeyboardKey).first);
       expect(
         rowSize.height,
-        closeTo(KeyboardThemes.materialLight.keyHeight, 1.0),
+        closeTo(KeyboardTheme.materialLight.keyHeight, 1.0),
       );
       final bodyHeight = tester
           .getSize(find.byKey(const ValueKey('layered-keyboard-body')))
           .height;
       expect(
         bodyHeight,
-        closeTo(4 * KeyboardThemes.materialLight.keyHeight, 2.0),
+        closeTo(4 * KeyboardTheme.materialLight.keyHeight, 2.0),
       );
     });
 
@@ -599,7 +593,10 @@ void main() {
       final controller = LayeredKeyboardController(keymap: fourRowKeymap());
       addTearDown(controller.dispose);
       expect(
-        () => LayeredKeyboard(controller: controller, height: -1),
+        () => LayeredKeyboard(
+          controller: controller,
+          sizing: KeyboardSizing.stretched(height: -1),
+        ),
         throwsA(
           isA<AssertionError>().having(
             (error) => error.message.toString(),

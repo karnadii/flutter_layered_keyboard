@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_overlay_manager.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 /// An alternate popup must not outlive the state that opened
 /// it, and its dim count must be released against the correct controller.
@@ -19,17 +20,17 @@ void main() {
     ],
   );
 
-  KeyboardKeymap keymap() => KeyboardKeymap(
+  Keymap keymap() => Keymap(
     name: 'lifecycle',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [owner],
       ]),
-      'other': KeyboardLayer.rows('other', [
+      KeyboardLayer.rows('other', [
         [const KeyBinding(action: KeyboardAction.character('z'), label: 'z')],
       ]),
-    },
+    ],
   );
 
   Widget buildKeyboard({
@@ -42,7 +43,7 @@ void main() {
           controller: controller,
           isVisible: isVisible,
           feedback: KeyboardFeedback.none,
-          showPressPopups: false,
+          behavior: const KeyboardBehavior(showPressPopups: false),
         ),
       ),
     );
@@ -63,7 +64,7 @@ void main() {
     await tester.pumpWidget(buildKeyboard(controller: controller));
     await tester.pumpAndSettle();
     final gesture = await openPopup(tester);
-    expect(controller.shouldDim, isTrue);
+    expect(KeyboardRuntime.of(controller).shouldDim, isTrue);
 
     await tester.pumpWidget(
       buildKeyboard(controller: controller, isVisible: false),
@@ -71,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AlternatePopup), findsNothing);
-    expect(controller.shouldDim, isFalse);
+    expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
     await gesture.up();
   });
 
@@ -88,7 +89,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AlternatePopup), findsNothing);
-    expect(controller.shouldDim, isFalse);
+    expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
     await gesture.up();
   });
 
@@ -101,19 +102,19 @@ void main() {
     await tester.pumpAndSettle();
     final gesture = await openPopup(tester);
 
-    controller.keymap = KeyboardKeymap(
+    controller.keymap = Keymap(
       name: 'replacement',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [const KeyBinding(action: KeyboardAction.character('q'), label: 'q')],
         ]),
-      },
+      ],
     );
     await tester.pumpAndSettle();
 
     expect(find.byType(AlternatePopup), findsNothing);
-    expect(controller.shouldDim, isFalse);
+    expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
     await gesture.up();
   });
 
@@ -140,7 +141,7 @@ void main() {
                   controller: controller,
                   isVisible: isVisible,
                   feedback: KeyboardFeedback.none,
-                  showPressPopups: false,
+                  behavior: const KeyboardBehavior(showPressPopups: false),
                 ),
               ),
               ListenableBuilder(
@@ -155,7 +156,7 @@ void main() {
     await tester.pumpAndSettle();
     final gesture = await tester.startGesture(tester.getCenter(find.text('e')));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(controller.shouldDim, isTrue);
+    expect(KeyboardRuntime.of(controller).shouldDim, isTrue);
 
     visible.value = false;
     await tester.pump();
@@ -163,7 +164,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
     expect(find.byType(AlternatePopup), findsNothing);
-    expect(controller.shouldDim, isFalse);
+    expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
 
     await gesture.up();
     await tester.pumpAndSettle();
@@ -194,7 +195,7 @@ void main() {
               controller: controller,
               isVisible: isVisible,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),
@@ -243,7 +244,7 @@ void main() {
                 builder: (_, controller, _) => LayeredKeyboard(
                   controller: controller,
                   feedback: KeyboardFeedback.none,
-                  showPressPopups: false,
+                  behavior: const KeyboardBehavior(showPressPopups: false),
                 ),
               ),
               ListenableBuilder(
@@ -258,7 +259,7 @@ void main() {
     await tester.pumpAndSettle();
     final gesture = await tester.startGesture(tester.getCenter(find.text('e')));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(old.shouldDim, isTrue);
+    expect(KeyboardRuntime.of(old).shouldDim, isTrue);
 
     selected.value = replacement;
     await tester.pump();
@@ -266,7 +267,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
     expect(find.byType(AlternatePopup), findsNothing);
-    expect(old.shouldDim, isFalse);
+    expect(KeyboardRuntime.of(old).shouldDim, isFalse);
 
     await gesture.up();
     await tester.pumpAndSettle();
@@ -294,7 +295,7 @@ void main() {
               LayeredKeyboard(
                 controller: controller,
                 feedback: KeyboardFeedback.none,
-                showPressPopups: false,
+                behavior: const KeyboardBehavior(showPressPopups: false),
               ),
               ListenableBuilder(
                 listenable: controller,
@@ -308,13 +309,13 @@ void main() {
     await tester.pumpAndSettle();
     final gesture = await tester.startGesture(tester.getCenter(find.text('e')));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(controller.shouldDim, isTrue);
+    expect(KeyboardRuntime.of(controller).shouldDim, isTrue);
 
     await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(controller.shouldDim, isFalse);
+    expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
     await gesture.up();
   });
 
@@ -344,13 +345,13 @@ void main() {
             KeyAlternate(action: KeyboardAction.character('$i'), label: '$i'),
       ),
       highlightedIndex: 0,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       offset: Offset.zero,
       size: const Size(36, 52),
       scaleFactor: 1.0,
       isUpperCase: false,
     );
-    expect(controller.shouldDim, isTrue);
+    expect(KeyboardRuntime.of(controller).shouldDim, isTrue);
 
     manager.dismissAll();
     controller.dispose();
@@ -368,18 +369,18 @@ void main() {
     await tester.pumpWidget(buildKeyboard(controller: old));
     await tester.pumpAndSettle();
     final gesture = await openPopup(tester);
-    expect(old.shouldDim, isTrue);
+    expect(KeyboardRuntime.of(old).shouldDim, isTrue);
 
     await tester.pumpWidget(buildKeyboard(controller: replacement));
     await tester.pumpAndSettle();
 
     expect(find.byType(AlternatePopup), findsNothing);
     expect(
-      old.shouldDim,
+      KeyboardRuntime.of(old).shouldDim,
       isFalse,
       reason: 'old controller dim must be released',
     );
-    expect(replacement.shouldDim, isFalse);
+    expect(KeyboardRuntime.of(replacement).shouldDim, isFalse);
     await gesture.up();
   });
 }

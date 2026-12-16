@@ -1,5 +1,5 @@
 import '../models/key_binding.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import 'letter_keymap_builder.dart';
 
 /// The Indonesian letters keymap: a US QWERTY layout whose long-press
@@ -26,7 +26,7 @@ abstract final class IndonesianKeymap {
   );
 
   /// The Indonesian letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+  static final Keymap standard = buildLetterKeymapFromRows(
     name: 'Indonesian',
     rows: rows,
   );

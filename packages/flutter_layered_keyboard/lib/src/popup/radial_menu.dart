@@ -9,8 +9,8 @@ import 'radial_menu_geometry.dart';
 /// The arc of actions shown above the keys while a radial menu is open.
 ///
 /// It lives in the app's overlay and ignores pointers: the finger keeps
-/// driving the menu through the region below. The highlighted item grows and
-/// takes the region's accent colour, the rest the popup's surface colour.
+/// driving the menu through the sensor below. The highlighted item grows and
+/// takes the sensor's accent colour, the rest the popup's surface colour.
 @internal
 class RadialMenuPopup extends StatelessWidget {
   /// Creates the arc of [items] at [geometry].
@@ -19,7 +19,7 @@ class RadialMenuPopup extends StatelessWidget {
     required this.geometry,
     required this.items,
     required this.highlightedIndex,
-    required this.regionTheme,
+    required this.sensorTheme,
     required this.popupTheme,
     required this.textColor,
     required this.labelStyle,
@@ -36,8 +36,8 @@ class RadialMenuPopup extends StatelessWidget {
   /// The item drawn highlighted, or -1.
   final int highlightedIndex;
 
-  /// The region colours the arc is drawn with.
-  final KeyboardRegionTheme regionTheme;
+  /// The sensor colours the arc is drawn with.
+  final KeyboardSensorTheme sensorTheme;
 
   /// The popup colours the arc is drawn with.
   final KeyboardPopupTheme popupTheme;
@@ -56,23 +56,23 @@ class RadialMenuPopup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final hasReducedMotion = MediaQuery.disableAnimationsOf(context);
     final textScaler = MediaQuery.textScalerOf(context);
     final background =
         popupTheme.backgroundColor ??
-        regionTheme.backgroundColor ??
+        sensorTheme.backgroundColor ??
         const Color(0xFF000000);
     final highlight =
-        regionTheme.accentColor ?? popupTheme.highlightColor ?? textColor;
+        sensorTheme.accentColor ?? popupTheme.highlightColor ?? textColor;
     final highlightText =
-        regionTheme.onAccentColor ?? popupTheme.highlightTextColor ?? textColor;
+        sensorTheme.onAccentColor ?? popupTheme.highlightTextColor ?? textColor;
     final idleText = popupTheme.textColor ?? textColor;
     final centre = geometry.downPosition - origin;
     final hubRadius = 9 * scaleFactor;
 
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: reducedMotion ? 1 : 0, end: 1),
-      duration: reducedMotion
+      tween: Tween<double>(begin: hasReducedMotion ? 1 : 0, end: 1),
+      duration: hasReducedMotion
           ? Duration.zero
           : const Duration(milliseconds: 200),
       builder: (context, t, _) => Stack(
@@ -106,7 +106,7 @@ class RadialMenuPopup extends StatelessWidget {
                 scaleFactor,
                 labelStyle,
                 textScaler,
-                reducedMotion,
+                hasReducedMotion,
               ),
           if (highlightedIndex >= 0 && highlightedIndex < items.length)
             _item(
@@ -120,7 +120,7 @@ class RadialMenuPopup extends StatelessWidget {
               scaleFactor,
               labelStyle,
               textScaler,
-              reducedMotion,
+              hasReducedMotion,
             ),
         ],
       ),
@@ -138,7 +138,7 @@ class RadialMenuPopup extends StatelessWidget {
     double scaleFactor,
     TextStyle labelStyle,
     TextScaler textScaler,
-    bool reducedMotion,
+    bool hasReducedMotion,
   ) => _buildItem(
     index,
     t,
@@ -154,7 +154,7 @@ class RadialMenuPopup extends StatelessWidget {
       scaleFactor: scaleFactor,
       labelStyle: labelStyle,
       textScaler: textScaler,
-      reducedMotion: reducedMotion,
+      hasReducedMotion: hasReducedMotion,
     ),
   );
 
@@ -192,7 +192,7 @@ class _RadialMenuCell extends StatelessWidget {
     required this.labelStyle,
     required this.scaleFactor,
     required this.textScaler,
-    required this.reducedMotion,
+    required this.hasReducedMotion,
   });
 
   final RadialMenuItem item;
@@ -204,11 +204,11 @@ class _RadialMenuCell extends StatelessWidget {
   final TextStyle labelStyle;
   final double scaleFactor;
   final TextScaler textScaler;
-  final bool reducedMotion;
+  final bool hasReducedMotion;
 
   @override
   Widget build(BuildContext context) {
-    final duration = reducedMotion
+    final duration = hasReducedMotion
         ? Duration.zero
         : const Duration(milliseconds: 110);
     final color = isHighlighted ? highlightText : idleText;

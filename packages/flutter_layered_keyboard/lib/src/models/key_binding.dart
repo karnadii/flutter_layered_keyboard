@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../behaviors/key_behavior.dart';
 import '../icons/keyboard_icons.dart';
-import '../theme/keyboard_theme.dart';
+import '../theme/key_style.dart';
 import 'key_alternate.dart';
-import 'key_hint_alignment.dart';
-import 'key_id.dart';
 import 'key_label_builder.dart';
+import 'key_legend.dart';
 import 'key_role.dart';
 import 'keyboard_action.dart';
 
@@ -14,8 +14,9 @@ import 'keyboard_action.dart';
 ///
 /// A [KeyBinding] is a row item of one unit, so ordinary rows list bindings
 /// directly. [RowSpan] gives one key another width, [RowSplit] shares one cell
-/// between several keys, [RowRegion] puts a region in a key's place and [RowGap]
-/// leaves empty space, so widths, splits and gaps belong to the layout, not to the binding.
+/// between several keys, [RowSensor] puts a sensor in a key's place and [RowGap]
+/// leaves empty space, so widths, splits and gaps belong to the layout, not to
+/// the binding.
 abstract interface class RowItem {}
 
 /// A key of a row, [flex] units wide.
@@ -105,30 +106,30 @@ final class RowSplit implements RowItem {
   String toString() => 'RowSplit.${axis.name}($keys, units: $units)';
 }
 
-/// A region in the place of a key, [flex] units wide.
+/// A sensor in the place of a key, [flex] units wide.
 ///
 /// It looks as large as a key of that width: its face has the same gap around
-/// it and the same corners. It shows the sensor that `KeyboardKeymap.sensors`
+/// it and the same corners. It shows the sensor that `Keymap.sensors`
 /// names [id].
 ///
 /// ```dart
 /// KeyboardLayer.rows(
 ///   'letters',
 ///   [
-///     [KeyBinding.char('g'), const RowRegion('stick'), KeyBinding.char('h')],
+///     [KeyBinding.character('g'), const RowSensor('stick'), KeyBinding.character('h')],
 ///   ],
 ///   sensorBindings: const {'stick': DirectionBinding.arrows()},
 /// );
 /// ```
 @immutable
-final class RowRegion implements RowItem {
-  /// Creates a place for the region [id], [flex] units wide.
+final class RowSensor implements RowItem {
+  /// Creates a place for the sensor [id], [flex] units wide.
   ///
   /// [flex] must be finite and greater than zero.
-  const RowRegion(this.id, {this.flex = 1.0})
-    : assert(flex > 0, 'RowRegion.flex must be > 0');
+  const RowSensor(this.id, {this.flex = 1.0})
+    : assert(flex > 0, 'RowSensor.flex must be > 0');
 
-  /// The region id a layer binds.
+  /// The sensor id a layer binds.
   final String id;
 
   /// The width in row units.
@@ -137,13 +138,13 @@ final class RowRegion implements RowItem {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RowRegion && other.id == id && other.flex == flex;
+      other is RowSensor && other.id == id && other.flex == flex;
 
   @override
   int get hashCode => Object.hash(id, flex);
 
   @override
-  String toString() => 'RowRegion($id, $flex)';
+  String toString() => 'RowSensor($id, $flex)';
 }
 
 /// Empty space in a row, [flex] units wide.
@@ -175,9 +176,16 @@ final class RowGap implements RowItem {
 /// The named constructors cover common keys. Use the unnamed constructor for
 /// everything else.
 ///
+/// Every named constructor takes the same presentation parameters -
+/// `primaryLegend`, `label`, `icon`, `primaryPosition`, `legends`,
+/// `activeIcon`, `style`, `semanticLabel`, `role`, `alternates`,
+/// `labelBuilder` and `data` - except `transparent` and `noop`, which show
+/// nothing of their own, so presentation parameters would be meaningless on
+/// them.
+///
 /// ```dart
 /// final row = [
-///   KeyBinding.char('1', shifted: '!'),
+///   KeyBinding.character('1', shifted: '!'),
 ///   const KeyBinding.space(),
 ///   const KeyBinding.backspace(),
 /// ];
@@ -185,311 +193,376 @@ final class RowGap implements RowItem {
 @immutable
 class KeyBinding implements RowItem {
   /// Creates a key that runs [action].
+  ///
+  /// [primaryLegend] is what the key mainly shows; [label] and [icon] are
+  /// shorthands that build one when it is not given. [legends] are printed at
+  /// their positions beside it.
+  ///
+  /// A [primaryLegend] with an icon and text draws both. With the shorthands
+  /// only the icon is drawn, and the label names the key.
   const KeyBinding({
     required this.action,
-    this.label,
-    this.icon,
+    KeyLegend? primaryLegend,
+    String? label,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.themeOverride,
+    this.style,
     this.alternates = const [],
     this.semanticLabel,
     this.role,
     this.shiftedLabel,
     this.shiftedAction,
-    this.hintLabel,
-    this.hintAlignment,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.showPressPopup,
     this.showLongPressSemantics,
-    this.releaseWithoutMovingTypesKey = false,
+    this.shouldTypeKeyOnReleaseWithoutMoving = false,
     this.enableBackspaceWordSwipe = true,
     this.alternatePopupOrientation,
-    this.id,
-  });
+    this.fallThroughId,
+    this.data,
+  }) : assert(
+         primaryLegend == null || (label == null && icon == null),
+         'A key takes primaryLegend or label and icon, not both',
+       ),
+       _legend = primaryLegend,
+       _isWhole = primaryLegend != null,
+       _label = label,
+       _icon = icon;
 
   /// Creates a slot that shows the key of the layer below (`&trans`).
   ///
-  /// With [id], the key below is found by id instead of by position, so the
-  /// layers may arrange their keys differently.
-  const KeyBinding.transparent({this.id})
+  /// With [fallThroughId], the key below is found by that id instead of by
+  /// position, so the layers may arrange their keys differently.
+  ///
+  /// No presentation parameters: a transparent slot shows the key below
+  /// it, so a label, icon or legend of its own would never be drawn.
+  const KeyBinding.transparent({this.fallThroughId, this.data})
     : action = const KeyboardAction.transparent(),
-      label = '',
-      icon = null,
+      _legend = const KeyLegend(''),
+      _isWhole = false,
+      _label = null,
+      _icon = null,
+      primaryPosition = null,
+      legends = const {},
       activeIcon = null,
-      themeOverride = null,
+      style = null,
       alternates = const [],
       semanticLabel = null,
       role = null,
       shiftedLabel = null,
       shiftedAction = null,
-      hintLabel = null,
-      hintAlignment = null,
       labelBuilder = null,
-      hintBuilder = null,
-      caption = null,
       showPressPopup = null,
       showLongPressSemantics = null,
-      releaseWithoutMovingTypesKey = false,
+      shouldTypeKeyOnReleaseWithoutMoving = false,
       enableBackspaceWordSwipe = true,
       alternatePopupOrientation = null;
 
   /// Creates a blank key that does nothing (`&none`).
-  const KeyBinding.noop()
+  ///
+  /// No presentation parameters: a blank key shows nothing of its own.
+  const KeyBinding.noop({this.data})
     : action = const KeyboardAction.noop(),
-      label = '',
-      icon = null,
+      _legend = const KeyLegend(''),
+      _isWhole = false,
+      _label = null,
+      _icon = null,
+      primaryPosition = null,
+      legends = const {},
       activeIcon = null,
-      themeOverride = null,
+      style = null,
       alternates = const [],
       semanticLabel = null,
       role = KeyRole.action,
       shiftedLabel = null,
       shiftedAction = null,
-      hintLabel = null,
-      hintAlignment = null,
       labelBuilder = null,
-      hintBuilder = null,
-      caption = null,
       showPressPopup = null,
       showLongPressSemantics = null,
-      releaseWithoutMovingTypesKey = false,
+      shouldTypeKeyOnReleaseWithoutMoving = false,
       enableBackspaceWordSwipe = true,
       alternatePopupOrientation = null,
-      id = null;
+      fallThroughId = null;
 
   /// Creates a Shift key.
   const KeyBinding.shift({
-    this.label = '⇧',
-    this.icon,
+    KeyLegend? primaryLegend,
+    String? label = '⇧',
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = const KeyboardAction.shift(),
-       alternates = const [],
+    this.data,
+  }) : _legend = primaryLegend,
+       _isWhole = primaryLegend != null,
+       // The shorthand fields are private, so their named parameters can't
+       // be initializing formals.
+       // ignore: prefer_initializing_formals
+       _label = label,
+       // ignore: prefer_initializing_formals
+       _icon = icon,
+       action = const KeyboardAction.shift(),
        shiftedLabel = null,
        shiftedAction = null,
-       hintLabel = null,
-       hintAlignment = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = const KeyId('shift');
+       fallThroughId = 'shift';
 
   /// Creates a Backspace key.
   const KeyBinding.backspace({
-    this.label = '⌫',
-    this.icon = KeyboardIcons.backspace,
+    KeyLegend? primaryLegend,
+    String? label = '⌫',
+    IconData? icon = KeyboardIcons.backspace,
+    this.primaryPosition,
+    this.legends = const {},
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = const KeyboardAction.backspace(),
-       activeIcon = null,
-       alternates = const [],
+    this.data,
+  }) : _legend = primaryLegend,
+       _isWhole = primaryLegend != null,
+       // The shorthand fields are private, so their named parameters can't
+       // be initializing formals.
+       // ignore: prefer_initializing_formals
+       _label = label,
+       // ignore: prefer_initializing_formals
+       _icon = icon,
+       action = const KeyboardAction.backspace(),
        shiftedLabel = null,
        shiftedAction = null,
-       hintLabel = null,
-       hintAlignment = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = const KeyId('backspace');
+       fallThroughId = 'backspace';
 
   /// Creates an Enter key.
   const KeyBinding.enter({
-    this.label = '↵',
-    this.icon = KeyboardIcons.enter,
+    KeyLegend? primaryLegend,
+    String? label = '↵',
+    IconData? icon = KeyboardIcons.enter,
+    this.primaryPosition,
+    this.legends = const {},
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = const KeyboardAction.enter(),
-       activeIcon = null,
-       alternates = const [],
+    this.data,
+  }) : _legend = primaryLegend,
+       _isWhole = primaryLegend != null,
+       // The shorthand fields are private, so their named parameters can't
+       // be initializing formals.
+       // ignore: prefer_initializing_formals
+       _label = label,
+       // ignore: prefer_initializing_formals
+       _icon = icon,
+       action = const KeyboardAction.enter(),
        shiftedLabel = null,
        shiftedAction = null,
-       hintLabel = null,
-       hintAlignment = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = const KeyId('enter');
+       fallThroughId = 'enter';
 
   /// Creates a spacebar.
   const KeyBinding.space({
-    this.label = '',
-    this.role,
-    this.themeOverride,
-    this.semanticLabel,
-    this.hintLabel,
-    this.hintAlignment,
-  }) : action = const KeyboardAction.space(),
-       icon = null,
-       activeIcon = null,
-       alternates = const [],
-       shiftedLabel = null,
-       shiftedAction = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
-       showPressPopup = null,
-       showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
-       enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = const KeyId('space');
-
-  /// Creates a key that types [value].
-  ///
-  /// [shifted] is typed instead while Shift is on, such as `!` on `1`.
-  KeyBinding.char(
-    String value, {
-    this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
-    String? label,
-    String? shifted,
-    String? hintLabel,
-    this.hintAlignment,
+    KeyLegend? primaryLegend,
+    String? label = '',
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
+    this.activeIcon,
     this.alternates = const [],
     this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = KeyboardAction.character(value),
-       label = label ?? value,
-       icon = null,
-       activeIcon = null,
+    this.data,
+  }) : _legend = primaryLegend,
+       _isWhole = primaryLegend != null,
+       // The shorthand fields are private, so their named parameters can't
+       // be initializing formals.
+       // ignore: prefer_initializing_formals
+       _label = label,
+       // ignore: prefer_initializing_formals
+       _icon = icon,
+       action = const KeyboardAction.space(),
+       shiftedLabel = null,
+       shiftedAction = null,
+       showPressPopup = null,
+       showLongPressSemantics = null,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
+       enableBackspaceWordSwipe = true,
+       fallThroughId = 'space';
+
+  /// Creates a key that types [character].
+  ///
+  /// [shifted] is typed instead while Shift is on, such as `!` on `1`.
+  KeyBinding.character(
+    String character, {
+    KeyLegend? primaryLegend,
+    String? label,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
+    String? shifted,
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
+    this.role,
+    this.style,
+    this.semanticLabel,
+    this.data,
+  }) : _legend = _legendOf(primaryLegend, label ?? character, icon),
+       _isWhole = primaryLegend != null,
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.character(character),
        shiftedLabel = shifted,
        shiftedAction = shifted != null
            ? KeyboardAction.character(shifted)
            : null,
-       hintLabel = hintLabel ?? (alternates.isEmpty ? shifted : null),
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that switches to [layerName] (`&to`).
   KeyBinding.layerTo(
     String layerName, {
+    KeyLegend? primaryLegend,
     String? label,
-    this.icon,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = KeyboardAction.layerTo(layerName),
-       label = label ?? layerName,
-       activeIcon = null,
-       alternates = const [],
+    this.data,
+  }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _isWhole = primaryLegend != null,
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.layerTo(layerName),
        shiftedLabel = null,
        shiftedAction = null,
-       hintLabel = null,
-       hintAlignment = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that shows [layerName] while held (`&mo`).
   KeyBinding.layerMomentary(
     String layerName, {
+    KeyLegend? primaryLegend,
     String? label,
-    this.icon,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = KeyboardAction.layerMomentary(layerName),
-       label = label ?? layerName,
-       activeIcon = null,
-       alternates = const [],
+    this.data,
+  }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _isWhole = primaryLegend != null,
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.layerMomentary(layerName),
        shiftedLabel = null,
        shiftedAction = null,
-       hintLabel = null,
-       hintAlignment = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that turns [layerName] on and off (`&tog`).
   KeyBinding.layerToggle(
     String layerName, {
+    KeyLegend? primaryLegend,
     String? label,
-    this.icon,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = KeyboardAction.layerToggle(layerName),
-       label = label ?? layerName,
-       activeIcon = null,
-       alternates = const [],
+    this.data,
+  }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _isWhole = primaryLegend != null,
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.layerToggle(layerName),
        shiftedLabel = null,
        shiftedAction = null,
-       hintLabel = null,
-       hintAlignment = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that shows [layerName] for one key press (`&sl`).
   KeyBinding.layerSticky(
     String layerName, {
+    KeyLegend? primaryLegend,
     String? label,
-    this.icon,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = KeyboardAction.layerSticky(layerName),
-       label = label ?? layerName,
-       activeIcon = null,
-       alternates = const [],
+    this.data,
+  }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _isWhole = primaryLegend != null,
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.layerSticky(layerName),
        shiftedLabel = null,
        shiftedAction = null,
-       hintLabel = null,
-       hintAlignment = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that runs [tap] when tapped and [hold] when held, like
   /// `&lt` and `&mt`.
@@ -499,125 +572,231 @@ class KeyBinding implements RowItem {
     Duration? tappingTerm,
     HoldTapFlavor? flavor,
     Duration? requirePriorIdle,
-    this.label,
-    this.hintLabel,
-    this.hintAlignment,
-    this.icon,
+    KeyLegend? primaryLegend,
+    String? label,
+    this.primaryPosition,
+    this.legends = const {},
+    IconData? icon,
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = KeyboardAction.holdTap(
+    this.data,
+  }) : _legend = _legendOf(primaryLegend, label, icon),
+       _isWhole = primaryLegend != null,
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.holdTap(
          tap: tap,
          hold: hold,
          tappingTerm: tappingTerm,
          flavor: flavor,
          requirePriorIdle: requirePriorIdle,
        ),
-       activeIcon = null,
-       alternates = const [],
        shiftedLabel = null,
        shiftedAction = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
+
+  /// Creates a key driven by [behavior] deciding over time what its press
+  /// means.
+  ///
+  /// The presentation parameters are the other factories': [primaryLegend]
+  /// (or [label] and [icon]) shows at rest, [legends] are printed around it,
+  /// and [alternates] are offered by a long press as for any key.
+  KeyBinding.behavior(
+    KeyBehavior behavior, {
+    KeyLegend? primaryLegend,
+    String? label,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
+    this.role,
+    this.style,
+    this.semanticLabel,
+    this.data,
+  }) : _legend = _legendOf(primaryLegend, label, icon),
+       _isWhole = primaryLegend != null,
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.behavior(behavior),
+       shiftedLabel = null,
+       shiftedAction = null,
+       showPressPopup = null,
+       showLongPressSemantics = null,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
+       enableBackspaceWordSwipe = true,
+       fallThroughId = null;
 
   /// Creates a Ctrl, Alt, Meta or Shift key.
   KeyBinding.modifier(
     ModifierType type, {
-    this.label,
-    this.icon,
+    KeyLegend? primaryLegend,
+    String? label,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = KeyboardAction.modifier(type),
-       activeIcon = null,
-       alternates = const [],
+    this.data,
+  }) : _legend = _legendOf(primaryLegend, label, icon),
+       _isWhole = primaryLegend != null,
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.modifier(type),
        shiftedLabel = null,
        shiftedAction = null,
-       hintLabel = null,
-       hintAlignment = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that types all of [value].
   KeyBinding.macro(
     String value, {
+    KeyLegend? primaryLegend,
     String? label,
-    this.icon,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = KeyboardAction.macro(value),
-       label = label ?? value,
-       activeIcon = null,
-       alternates = const [],
+    this.data,
+  }) : _legend = _legendOf(primaryLegend, label ?? value, icon),
+       _isWhole = primaryLegend != null,
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.macro(value),
        shiftedLabel = null,
        shiftedAction = null,
-       hintLabel = null,
-       hintAlignment = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that runs [actions] in order.
   KeyBinding.macroSequence(
     List<KeyboardAction> actions, {
-    required String this.label,
-    this.icon,
+    required String label,
+    KeyLegend? primaryLegend,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
+    this.activeIcon,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
-  }) : action = KeyboardAction.macroSequence(actions),
-       activeIcon = null,
-       alternates = const [],
+    this.data,
+  }) : _legend = _legendOf(primaryLegend, label, icon),
+       _isWhole = primaryLegend != null,
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.macroSequence(actions),
        shiftedLabel = null,
        shiftedAction = null,
-       hintLabel = null,
-       hintAlignment = null,
-       labelBuilder = null,
-       hintBuilder = null,
-       caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
-       alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// What the key does.
   final KeyboardAction action;
 
-  /// The text on the key.
-  final String? label;
+  /// What the key mainly shows.
+  ///
+  /// It sits at [primaryPosition], or at the theme's position for the primary
+  /// legend when that is null. [label] and [icon] are its text and icon.
+  KeyLegend? get primaryLegend =>
+      _legend ??
+      (_label == null && _icon == null ? null : KeyLegend(_label, icon: _icon));
 
-  /// An icon shown instead of [label].
-  final IconData? icon;
+  /// Whether the key draws its primary legend's text beside its icon.
+  ///
+  /// Only a legend the author passed as [primaryLegend] does. With the [label]
+  /// and [icon] shorthands the icon stands alone and the label names the key,
+  /// as on Backspace.
+  @internal
+  bool get showsIconBesideText {
+    final legend = _legend;
+    return _isWhole &&
+        legend?.icon != null &&
+        (legend?.text?.isNotEmpty ?? false);
+  }
+
+  /// Whether the author passed [primaryLegend] itself.
+  final bool _isWhole;
+
+  /// The legend given whole, or null when the shorthands are used.
+  final KeyLegend? _legend;
+
+  /// The text shorthand, used only when [_legend] is null.
+  final String? _label;
+
+  /// The icon shorthand, used only when [_legend] is null.
+  final IconData? _icon;
+
+  /// A legend from a whole one or its shorthands, whichever is given.
+  static KeyLegend? _legendOf(
+    KeyLegend? legend,
+    String? label,
+    IconData? icon,
+  ) {
+    if (legend != null) return legend;
+    if (label == null && icon == null) return null;
+    return KeyLegend(label, icon: icon);
+  }
+
+  /// Where the primary legend sits, or null for the theme's legend layout.
+  final KeyLegendPosition? primaryPosition;
+
+  /// The legends printed at fixed positions, besides the primary one.
+  ///
+  /// They always show, whatever `KeyboardBehavior.showKeyHints` and
+  /// `showKeyCaptions` say, and they suppress the legend the keyboard would
+  /// generate at the same position. An empty legend suppresses it without
+  /// drawing anything. The primary position always holds the primary legend,
+  /// so an entry there is ignored.
+  final Map<KeyLegendPosition, KeyLegend> legends;
+
+  /// The text of [primaryLegend], if it has any.
+  String? get label => primaryLegend?.text;
+
+  /// The icon of [primaryLegend], if it has one.
+  IconData? get icon => primaryLegend?.icon;
 
   /// An icon shown while the key is active, such as a latched modifier. Null
   /// keeps [icon].
   final IconData? activeIcon;
 
-  /// Colors and styles for this key only.
-  final KeyboardTheme? themeOverride;
+  /// Colors and styles for this key only, merged over the theme's values
+  /// for the key's role.
+  final KeyStyle? style;
 
   /// The choices offered by a long press.
   ///
@@ -626,9 +805,9 @@ class KeyBinding implements RowItem {
 
   /// Arranges this key's alternates popup as a row or a column.
   ///
-  /// Null uses the keyboard's `LayeredKeyboard.alternatePopupOrientation`,
-  /// which is horizontal by default. A key's own theme override is not
-  /// involved: this is a field of the binding.
+  /// Null uses the keyboard's `KeyboardBehavior.alternatePopupOrientation`,
+  /// which is horizontal by default. A key's own [style] is not involved:
+  /// this is a field of the binding.
   final AlternatePopupOrientation? alternatePopupOrientation;
 
   /// What screen readers say, in place of the label derived from [action].
@@ -643,35 +822,11 @@ class KeyBinding implements RowItem {
   /// What the key does while Shift is on. Caps Lock alone does not use it.
   final KeyboardAction? shiftedAction;
 
-  /// The small text in the top right corner.
-  ///
-  /// When null, keys with [alternates] fall back to the first alternate's
-  /// [KeyAlternate.label], or to the character or text it types. An empty
-  /// string hides the hint.
-  ///
-  /// A hint that would touch the label shrinks, and is left out if it would
-  /// become unreadable.
-  final String? hintLabel;
-
-  /// Where the hint is, whatever is in the way.
-  ///
-  /// Null follows [KeyboardTheme.hintAlignment], and moves the hint when a
-  /// floating region takes its place.
-  final KeyHintAlignment? hintAlignment;
-
   /// Draws the key's content in place of [icon] and [label], on the keycap and
   /// in its popups.
-  final KeyLabelBuilder? labelBuilder;
-
-  /// Draws the corner hint in place of [hintLabel].
-  final KeyLabelBuilder? hintBuilder;
-
-  /// A small name under the label, such as `gamma` under `γ`.
   ///
-  /// It never moves the label or changes the key's size. It shrinks to fit, and
-  /// is left out if it would become unreadable. Screen readers skip it, so put
-  /// the name in [semanticLabel] too.
-  final String? caption;
+  /// It draws the primary legend only; a [KeyLegend.builder] draws any other.
+  final KeyLabelBuilder? labelBuilder;
 
   /// Whether pressing the key shows a preview above it.
   ///
@@ -686,20 +841,28 @@ class KeyBinding implements RowItem {
 
   /// Whether a long press released without moving types the key itself rather
   /// than the first alternate.
-  final bool releaseWithoutMovingTypesKey;
+  final bool shouldTypeKeyOnReleaseWithoutMoving;
 
   /// Whether sliding left on a Backspace key deletes whole words.
   final bool enableBackspaceWordSwipe;
 
   /// Names this key across layers, for transparent keys that fall through by
-  /// id instead of by position. Null falls through by position.
+  /// this id instead of by position. Null falls through by position.
   ///
   /// `KeyBinding.space`, `enter`, `backspace` and `shift` set their own, and
   /// [KeyBinding.transparent] takes one as a parameter. Other named
-  /// constructors leave it null, so give a key built from a raw action an id
-  /// with [copyWith]. [copyWith] keeps the id when the action changes, and
-  /// cannot clear it; build a new key to drop it.
-  final KeyId? id;
+  /// constructors leave it null, so give a key built from a raw action a
+  /// [fallThroughId] with [copyWith]. [copyWith] keeps it when the action
+  /// changes, and cannot clear it; build a new key to drop it.
+  final String? fallThroughId;
+
+  /// Arbitrary host metadata for this key.
+  ///
+  /// The package never reads it: `keyBuilder`, `labelBuilder` (through
+  /// `KeyLabelInfo.binding`) and event listeners (`event.binding.data`) can
+  /// read it to recognise or annotate the key from their own code. It is part
+  /// of equality and hashing, like every other field.
+  final Object? data;
 
   /// [role], or the role that suits [action].
   KeyRole get effectiveRole => role ?? _inferRole(action);
@@ -780,7 +943,7 @@ class KeyBinding implements RowItem {
     };
 
     if (resolvedAction is CharacterAction && (isShifted || isCapsLocked)) {
-      final value = resolvedAction.value;
+      final value = resolvedAction.character;
       if (value.length == 1) return value.toUpperCase();
     }
 
@@ -811,10 +974,13 @@ class KeyBinding implements RowItem {
       HoldTapAction(:final tap) => tap,
       _ => action,
     };
-    final label = this.label ?? '';
+    final customLabel = resolvedAction is CustomAction
+        ? (resolvedAction.label ?? resolvedAction.semanticLabel)
+        : null;
+    final label = this.label ?? customLabel ?? '';
     if (resolvedAction is CharacterAction &&
         (isShifted || isCapsLocked) &&
-        resolvedAction.value.length == 1) {
+        resolvedAction.character.length == 1) {
       return label.toUpperCase();
     }
     return label;
@@ -823,33 +989,38 @@ class KeyBinding implements RowItem {
   /// A copy with the given fields replaced. Null arguments change nothing.
   KeyBinding copyWith({
     KeyboardAction? action,
+    KeyLegend? primaryLegend,
+    KeyLegendPosition? primaryPosition,
+    Map<KeyLegendPosition, KeyLegend>? legends,
     String? label,
     IconData? icon,
     IconData? activeIcon,
-    KeyboardTheme? themeOverride,
+    KeyStyle? style,
     List<KeyAlternate>? alternates,
     AlternatePopupOrientation? alternatePopupOrientation,
     String? semanticLabel,
     KeyRole? role,
     String? shiftedLabel,
     KeyboardAction? shiftedAction,
-    String? hintLabel,
-    KeyHintAlignment? hintAlignment,
     KeyLabelBuilder? labelBuilder,
-    KeyLabelBuilder? hintBuilder,
-    String? caption,
     bool? showPressPopup,
     bool? showLongPressSemantics,
-    bool? releaseWithoutMovingTypesKey,
+    bool? shouldTypeKeyOnReleaseWithoutMoving,
     bool? enableBackspaceWordSwipe,
-    KeyId? id,
+    String? fallThroughId,
+    Object? data,
   }) {
+    final legend = primaryLegend ?? _legendWith(label, icon);
+    final isWhole = primaryLegend != null || _isWhole;
     return KeyBinding(
       action: action ?? this.action,
-      label: label ?? this.label,
-      icon: icon ?? this.icon,
+      primaryLegend: isWhole ? legend : null,
+      label: isWhole ? null : legend?.text,
+      icon: isWhole ? null : legend?.icon,
+      primaryPosition: primaryPosition ?? this.primaryPosition,
+      legends: legends ?? this.legends,
       activeIcon: activeIcon ?? this.activeIcon,
-      themeOverride: themeOverride ?? this.themeOverride,
+      style: style ?? this.style,
       alternates: alternates ?? this.alternates,
       alternatePopupOrientation:
           alternatePopupOrientation ?? this.alternatePopupOrientation,
@@ -857,19 +1028,30 @@ class KeyBinding implements RowItem {
       role: role ?? this.role,
       shiftedLabel: shiftedLabel ?? this.shiftedLabel,
       shiftedAction: shiftedAction ?? this.shiftedAction,
-      hintLabel: hintLabel ?? this.hintLabel,
-      hintAlignment: hintAlignment ?? this.hintAlignment,
       labelBuilder: labelBuilder ?? this.labelBuilder,
-      hintBuilder: hintBuilder ?? this.hintBuilder,
-      caption: caption ?? this.caption,
       showPressPopup: showPressPopup ?? this.showPressPopup,
       showLongPressSemantics:
           showLongPressSemantics ?? this.showLongPressSemantics,
-      releaseWithoutMovingTypesKey:
-          releaseWithoutMovingTypesKey ?? this.releaseWithoutMovingTypesKey,
+      shouldTypeKeyOnReleaseWithoutMoving:
+          shouldTypeKeyOnReleaseWithoutMoving ??
+          this.shouldTypeKeyOnReleaseWithoutMoving,
       enableBackspaceWordSwipe:
           enableBackspaceWordSwipe ?? this.enableBackspaceWordSwipe,
-      id: id ?? this.id,
+      fallThroughId: fallThroughId ?? this.fallThroughId,
+      data: data ?? this.data,
+    );
+  }
+
+  /// [primaryLegend] with [label] and [icon] replaced when they are given.
+  KeyLegend? _legendWith(String? label, IconData? icon) {
+    final legend = primaryLegend;
+    if (label == null && icon == null) return legend;
+    return KeyLegend(
+      label ?? legend?.text,
+      icon: icon ?? legend?.icon,
+      style: legend?.style,
+      scale: legend?.scale ?? 1,
+      builder: legend?.builder,
     );
   }
 
@@ -878,25 +1060,25 @@ class KeyBinding implements RowItem {
       identical(this, other) ||
       other is KeyBinding &&
           other.action == action &&
-          other.label == label &&
-          other.icon == icon &&
+          other.primaryLegend == primaryLegend &&
+          other.showsIconBesideText == showsIconBesideText &&
+          other.primaryPosition == primaryPosition &&
+          mapEquals(other.legends, legends) &&
           other.activeIcon == activeIcon &&
-          other.themeOverride == themeOverride &&
+          other.style == style &&
           other.semanticLabel == semanticLabel &&
           other.role == role &&
           other.shiftedLabel == shiftedLabel &&
           other.shiftedAction == shiftedAction &&
-          other.hintLabel == hintLabel &&
-          other.hintAlignment == hintAlignment &&
           other.labelBuilder == labelBuilder &&
-          other.hintBuilder == hintBuilder &&
-          other.caption == caption &&
           other.showPressPopup == showPressPopup &&
           other.showLongPressSemantics == showLongPressSemantics &&
-          other.releaseWithoutMovingTypesKey == releaseWithoutMovingTypesKey &&
+          other.shouldTypeKeyOnReleaseWithoutMoving ==
+              shouldTypeKeyOnReleaseWithoutMoving &&
           other.enableBackspaceWordSwipe == enableBackspaceWordSwipe &&
           other.alternatePopupOrientation == alternatePopupOrientation &&
-          other.id == id &&
+          other.fallThroughId == fallThroughId &&
+          other.data == data &&
           _alternatesEqual(other.alternates);
 
   bool _alternatesEqual(List<KeyAlternate> other) {
@@ -910,24 +1092,25 @@ class KeyBinding implements RowItem {
   @override
   int get hashCode => Object.hash(
     action,
-    label,
-    icon,
+    primaryLegend,
+    showsIconBesideText,
+    primaryPosition,
+    Object.hashAllUnordered(
+      legends.entries.map((entry) => Object.hash(entry.key, entry.value)),
+    ),
     activeIcon,
-    themeOverride,
+    style,
     semanticLabel,
     role,
     shiftedLabel,
     shiftedAction,
-    Object.hash(hintLabel, hintAlignment),
     labelBuilder,
-    hintBuilder,
-    caption,
     showPressPopup,
     showLongPressSemantics,
-    releaseWithoutMovingTypesKey,
+    shouldTypeKeyOnReleaseWithoutMoving,
     enableBackspaceWordSwipe,
     alternatePopupOrientation,
-    id,
+    Object.hash(fallThroughId, data),
     Object.hashAll(alternates),
   );
 }

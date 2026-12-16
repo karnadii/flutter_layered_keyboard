@@ -1,34 +1,11 @@
-import 'dart:typed_data';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../devices/fake_device_output.dart';
 import '../keymaps/keypad_text_fixture.dart';
-
-/// Allows minor cross-platform font anti-aliasing differences (e.g. macOS vs
-/// Linux Skia) while still failing on real visual or layout regressions.
-class _TolerantGoldenComparator extends LocalFileComparator {
-  _TolerantGoldenComparator(super.testFile, {required this.threshold});
-
-  final double threshold;
-
-  @override
-  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
-    final result = await GoldenFileComparator.compareLists(
-      imageBytes,
-      await getGoldenBytes(golden),
-    );
-    if (!result.passed && result.diffPercent <= threshold) {
-      return true;
-    }
-    if (!result.passed) {
-      final error = await generateFailureOutput(result, golden, basedir);
-      throw FlutterError(error);
-    }
-    return true;
-  }
-}
+import 'tolerant_golden_comparator.dart';
 
 const _gamepadLayout = KeyboardLayout(
   'gamepad',
@@ -37,22 +14,22 @@ const _gamepadLayout = KeyboardLayout(
     rows: 3,
     cells: [
       GridCell(
-        node: KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
+        node: KeySlot('y', shape: KeyShape.ellipse()),
         column: 1,
         row: 0,
       ),
       GridCell(
-        node: KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
+        node: KeySlot('x', shape: KeyShape.ellipse()),
         column: 0,
         row: 1,
       ),
       GridCell(
-        node: KeySlot(KeyId('b'), shape: KeyShape.ellipse()),
+        node: KeySlot('b', shape: KeyShape.ellipse()),
         column: 2,
         row: 1,
       ),
       GridCell(
-        node: KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
+        node: KeySlot('a', shape: KeyShape.ellipse()),
         column: 1,
         row: 2,
       ),
@@ -60,22 +37,50 @@ const _gamepadLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _gamepadKeymap() => KeyboardKeymap(
+const _marksLayout = KeyboardLayout(
+  'marks',
+  RowNode([
+    LayoutChild.flex(KeySlot('a'), 1),
+    LayoutChild.flex(KeySlot('b'), 1),
+    LayoutChild.flex(KeySlot('c'), 1),
+    LayoutChild.flex(KeySlot('d'), 1),
+  ]),
+);
+
+Keymap _marksKeymap() => Keymap(
+  name: 'marks',
+  defaultLayerName: 'default',
+  layouts: const [_marksLayout],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: 'marks',
+      bindings: {
+        'a': KeyBinding.character('a'),
+        'b': KeyBinding.character('b'),
+        'c': KeyBinding.character('c'),
+        'd': KeyBinding.character('d'),
+      },
+    ),
+  ],
+);
+
+Keymap _gamepadKeymap() => Keymap(
   name: 'gamepad',
   defaultLayerName: 'default',
-  layouts: const {'gamepad': _gamepadLayout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: const [_gamepadLayout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: 'gamepad',
       bindings: {
-        const KeyId('y'): KeyBinding.char('y', label: 'Y'),
-        const KeyId('x'): KeyBinding.char('x', label: 'X'),
-        const KeyId('b'): KeyBinding.char('b', label: 'B'),
-        const KeyId('a'): KeyBinding.char('a', label: 'A'),
+        'y': KeyBinding.character('y', label: 'Y'),
+        'x': KeyBinding.character('x', label: 'X'),
+        'b': KeyBinding.character('b', label: 'B'),
+        'a': KeyBinding.character('a', label: 'A'),
       },
     ),
-  },
+  ],
 );
 
 const _canvasGamepadLayout = KeyboardLayout(
@@ -85,88 +90,88 @@ const _canvasGamepadLayout = KeyboardLayout(
     height: 6,
     children: [
       // Shoulder buttons along the top.
-      PlacedChild(
-        KeySlot(KeyId('l1'), shape: KeyShape.stadium()),
+      CanvasChild(
+        KeySlot('l1', shape: KeyShape.stadium()),
         x: 0.3,
         y: 0.4,
         width: 3,
         height: 0.8,
       ),
-      PlacedChild(
-        KeySlot(KeyId('r1'), shape: KeyShape.stadium()),
+      CanvasChild(
+        KeySlot('r1', shape: KeyShape.stadium()),
         x: 4.7,
         y: 0.4,
         width: 3,
         height: 0.8,
       ),
       // D-pad cluster on the left.
-      PlacedChild(
-        KeySlot(KeyId('up'), shape: KeyShape.roundedRectangle()),
+      CanvasChild(
+        KeySlot('up', shape: KeyShape.roundedRectangle()),
         x: 1.2,
         y: 2.4,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('left'), shape: KeyShape.roundedRectangle()),
+      CanvasChild(
+        KeySlot('left', shape: KeyShape.roundedRectangle()),
         x: 0.2,
         y: 3.4,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('right'), shape: KeyShape.roundedRectangle()),
+      CanvasChild(
+        KeySlot('right', shape: KeyShape.roundedRectangle()),
         x: 2.2,
         y: 3.4,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('down'), shape: KeyShape.roundedRectangle()),
+      CanvasChild(
+        KeySlot('down', shape: KeyShape.roundedRectangle()),
         x: 1.2,
         y: 4.4,
         width: 1,
         height: 1,
       ),
       // Start and Select pills between the clusters.
-      PlacedChild(
-        KeySlot(KeyId('select'), shape: KeyShape.stadium()),
+      CanvasChild(
+        KeySlot('select', shape: KeyShape.stadium()),
         x: 3.55,
         y: 3,
         width: 0.9,
         height: 0.6,
       ),
-      PlacedChild(
-        KeySlot(KeyId('start'), shape: KeyShape.stadium()),
+      CanvasChild(
+        KeySlot('start', shape: KeyShape.stadium()),
         x: 3.55,
         y: 4,
         width: 0.9,
         height: 0.6,
       ),
       // Face buttons in a diamond on the right.
-      PlacedChild(
-        KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
+      CanvasChild(
+        KeySlot('y', shape: KeyShape.ellipse()),
         x: 6,
         y: 2.4,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
+      CanvasChild(
+        KeySlot('x', shape: KeyShape.ellipse()),
         x: 5,
         y: 3.4,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('b'), shape: KeyShape.ellipse()),
+      CanvasChild(
+        KeySlot('b', shape: KeyShape.ellipse()),
         x: 7,
         y: 3.4,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
+      CanvasChild(
+        KeySlot('a', shape: KeyShape.ellipse()),
         x: 6,
         y: 4.4,
         width: 1,
@@ -176,82 +181,79 @@ const _canvasGamepadLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _canvasGamepadKeymap() => KeyboardKeymap(
+Keymap _canvasGamepadKeymap() => Keymap(
   name: 'canvas-gamepad',
   defaultLayerName: 'default',
-  layouts: const {'canvas-gamepad': _canvasGamepadLayout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: const [_canvasGamepadLayout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: 'canvas-gamepad',
       bindings: {
-        const KeyId('l1'): KeyBinding.char('q', label: 'L1'),
-        const KeyId('r1'): KeyBinding.char('e', label: 'R1'),
-        const KeyId('up'): const KeyBinding(
-          action: KeyboardAction.arrowUp(),
-          label: '↑',
-        ),
-        const KeyId('left'): const KeyBinding(
+        'l1': KeyBinding.character('q', label: 'L1'),
+        'r1': KeyBinding.character('e', label: 'R1'),
+        'up': const KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
+        'left': const KeyBinding(
           action: KeyboardAction.arrowLeft(),
           label: '←',
         ),
-        const KeyId('right'): const KeyBinding(
+        'right': const KeyBinding(
           action: KeyboardAction.arrowRight(),
           label: '→',
         ),
-        const KeyId('down'): const KeyBinding(
+        'down': const KeyBinding(
           action: KeyboardAction.arrowDown(),
           label: '↓',
         ),
-        const KeyId('select'): KeyBinding.char(' ', label: 'SEL'),
-        const KeyId('start'): KeyBinding.char(' ', label: 'START'),
-        const KeyId('y'): KeyBinding.char('y', label: 'Y'),
-        const KeyId('x'): KeyBinding.char('x', label: 'X'),
-        const KeyId('b'): KeyBinding.char('b', label: 'B'),
-        const KeyId('a'): KeyBinding.char('a', label: 'A'),
+        'select': KeyBinding.character(' ', label: 'SEL'),
+        'start': KeyBinding.character(' ', label: 'START'),
+        'y': KeyBinding.character('y', label: 'Y'),
+        'x': KeyBinding.character('x', label: 'X'),
+        'b': KeyBinding.character('b', label: 'B'),
+        'a': KeyBinding.character('a', label: 'A'),
       },
     ),
-  },
+  ],
 );
 
-const _touchpadRegionLayout = KeyboardLayout(
-  'touchpad-region',
+const _touchpadSensorLayout = KeyboardLayout(
+  'touchpad-sensor',
   CanvasNode(
     width: 8,
     height: 4,
     children: [
       // A large touchpad on the left.
-      PlacedChild(
-        RegionSlot('touchpad', shape: KeyShape.roundedRectangle(radius: 0.08)),
+      CanvasChild(
+        SensorSlot('touchpad', shape: KeyShape.roundedRectangle(radius: 0.08)),
         x: 0.4,
         y: 0.4,
         width: 4.4,
         height: 3.2,
       ),
       // A few keys beside it.
-      PlacedChild(
-        KeySlot(KeyId('up'), shape: KeyShape.roundedRectangle()),
+      CanvasChild(
+        KeySlot('up', shape: KeyShape.roundedRectangle()),
         x: 5.2,
         y: 0.4,
         width: 1.2,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('left'), shape: KeyShape.roundedRectangle()),
+      CanvasChild(
+        KeySlot('left', shape: KeyShape.roundedRectangle()),
         x: 5.2,
         y: 1.5,
         width: 0.55,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('right'), shape: KeyShape.roundedRectangle()),
+      CanvasChild(
+        KeySlot('right', shape: KeyShape.roundedRectangle()),
         x: 5.85,
         y: 1.5,
         width: 0.55,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('down'), shape: KeyShape.roundedRectangle()),
+      CanvasChild(
+        KeySlot('down', shape: KeyShape.roundedRectangle()),
         x: 5.2,
         y: 2.6,
         width: 1.2,
@@ -261,58 +263,49 @@ const _touchpadRegionLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _touchpadRegionKeymap() => const KeyboardKeymap(
-  name: 'touchpad-region',
+Keymap _touchpadSensorKeymap() => const Keymap(
+  name: 'touchpad-sensor',
   defaultLayerName: 'default',
-  layouts: {'touchpad-region': _touchpadRegionLayout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: [_touchpadSensorLayout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
-      layoutId: 'touchpad-region',
+      layoutId: 'touchpad-sensor',
       bindings: {
-        KeyId('up'): KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
-        KeyId('left'): KeyBinding(
-          action: KeyboardAction.arrowLeft(),
-          label: '←',
-        ),
-        KeyId('right'): KeyBinding(
-          action: KeyboardAction.arrowRight(),
-          label: '→',
-        ),
-        KeyId('down'): KeyBinding(
-          action: KeyboardAction.arrowDown(),
-          label: '↓',
-        ),
+        'up': KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
+        'left': KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
+        'right': KeyBinding(action: KeyboardAction.arrowRight(), label: '→'),
+        'down': KeyBinding(action: KeyboardAction.arrowDown(), label: '↓'),
       },
       sensorBindings: {'touchpad': TouchpadBinding()},
     ),
-  },
+  ],
   sensors: {'touchpad': TouchpadSensor()},
 );
 
-const _stickRegionLayout = KeyboardLayout(
-  'stick-regions',
+const _stickSensorLayout = KeyboardLayout(
+  'stick-sensors',
   CanvasNode(
     width: 8,
     height: 4,
     children: [
-      PlacedChild(
-        RegionSlot('joystick', shape: KeyShape.ellipse()),
+      CanvasChild(
+        SensorSlot('joystick', shape: KeyShape.ellipse()),
         x: 0.3,
         y: 0.3,
         width: 3.2,
         height: 3.2,
       ),
-      PlacedChild(
-        RegionSlot('dpad', shape: KeyShape.roundedRectangle(radius: 0.1)),
+      CanvasChild(
+        SensorSlot('dpad', shape: KeyShape.roundedRectangle(radius: 0.1)),
         x: 3.9,
         y: 0.3,
         width: 3.2,
         height: 3.2,
       ),
-      PlacedChild(KeySlot(KeyId('a')), x: 6.9, y: 1.4, width: 1, height: 1.2),
-      PlacedChild(
-        RegionSlot('stick'),
+      CanvasChild(KeySlot('a'), x: 6.9, y: 1.4, width: 1, height: 1.2),
+      CanvasChild(
+        SensorSlot('stick'),
         x: 7.15,
         y: 1.5,
         width: 0.6,
@@ -322,20 +315,17 @@ const _stickRegionLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _stickRegionKeymap() => const KeyboardKeymap(
-  name: 'stick-regions',
+Keymap _stickSensorKeymap() => const Keymap(
+  name: 'stick-sensors',
   defaultLayerName: 'default',
-  layouts: {'stick-regions': _stickRegionLayout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: [_stickSensorLayout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
-      layoutId: 'stick-regions',
+      layoutId: 'stick-sensors',
       bindings: {
-        KeyId('a'): KeyBinding(
-          action: KeyboardAction.character('a'),
-          label: 'A',
-        ),
-        KeyId('press'): KeyBinding(action: KeyboardAction.enter()),
+        'a': KeyBinding(action: KeyboardAction.character('a'), label: 'A'),
+        'press': KeyBinding(action: KeyboardAction.enter()),
       },
       sensorBindings: {
         'joystick': MotionBinding.leftStick(),
@@ -343,22 +333,22 @@ KeyboardKeymap _stickRegionKeymap() => const KeyboardKeymap(
         'stick': DirectionBinding.arrows(),
       },
     ),
-  },
+  ],
   sensors: {
     'joystick': JoystickSensor(),
-    'dpad': DPadSensor(pressKey: KeyId('press')),
+    'dpad': DPadSensor(pressKeyId: 'press'),
     'stick': PointingStickSensor(),
   },
 );
 
-const _controlRegionLayout = KeyboardLayout(
-  'control-regions',
+const _controlSensorLayout = KeyboardLayout(
+  'control-sensors',
   CanvasNode(
     width: 8,
     height: 4,
     children: [
-      PlacedChild(
-        RegionSlot(
+      CanvasChild(
+        SensorSlot(
           'triggerLeft',
           shape: KeyShape.roundedRectangle(radius: 0.3),
         ),
@@ -367,8 +357,8 @@ const _controlRegionLayout = KeyboardLayout(
         width: 1.1,
         height: 3.4,
       ),
-      PlacedChild(
-        RegionSlot(
+      CanvasChild(
+        SensorSlot(
           'triggerRight',
           shape: KeyShape.roundedRectangle(radius: 0.3),
         ),
@@ -377,8 +367,8 @@ const _controlRegionLayout = KeyboardLayout(
         width: 1.1,
         height: 3.4,
       ),
-      PlacedChild(
-        RegionSlot(
+      CanvasChild(
+        SensorSlot(
           'wheelVertical',
           shape: KeyShape.roundedRectangle(radius: 0.3),
         ),
@@ -387,8 +377,8 @@ const _controlRegionLayout = KeyboardLayout(
         width: 1.1,
         height: 3.4,
       ),
-      PlacedChild(
-        RegionSlot(
+      CanvasChild(
+        SensorSlot(
           'wheelHorizontal',
           shape: KeyShape.roundedRectangle(radius: 0.3),
         ),
@@ -397,15 +387,15 @@ const _controlRegionLayout = KeyboardLayout(
         width: 1.6,
         height: 1.4,
       ),
-      PlacedChild(
-        RegionSlot('hatEight', shape: KeyShape.ellipse()),
+      CanvasChild(
+        SensorSlot('hatEight', shape: KeyShape.ellipse()),
         x: 5.8,
         y: 0.3,
         width: 1.8,
         height: 1.8,
       ),
-      PlacedChild(
-        RegionSlot('throttle', shape: KeyShape.ellipse()),
+      CanvasChild(
+        SensorSlot('throttle', shape: KeyShape.ellipse()),
         x: 5.8,
         y: 2.1,
         width: 1.8,
@@ -415,28 +405,28 @@ const _controlRegionLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _controlRegionKeymap() => const KeyboardKeymap(
-  name: 'control-regions',
+Keymap _controlSensorKeymap() => const Keymap(
+  name: 'control-sensors',
   defaultLayerName: 'default',
-  layouts: {'control-regions': _controlRegionLayout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: [_controlSensorLayout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
-      layoutId: 'control-regions',
+      layoutId: 'control-sensors',
       bindings: {},
       sensorBindings: {
         'triggerLeft': MotionBinding.leftTrigger(),
         'triggerRight': MotionBinding.rightTrigger(),
         'wheelVertical': MotionBinding.scroll(),
         'wheelHorizontal': StepBinding(
-          increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-          decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+          increase: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
+          decrease: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
         ),
         'hatEight': DirectionBinding.hat(),
         'throttle': MotionBinding.axes(y: AuxiliaryAxis.throttle),
       },
     ),
-  },
+  ],
   sensors: {
     'triggerLeft': TriggerSensor(semanticLabel: 'Left trigger'),
     'triggerRight': TriggerSensor(
@@ -456,53 +446,53 @@ KeyboardKeymap _controlRegionKeymap() => const KeyboardKeymap(
   },
 );
 
-KeyboardKeymap _valueRegionKeymap() => KeyboardKeymap(
-  name: 'value-regions',
+Keymap _valueSensorKeymap() => Keymap(
+  name: 'value-sensors',
   defaultLayerName: 'default',
-  layouts: const {
-    'value-regions': KeyboardLayout(
-      'value-regions',
+  layouts: const [
+    KeyboardLayout(
+      'value-sensors',
       ColumnNode([
         LayoutChild.flex(
           RowNode([
-            LayoutChild.flex(RegionSlot('encoder'), 3),
-            LayoutChild.flex(RegionSlot('knob'), 3),
-            LayoutChild.flex(RegionSlot('fader'), 1.4),
-            LayoutChild.flex(RegionSlot('steps'), 1.4),
+            LayoutChild.flex(SensorSlot('encoder'), 3),
+            LayoutChild.flex(SensorSlot('knob'), 3),
+            LayoutChild.flex(SensorSlot('fader'), 1.4),
+            LayoutChild.flex(SensorSlot('steps'), 1.4),
           ]),
           3,
         ),
         LayoutChild.flex(
           RowNode([
-            LayoutChild.flex(RegionSlot('balance'), 4),
-            LayoutChild.flex(RegionSlot('pan'), 2),
+            LayoutChild.flex(SensorSlot('balance'), 4),
+            LayoutChild.flex(SensorSlot('pan'), 2),
           ]),
           1.3,
         ),
         LayoutChild.flex(
           RowNode([
-            LayoutChild.flex(KeySlot(KeyId('a')), 1),
-            LayoutChild.flex(RegionSlot('keyEncoder', isKeySized: true), 1),
-            LayoutChild.flex(KeySlot(KeyId('b')), 1),
-            LayoutChild.flex(RegionSlot('keyKnob', isKeySized: true), 1),
-            LayoutChild.flex(KeySlot(KeyId('c')), 1),
-            LayoutChild.flex(RegionSlot('keySlider', isKeySized: true), 2),
+            LayoutChild.flex(KeySlot('a'), 1),
+            LayoutChild.flex(SensorSlot('keyEncoder', isKeySized: true), 1),
+            LayoutChild.flex(KeySlot('b'), 1),
+            LayoutChild.flex(SensorSlot('keyKnob', isKeySized: true), 1),
+            LayoutChild.flex(KeySlot('c'), 1),
+            LayoutChild.flex(SensorSlot('keySlider', isKeySized: true), 2),
           ]),
           1,
         ),
       ]),
     ),
-  },
-  layers: {
-    'default': KeyboardLayer(
+  ],
+  layers: [
+    KeyboardLayer(
       name: 'default',
-      layoutId: 'value-regions',
+      layoutId: 'value-sensors',
       bindings: {
         for (final letter in ['a', 'b', 'c'])
-          KeyId(letter): KeyBinding.char(letter),
+          letter: KeyBinding.character(letter),
       },
     ),
-  },
+  ],
   sensors: const {
     'encoder': RotaryEncoderSensor(label: 'JOG'),
     'knob': KnobSensor(steps: 11, initialValue: 7 / 11, label: 'VOL'),
@@ -520,14 +510,14 @@ KeyboardKeymap _valueRegionKeymap() => KeyboardKeymap(
   },
 );
 
-const _radialRegionLayout = KeyboardLayout(
-  'radial-region',
+const _radialSensorLayout = KeyboardLayout(
+  'radial-sensor',
   CanvasNode(
     width: 8,
     height: 4,
     children: [
-      PlacedChild(
-        RegionSlot('radial', shape: KeyShape.roundedRectangle(radius: 0.08)),
+      CanvasChild(
+        SensorSlot('radial', shape: KeyShape.roundedRectangle(radius: 0.08)),
         x: 0.4,
         y: 0.4,
         width: 7.2,
@@ -537,14 +527,14 @@ const _radialRegionLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _radialRegionKeymap() => const KeyboardKeymap(
-  name: 'radial-region',
+Keymap _radialSensorKeymap() => const Keymap(
+  name: 'radial-sensor',
   defaultLayerName: 'default',
-  layouts: {'radial-region': _radialRegionLayout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: [_radialSensorLayout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
-      layoutId: 'radial-region',
+      layoutId: 'radial-sensor',
       bindings: {},
       sensorBindings: {
         'radial': RadialMenuBinding([
@@ -561,21 +551,120 @@ KeyboardKeymap _radialRegionKeymap() => const KeyboardKeymap(
         ]),
       },
     ),
-  },
+  ],
   sensors: {'radial': RadialMenuSensor(semanticLabel: 'Edit actions')},
 );
 
-KeyboardKeymap _arrowClusterKeymap() => KeyboardKeymap(
+/// A 60% ANSI layout: every row is fifteen units wide.
+Keymap _ansiUnitsKeymap() => Keymap(
+  name: 'ansi-units',
+  defaultLayerName: 'base',
+  layers: [
+    KeyboardLayer.rows('base', [
+      [
+        const KeyBinding(
+          action: KeyboardAction.dismissKeyboard(),
+          label: 'Esc',
+        ),
+        for (var i = 0; i < 10; i++)
+          KeyBinding.character(
+            '1234567890'.split('')[i],
+            shifted: r'!@#$%^&*()'.split('')[i],
+          ),
+        KeyBinding.character('-', shifted: '_'),
+        KeyBinding.character('=', shifted: '+'),
+        const RowSpan(KeyBinding.backspace(), 2),
+      ],
+      [
+        const RowSpan(
+          KeyBinding(action: KeyboardAction.tab(), label: 'Tab'),
+          1.5,
+        ),
+        for (final letter in 'qwertyuiop'.split(''))
+          KeyBinding.character(letter),
+        KeyBinding.character('[', shifted: '{'),
+        KeyBinding.character(']', shifted: '}'),
+        RowSpan(KeyBinding.character(r'\', shifted: '|'), 1.5),
+      ],
+      [
+        const RowSpan(
+          KeyBinding(action: KeyboardAction.capsLock(), label: 'Caps'),
+          1.75,
+        ),
+        for (final letter in 'asdfghjkl'.split(''))
+          KeyBinding.character(letter),
+        KeyBinding.character(';', shifted: ':'),
+        KeyBinding.character("'", shifted: '"'),
+        const RowSpan(KeyBinding.enter(), 2.25),
+      ],
+      [
+        const RowSpan(KeyBinding.shift(), 2.25),
+        for (final letter in 'zxcvbnm'.split('')) KeyBinding.character(letter),
+        KeyBinding.character(',', shifted: '<'),
+        KeyBinding.character('.', shifted: '>'),
+        KeyBinding.character('/', shifted: '?'),
+        const RowSpan(KeyBinding.shift(), 2.75),
+      ],
+      [
+        RowSpan(KeyBinding.modifier(ModifierType.ctrl, label: 'Ctrl'), 1.25),
+        RowSpan(KeyBinding.modifier(ModifierType.meta, label: 'Win'), 1.25),
+        RowSpan(KeyBinding.modifier(ModifierType.alt, label: 'Alt'), 1.25),
+        const RowSpan(KeyBinding.space(), 6.25),
+        RowSpan(KeyBinding.modifier(ModifierType.alt, label: 'Alt'), 1.25),
+        RowSpan(KeyBinding.modifier(ModifierType.meta, label: 'Win'), 1.25),
+        const RowSpan(
+          KeyBinding(action: KeyboardAction.custom('menu'), label: 'Menu'),
+          1.25,
+        ),
+        RowSpan(KeyBinding.modifier(ModifierType.ctrl, label: 'Ctrl'), 1.25),
+      ],
+    ]),
+  ],
+);
+
+/// One ANSI number row, with shifted pairs and one key with alternates.
+Keymap _ansiRowKeymap() => Keymap(
+  name: 'ansi-row',
+  defaultLayerName: 'base',
+  layers: [
+    KeyboardLayer.rows('base', [
+      [
+        KeyBinding.character('`', shifted: '~'),
+        KeyBinding.character('1', shifted: '!'),
+        KeyBinding.character(
+          '2',
+          shifted: '@',
+          alternates: const [
+            KeyAlternate(action: KeyboardAction.character('@'), label: '@'),
+          ],
+        ),
+        KeyBinding.character('3', shifted: '#'),
+        KeyBinding.character('4', shifted: r'$'),
+        KeyBinding.character('5', shifted: '%'),
+        KeyBinding.character('6', shifted: '^'),
+        KeyBinding.character('7', shifted: '&'),
+        KeyBinding.character('8', shifted: '*'),
+        KeyBinding.character('9', shifted: '('),
+        KeyBinding.character('0', shifted: ')'),
+        KeyBinding.character('-', shifted: '_'),
+        KeyBinding.character('=', shifted: '+'),
+        const RowSpan(KeyBinding.backspace(), 2),
+      ],
+    ]),
+  ],
+);
+
+Keymap _arrowClusterKeymap() => Keymap(
   name: 'arrows',
   defaultLayerName: 'default',
-  layers: {
-    'default': KeyboardLayer.rows('default', [
+  layers: [
+    KeyboardLayer.rows('default', [
       [
-        KeyBinding.char('q'),
-        KeyBinding.char('w'),
-        KeyBinding.char('e'),
-        KeyBinding.char('r'),
-        KeyBinding.char('t'),
+        KeyBinding.character('q'),
+        KeyBinding.character('w'),
+        KeyBinding.character('e'),
+        KeyBinding.character('r'),
+        KeyBinding.character('t'),
       ],
       [
         const RowSpan(KeyBinding.space(label: 'space'), 1.5),
@@ -588,7 +677,7 @@ KeyboardKeymap _arrowClusterKeymap() => KeyboardKeymap(
         const KeyBinding(action: KeyboardAction.arrowRight(), label: '→'),
       ],
     ]),
-  },
+  ],
 );
 
 void main() {
@@ -597,7 +686,7 @@ void main() {
 
   setUpAll(() {
     previousComparator = goldenFileComparator;
-    goldenFileComparator = _TolerantGoldenComparator(
+    goldenFileComparator = TolerantGoldenComparator(
       Uri.file('test/widgets/layered_keyboard_golden_test.dart'),
       threshold: 0.015,
     );
@@ -616,10 +705,12 @@ void main() {
     double? height,
     LayeredKeyboardController? controller,
     Map<String, KeyboardPanel> panels = const {},
+    KeyboardInteraction interaction = KeyboardInteraction.typing,
+    ValueChanged<KeySelection>? onKeySelected,
+    KeyMarks? marks,
   }) async {
     final c =
-        controller ??
-        LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+        controller ?? LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(c.dispose);
 
     await tester.pumpWidget(
@@ -632,9 +723,12 @@ void main() {
               child: LayeredKeyboard(
                 controller: c,
                 theme: theme,
-                height: height,
+                sizing: KeyboardSizing.stretched(height: height),
                 panels: panels,
-                showPressPopups: showPressPopups,
+                behavior: KeyboardBehavior(showPressPopups: showPressPopups),
+                interaction: interaction,
+                onKeySelected: onKeySelected,
+                marks: marks,
                 feedback: enableHapticFeedback
                     ? const KeyboardHapticFeedback()
                     : KeyboardFeedback.none,
@@ -652,7 +746,7 @@ void main() {
   testWidgets('materialLight keyboard golden', (tester) async {
     await pumpKeyboard(
       tester,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       spacebarLabel: 'English (US)',
     );
     await expectLater(
@@ -664,7 +758,7 @@ void main() {
   testWidgets('materialDark keyboard golden', (tester) async {
     await pumpKeyboard(
       tester,
-      theme: KeyboardThemes.materialDark,
+      theme: KeyboardTheme.materialDark,
       spacebarLabel: 'English (US)',
     );
     await expectLater(
@@ -673,13 +767,125 @@ void main() {
     );
   });
 
+  testWidgets('key marks golden', (tester) async {
+    final controller = LayeredKeyboardController(keymap: _marksKeymap());
+    final marks = KeyMarks({
+      'a': const KeyMark.success(),
+      'b': const KeyMark.warning(),
+      'c': const KeyMark.selected(),
+      'd': const KeyMark.muted(),
+    });
+    await pumpKeyboard(
+      tester,
+      controller: controller,
+      theme: KeyboardTheme.materialLight,
+      marks: marks,
+    );
+    controller.showPressed('b', isPressed: true);
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_marks.png'),
+    );
+  });
+
+  testWidgets('select mode golden', (tester) async {
+    final marks = KeyMarks({'b': const KeyMark.selected()});
+    await pumpKeyboard(
+      tester,
+      controller: LayeredKeyboardController(keymap: _marksKeymap()),
+      theme: KeyboardTheme.materialLight,
+      interaction: KeyboardInteraction.select,
+      onKeySelected: (_) {},
+      marks: marks,
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_select_mode.png'),
+    );
+  });
+
+  testWidgets('ANSI at true units golden', (tester) async {
+    // Nearly every pixel row here crosses a glyph, so the macOS and Linux
+    // antialiasing of glyph edges alone differs by about 4%. Key geometry
+    // differences still exceed this.
+    final sharedComparator = goldenFileComparator;
+    goldenFileComparator = TolerantGoldenComparator(
+      Uri.file('test/widgets/layered_keyboard_golden_test.dart'),
+      threshold: 0.06,
+    );
+    addTearDown(() => goldenFileComparator = sharedComparator);
+    tester.view.physicalSize = const Size(600, 200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final keymap = _ansiUnitsKeymap();
+    final controller = LayeredKeyboardController(keymap: keymap);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: KeymapView(
+            keymap: keymap,
+            controller: controller,
+            theme: KeyboardTheme.materialLight,
+            sizing: const KeyboardSizing.units(unitSize: 40),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_ansi_units.png'),
+    );
+  });
+
+  for (final (name, layout) in [
+    ('phone', const KeyLegendLayout.phone()),
+    ('top_left', const KeyLegendLayout.topLeft()),
+    ('stacked', const KeyLegendLayout.stacked()),
+    (
+      'stacked_center',
+      const KeyLegendLayout.stacked(align: KeyLegendAlignment.center),
+    ),
+    ('centered', const KeyLegendLayout.centered()),
+  ]) {
+    testWidgets('legend layout $name golden', (tester) async {
+      tester.view.physicalSize = const Size(600, 300);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final keymap = _ansiRowKeymap();
+      final controller = LayeredKeyboardController(keymap: keymap);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: Scaffold(
+            body: KeymapView(
+              keymap: keymap,
+              controller: controller,
+              theme: KeyboardTheme.materialLight.copyWith(legendLayout: layout),
+              sizing: const KeyboardSizing.units(unitSize: 40),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(KeymapView),
+        matchesGoldenFile('../goldens/layered_keyboard_legends_$name.png'),
+      );
+    });
+  }
+
   testWidgets('letters cut around a pointing stick golden', (tester) async {
     await pumpKeyboard(
       tester,
       controller: LayeredKeyboardController(
-        keymap: UsEnKeymap.withPointingStick(),
+        keymap: UsEnKeymap.build(pointingStick: PointingStickPlacement.ghvb),
       ),
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       spacebarLabel: 'English (US)',
     );
     await expectLater(
@@ -691,11 +897,11 @@ void main() {
   testWidgets('shifted uppercase state golden', (tester) async {
     final controller = await pumpKeyboard(
       tester,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
     );
-    controller.tapKey(
-      const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
-    );
+    KeyboardRuntime.of(
+      controller,
+    ).tapBinding(const KeyBinding(action: KeyboardAction.shift(), label: '⇧'));
     await tester.pumpAndSettle();
     expect(controller.isShifted, isTrue);
     expect(find.text('Q'), findsOneWidget);
@@ -708,9 +914,9 @@ void main() {
   testWidgets('symbols layer golden', (tester) async {
     final controller = await pumpKeyboard(
       tester,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
     );
-    controller.tapKey(
+    KeyboardRuntime.of(controller).tapBinding(
       const KeyBinding(
         action: KeyboardAction.layerTo('symbols'),
         label: '?123',
@@ -725,12 +931,12 @@ void main() {
   });
 
   for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
+    ('light', KeyboardTheme.materialLight),
+    ('dark', KeyboardTheme.materialDark),
   ]) {
     testWidgets('phone keypad $name golden', (tester) async {
       final controller = LayeredKeyboardController(
-        keymap: KeypadTextKeymap.defaultKeymap,
+        keymap: KeypadTextKeymap.standard,
       );
       await pumpKeyboard(tester, controller: controller, theme: theme);
       await expectLater(
@@ -745,7 +951,7 @@ void main() {
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
     await expectLater(
@@ -761,7 +967,7 @@ void main() {
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
     await expectLater(
@@ -775,7 +981,7 @@ void main() {
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
     );
     await expectLater(
       find.byType(LayeredKeyboard),
@@ -786,13 +992,13 @@ void main() {
   testWidgets('open panel with keys below golden', (tester) async {
     final controller = await pumpKeyboard(
       tester,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
       panels: {
         'symbols': KeyboardPanel(
           keyLayerName: 'default',
           builder: (context, panel) => ColoredBox(
-            color: panel.theme.backgroundColor,
+            color: panel.theme.board.backgroundColor,
             child: Center(
               child: Text(
                 'Symbols',
@@ -807,7 +1013,7 @@ void main() {
         ),
       },
     );
-    controller.openPanel('symbols');
+    controller.panels.open('symbols');
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(LayeredKeyboard),
@@ -815,111 +1021,17 @@ void main() {
     );
   });
 
-  for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
-  ]) {
-    for (final mode in ['normal', 'edit', 'off']) {
-      testWidgets('clipboard panel $name $mode golden', (tester) async {
-        final clipboard = ClipboardPanelController()
-          ..add('A pinned note about the trip')
-          ..add('first line\nsecond line\nthird line\nfourth line')
-          ..add('short');
-        addTearDown(clipboard.dispose);
-        clipboard.pin(clipboard.entries.last);
-        if (mode == 'off') clipboard.isEnabled = false;
-
-        final controller = await pumpKeyboard(
-          tester,
-          theme: theme,
-          height: surfaceSize.height,
-          panels: ClipboardPanel.panels(controller: clipboard),
-        );
-        controller.openPanel(ClipboardPanel.defaultPanelId);
-        await tester.pumpAndSettle();
-        if (mode == 'edit') {
-          await tester.longPress(find.text('short'));
-          await tester.pumpAndSettle();
-        }
-        final suffix = mode == 'normal' ? '' : '_$mode';
-        await expectLater(
-          find.byType(LayeredKeyboard),
-          matchesGoldenFile(
-            '../goldens/layered_keyboard_clipboard_$name$suffix.png',
-          ),
-        );
-      });
-    }
-  }
-
-  for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
-  ]) {
-    testWidgets('text editing panel $name golden', (tester) async {
-      final controller = await pumpKeyboard(
-        tester,
-        theme: theme,
-        height: surfaceSize.height,
-        panels: TextEditingPanel.panels(),
-      );
-      controller.openPanel(TextEditingPanel.defaultPanelId);
-      await tester.pumpAndSettle();
-      await expectLater(
-        find.byType(LayeredKeyboard),
-        matchesGoldenFile('../goldens/layered_keyboard_text_editing_$name.png'),
-      );
-    });
-  }
-
-  for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
-  ]) {
-    testWidgets('menu panel $name golden', (tester) async {
-      final controller = await pumpKeyboard(
-        tester,
-        theme: theme,
-        height: surfaceSize.height,
-        panels: MenuPanel.panels(),
-      );
-      controller.openPanel(MenuPanel.defaultPanelId);
-      await tester.pumpAndSettle();
-      await expectLater(
-        find.byType(LayeredKeyboard),
-        matchesGoldenFile('../goldens/layered_keyboard_menu_$name.png'),
-      );
-    });
-  }
-
-  testWidgets('menu panel short height golden', (tester) async {
-    // A short keyboard cuts nothing: rows shrink to the height the
-    // panel actually has, dots included.
-    final controller = await pumpKeyboard(
-      tester,
-      theme: KeyboardThemes.materialDark,
-      height: 260,
-      panels: MenuPanel.panels(),
-    );
-    controller.openPanel(MenuPanel.defaultPanelId);
-    await tester.pumpAndSettle();
-    await expectLater(
-      find.byType(LayeredKeyboard),
-      matchesGoldenFile('../goldens/layered_keyboard_menu_short.png'),
-    );
-  });
-
-  testWidgets('touchpad region golden', (tester) async {
-    final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+  testWidgets('touchpad sensor golden', (tester) async {
+    final devices = FakeDeviceOutput(mouseButtons: 3);
     addTearDown(devices.dispose);
     final controller = LayeredKeyboardController(
-      keymap: _touchpadRegionKeymap(),
-      devices: devices,
+      keymap: _touchpadSensorKeymap(),
+      deviceOutput: devices,
     );
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
     await expectLater(
@@ -928,19 +1040,19 @@ void main() {
     );
   });
 
-  testWidgets('joystick, D-pad and pointing stick regions golden', (
+  testWidgets('joystick, D-pad and pointing stick sensors golden', (
     tester,
   ) async {
-    final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+    final devices = FakeDeviceOutput(hasGamepad: true);
     addTearDown(devices.dispose);
     final controller = LayeredKeyboardController(
-      keymap: _stickRegionKeymap(),
-      devices: devices,
+      keymap: _stickSensorKeymap(),
+      deviceOutput: devices,
     );
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
     await expectLater(
@@ -949,40 +1061,40 @@ void main() {
     );
   });
 
-  testWidgets('trigger, wheel, 8-way D-pad and throttle regions golden', (
+  testWidgets('trigger, wheel, 8-way D-pad and throttle sensors golden', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final devices = EmulatedDevices(
-      gamepad: const EmulatedGamepadConfig(
-        auxiliaryAxes: {
-          AuxiliaryAxis.throttle: AuxiliaryAxisConfig(isBipolar: false),
-        },
-      ),
-      mouse: const EmulatedMouseConfig(hasHorizontalWheel: true),
+    final devices = FakeDeviceOutput(
+      mouseButtons: 3,
+      hasHorizontalWheel: true,
+      hasGamepad: true,
+      auxiliaryAxes: {
+        AuxiliaryAxis.throttle: (min: 0.0, max: 1.0, restingValue: 0.0),
+      },
     );
     addTearDown(devices.dispose);
     final controller = LayeredKeyboardController(
-      keymap: _controlRegionKeymap(),
-      devices: devices,
+      keymap: _controlSensorKeymap(),
+      deviceOutput: devices,
     );
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
 
-    Rect regionRect(String id) =>
-        tester.getRect(find.byKey(ValueKey('region:$id')));
-    final triggerLeft = regionRect('triggerLeft');
-    final triggerRight = regionRect('triggerRight');
-    final wheelVertical = regionRect('wheelVertical');
-    final wheelHorizontal = regionRect('wheelHorizontal');
-    final hat = regionRect('hatEight');
-    final throttle = regionRect('throttle');
+    Rect sensorRect(String id) =>
+        tester.getRect(find.byKey(ValueKey('sensor:$id')));
+    final triggerLeft = sensorRect('triggerLeft');
+    final triggerRight = sensorRect('triggerRight');
+    final wheelVertical = sensorRect('wheelVertical');
+    final wheelHorizontal = sensorRect('wheelHorizontal');
+    final hat = sensorRect('hatEight');
+    final throttle = sensorRect('throttle');
 
     final gestures = <TestGesture>[];
     Future<void> hold(int pointer, Offset from, Offset to) async {
@@ -1028,22 +1140,22 @@ void main() {
   });
 
   for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
+    ('light', KeyboardTheme.materialLight),
+    ('dark', KeyboardTheme.materialDark),
   ]) {
-    testWidgets('knob, slider and encoder regions $name golden', (
+    testWidgets('knob, slider and encoder sensors $name golden', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(400, 400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+      final devices = FakeDeviceOutput(mouseButtons: 3);
       addTearDown(devices.dispose);
       await pumpKeyboard(
         tester,
         controller: LayeredKeyboardController(
-          keymap: _valueRegionKeymap(),
-          devices: devices,
+          keymap: _valueSensorKeymap(),
+          deviceOutput: devices,
         ),
         theme: theme,
         height: 300,
@@ -1061,15 +1173,15 @@ void main() {
     tester.view.physicalSize = const Size(400, 400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final controller = LayeredKeyboardController(keymap: _radialRegionKeymap());
+    final controller = LayeredKeyboardController(keymap: _radialSensorKeymap());
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
     final centre = tester.getCenter(
-      find.byKey(const ValueKey('region:radial')),
+      find.byKey(const ValueKey('sensor:radial')),
     );
     final gesture = await tester.startGesture(centre);
     await tester.pump();
@@ -1092,14 +1204,14 @@ void main() {
       RadialMenuItem(action: KeyboardAction.redo(), label: 'Redo'),
     ]);
 
-    KeyboardKeymap between(
+    Keymap between(
       List<String> letters,
       RadialMenuSensor sensor, [
-      KeyboardKeymap? keymap,
-    ]) => (keymap ?? UsEnKeymap.defaultKeymap).withFloatingRegion(
-      FloatingRegion(
+      Keymap? keymap,
+    ]) => (keymap ?? UsEnKeymap.standard).withFloatingSensor(
+      FloatingSensor(
         letters.join(),
-        between: [for (final letter in letters) KeyId(letter)],
+        between: [for (final letter in letters) letter],
         size: 0.8,
       ),
       sensor,
@@ -1107,8 +1219,8 @@ void main() {
     );
 
     for (final (name, theme) in [
-      ('light', KeyboardThemes.materialLight),
-      ('dark', KeyboardThemes.materialDark),
+      ('light', KeyboardTheme.materialLight),
+      ('dark', KeyboardTheme.materialDark),
     ]) {
       testWidgets('between keys golden, $name', (tester) async {
         // Three dots, an icon and a label, on a corner and on an edge.
@@ -1135,7 +1247,7 @@ void main() {
       });
 
       testWidgets('as keys golden, $name', (tester) async {
-        final keymap = KeyboardKeymap(
+        final keymap = Keymap(
           name: 'radial-keys',
           defaultLayerName: 'default',
           sensors: const {
@@ -1143,21 +1255,21 @@ void main() {
             'icon': RadialMenuSensor(icon: KeyboardIcons.language),
             'label': RadialMenuSensor(label: 'Fn'),
           },
-          layers: {
-            'default': KeyboardLayer.rows(
+          layers: [
+            KeyboardLayer.rows(
               'default',
               [
                 [
-                  KeyBinding.char('a'),
-                  const RowRegion('dots'),
+                  KeyBinding.character('a'),
+                  const RowSensor('dots'),
                   const KeyBinding(
                     action: KeyboardAction.backspace(),
                     icon: KeyboardIcons.backspace,
                   ),
-                  const RowRegion('icon'),
-                  KeyBinding.char('b'),
-                  const RowRegion('label'),
-                  KeyBinding.char('c'),
+                  const RowSensor('icon'),
+                  KeyBinding.character('b'),
+                  const RowSensor('label'),
+                  KeyBinding.character('c'),
                 ],
               ],
               sensorBindings: const {
@@ -1166,7 +1278,7 @@ void main() {
                 'label': binding,
               },
             ),
-          },
+          ],
         );
         await pumpKeyboard(
           tester,
@@ -1184,24 +1296,22 @@ void main() {
   });
 
   for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
+    ('light', KeyboardTheme.materialLight),
+    ('dark', KeyboardTheme.materialDark),
   ]) {
     testWidgets('toolbar buttons golden $name', (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       KeyboardToolbarItem item(
         String label, {
-        bool enabled = true,
-        bool selected = false,
+        bool isEnabled = true,
+        bool isSelected = false,
         bool isProminent = false,
       }) => KeyboardToolbarItem(
         semanticLabel: label,
         icon: KeyboardIcons.mic,
-        enabled: enabled,
-        selected: selected,
+        isEnabled: isEnabled,
+        isSelected: isSelected,
         isProminent: isProminent,
         onPressed: () {},
       );
@@ -1224,10 +1334,10 @@ void main() {
                     ],
                     items: [
                       item('Ordinary'),
-                      item('Off', enabled: false),
-                      item('On', selected: true),
+                      item('Off', isEnabled: false),
+                      item('On', isSelected: true),
                       item('Prominent', isProminent: true),
-                      item('Prominent on', isProminent: true, selected: true),
+                      item('Prominent on', isProminent: true, isSelected: true),
                     ],
                   ),
                 ),
@@ -1251,9 +1361,7 @@ void main() {
     addTearDown(text.dispose);
     final target = TextEditingControllerTarget(text);
     addTearDown(target.dispose);
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(
@@ -1265,7 +1373,7 @@ void main() {
               size: surfaceSize,
               child: LayeredKeyboard(
                 controller: controller,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 feedback: KeyboardFeedback.none,
                 suggestionProvider: const _ThreeSuggestionProvider(),
                 suggestionTarget: target,
@@ -1286,7 +1394,289 @@ void main() {
       matchesGoldenFile('../goldens/layered_keyboard_suggestion_strip.png'),
     );
   });
+
+  testWidgets('rotated cluster golden', (tester) async {
+    await pumpKeyboard(
+      tester,
+      controller: LayeredKeyboardController(keymap: _rotatedClusterKeymap()),
+      theme: KeyboardTheme.materialLight,
+      height: surfaceSize.height,
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_rotated_cluster.png'),
+    );
+  });
+
+  testWidgets('hexagon tessellation golden', (tester) async {
+    tester.view.physicalSize = const Size(170, 105);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(
+      tester,
+      _tessellationKeymap(Tessellations.hexagons(rows: 2, columns: 3), 6),
+    );
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_hexagons.png'),
+    );
+  });
+
+  testWidgets('triangle tessellation golden', (tester) async {
+    tester.view.physicalSize = const Size(130, 95);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(
+      tester,
+      _tessellationKeymap(Tessellations.triangles(rows: 2, columns: 4), 8),
+    );
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_triangles.png'),
+    );
+  });
+
+  testWidgets('ISO enter polygon golden', (tester) async {
+    tester.view.physicalSize = const Size(130, 105);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(tester, _isoEnterKeymap());
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_iso_enter.png'),
+    );
+  });
+
+  testWidgets('rotated cluster with upright labels golden', (tester) async {
+    await pumpKeyboard(
+      tester,
+      controller: LayeredKeyboardController(
+        keymap: _rotatedClusterKeymap(uprightLabels: true),
+      ),
+      theme: KeyboardTheme.materialLight,
+      height: surfaceSize.height,
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile(
+        '../goldens/layered_keyboard_rotated_upright_labels.png',
+      ),
+    );
+  });
+
+  testWidgets('key group ABXY plate golden', (tester) async {
+    tester.view.physicalSize = const Size(60, 60);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(tester, _groupKeymap(_groupAbxyLayout()));
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_group_abxy.png'),
+    );
+  });
+
+  testWidgets('key group partitioned D-pad golden', (tester) async {
+    tester.view.physicalSize = const Size(60, 60);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(tester, _groupKeymap(_groupDpadLayout()));
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_group_dpad.png'),
+    );
+  });
+
+  testWidgets('key group marks golden', (tester) async {
+    tester.view.physicalSize = const Size(60, 60);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(
+      tester,
+      _groupKeymap(_groupDpadLayout()),
+      marks: KeyMarks({'dpad': const KeyMark.selected()}),
+    );
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_group_marks.png'),
+    );
+  });
+
+  testWidgets('key group inverted-T golden', (tester) async {
+    tester.view.physicalSize = const Size(150, 105);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(tester, _groupKeymap(_groupInvertedTLayout()));
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_group_inverted_t.png'),
+    );
+  });
 }
+
+/// Four keys turned 25 degrees about their shared centre.
+CanvasNode _rotatedCluster({bool uprightLabels = false}) => CanvasNode.fitted([
+  for (final (id, x, y) in [
+    ('a', 1.0, 1.0),
+    ('b', 2.0, 1.0),
+    ('c', 1.0, 2.0),
+    ('d', 2.0, 2.0),
+  ])
+    CanvasChild(
+      KeySlot(id),
+      x: x,
+      y: y,
+      width: 1,
+      height: 1,
+      rotation: 25,
+      pivot: const Offset(2, 2),
+      isLabelUpright: uprightLabels,
+    ),
+], padding: 0.5);
+
+Keymap _rotatedClusterKeymap({bool uprightLabels = false}) => Keymap(
+  name: 'rotated-cluster',
+  defaultLayerName: 'default',
+  layouts: [
+    KeyboardLayout(
+      'rotated-cluster',
+      _rotatedCluster(uprightLabels: uprightLabels),
+    ),
+  ],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: 'rotated-cluster',
+      bindings: {
+        for (final id in ['a', 'b', 'c', 'd'])
+          id: KeyBinding.character(id, label: id.toUpperCase()),
+      },
+    ),
+  ],
+);
+
+/// One blank-labelled key per member of a key group layout, so the golden
+/// is pure plate and shape.
+Keymap _groupKeymap(KeyboardLayout layout) => Keymap(
+  name: layout.id,
+  defaultLayerName: 'default',
+  layouts: [layout],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: layout.id,
+      bindings: {
+        for (final id in layout.keyIds) id: KeyBinding.character(id, label: ''),
+      },
+    ),
+  ],
+);
+
+KeyboardLayout _groupAbxyLayout() => KeyboardLayout(
+  'group-abxy',
+  KeyGroups.diamond(id: 'face', top: 'y', right: 'b', bottom: 'a', left: 'x'),
+);
+
+KeyboardLayout _groupDpadLayout() => KeyboardLayout(
+  'group-dpad',
+  KeyGroups.dPad(id: 'dpad', center: 'dpad.press'),
+);
+
+KeyboardLayout _groupInvertedTLayout() =>
+    KeyboardLayout('group-inverted-t', KeyGroups.invertedT(id: 'arrows'));
+
+/// Pumps [keymap] at true units, small enough that its golden stays small.
+Future<void> _pumpPolygonGolden(
+  WidgetTester tester,
+  Keymap keymap, {
+  KeyMarks? marks,
+}) async {
+  final controller = LayeredKeyboardController(keymap: keymap);
+  addTearDown(controller.dispose);
+  addTearDown(() => marks?.dispose());
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: KeymapView(
+        keymap: keymap,
+        controller: controller,
+        theme: KeyboardTheme.materialLight,
+        sizing: const KeyboardSizing.units(unitSize: 44),
+        marks: marks,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// [count] blank character keys, one per tile of [canvas], by its slot id.
+///
+/// Blank, so the golden is pure shape: no glyph edges for the platform's
+/// font rasteriser to disagree on.
+Keymap _tessellationKeymap(CanvasNode canvas, int count) => Keymap(
+  name: 'tessellation',
+  defaultLayerName: 'default',
+  layouts: [KeyboardLayout('tessellation', canvas)],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: 'tessellation',
+      bindings: {
+        for (var i = 0; i < count; i++)
+          (canvas.children[i].node as KeySlot).id: KeyBinding.character(
+            String.fromCharCode(97 + i),
+            label: '',
+          ),
+      },
+    ),
+  ],
+);
+
+/// An ISO Enter: the stepped L polygon beside two plain keys.
+Keymap _isoEnterKeymap() => Keymap(
+  name: 'iso-enter',
+  defaultLayerName: 'default',
+  layouts: [
+    const KeyboardLayout(
+      'iso-enter',
+      CanvasNode(
+        width: 2.5,
+        height: 2,
+        children: [
+          CanvasChild(
+            KeySlot(
+              'enter',
+              shape: KeyShape.polygon([
+                Offset(0.33, 0),
+                Offset(1, 0),
+                Offset(1, 1),
+                Offset(0, 1),
+                Offset(0, 0.5),
+                Offset(0.33, 0.5),
+              ]),
+            ),
+            x: 0,
+            y: 0,
+            width: 1.5,
+            height: 2,
+          ),
+          CanvasChild(KeySlot('a'), x: 1.5, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('b'), x: 1.5, y: 1, width: 1, height: 1),
+        ],
+      ),
+    ),
+  ],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: 'iso-enter',
+      bindings: {
+        'enter': const KeyBinding.enter(label: ''),
+        'a': KeyBinding.character('a', label: ''),
+        'b': KeyBinding.character('b', label: ''),
+      },
+    ),
+  ],
+);
 
 class _ThreeSuggestionProvider implements SuggestionProvider {
   const _ThreeSuggestionProvider();

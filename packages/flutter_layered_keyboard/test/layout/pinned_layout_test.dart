@@ -1,4 +1,5 @@
 import 'package:flutter/painting.dart' show EdgeInsets;
+import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,9 +11,9 @@ const _c = KeyBinding(action: KeyboardAction.character('c'), label: 'c');
 KeyboardLayout _layout({LayoutNode? pinned}) => KeyboardLayout(
   'test',
   const ColumnNode([
-    LayoutChild.flex(RowNode([LayoutChild.flex(KeySlot(KeyId('a')), 1)]), 1),
-    LayoutChild.flex(RowNode([LayoutChild.flex(KeySlot(KeyId('b')), 1)]), 1),
-    LayoutChild.flex(RowNode([LayoutChild.flex(KeySlot(KeyId('c')), 1)]), 1),
+    LayoutChild.flex(RowNode([LayoutChild.flex(KeySlot('a'), 1)]), 1),
+    LayoutChild.flex(RowNode([LayoutChild.flex(KeySlot('b'), 1)]), 1),
+    LayoutChild.flex(RowNode([LayoutChild.flex(KeySlot('c'), 1)]), 1),
   ]),
   pinnedRoot: pinned,
 );
@@ -46,7 +47,7 @@ void main() {
       expect(layout.intrinsicUnits, 2);
       expect(layout.pinnedUnits, 1);
       expect(layout.pinnedRoot, isNotNull);
-      expect(layer.bindings.keys.map((id) => id.value), [
+      expect(layer.bindings.keys.map((id) => id), [
         'auto:0:0',
         'auto:1:0',
         'auto:2:0',
@@ -63,14 +64,14 @@ void main() {
 
     test('key ids cover both parts', () {
       final layout = _layout(
-        pinned: const RowNode([LayoutChild.flex(KeySlot(KeyId('d')), 1)]),
+        pinned: const RowNode([LayoutChild.flex(KeySlot('d'), 1)]),
       );
-      expect(layout.keyIds.map((id) => id.value), ['a', 'b', 'c', 'd']);
+      expect(layout.keyIds.map((id) => id), ['a', 'b', 'c', 'd']);
     });
 
     test('validation rejects a duplicate id across the parts', () {
       final layout = _layout(
-        pinned: const RowNode([LayoutChild.flex(KeySlot(KeyId('b')), 1)]),
+        pinned: const RowNode([LayoutChild.flex(KeySlot('b'), 1)]),
       );
       expect(layout.validate, throwsArgumentError);
     });
@@ -84,15 +85,15 @@ void main() {
     });
 
     test('a keymap counts the pinned units in its body height', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'pinned',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', const [
+        layers: [
+          KeyboardLayer.rows('default', const [
             [_a],
             [_b],
           ], pinnedRowCount: 1),
-        },
+        ],
       );
       expect(keymap.bodyUnits, 2);
     });
@@ -100,7 +101,7 @@ void main() {
 
   group('resolveLayoutSplit', () {
     final layout = _layout(
-      pinned: const RowNode([LayoutChild.flex(KeySlot(KeyId('d')), 1)]),
+      pinned: const RowNode([LayoutChild.flex(KeySlot('d'), 1)]),
     );
 
     test('pins the last row and scrolls the rest when squeezed', () {
@@ -109,10 +110,10 @@ void main() {
       expect(split.scrollingViewportHeight, 100);
       // The scrolling part keeps its natural unit instead of shrinking.
       expect(split.scrolling.size.height, 150);
-      expect(split.scrolling.geometry[const KeyId('a')]!.hitBounds.height, 50);
+      expect(split.scrolling.geometry['a']!.hitBounds.height, 50);
       expect(split.pinned.size.height, 50);
-      expect(split.pinned.geometry[const KeyId('d')]!.hitBounds.height, 50);
-      expect(split.pinned.geometry[const KeyId('d')]!.hitBounds.top, 0);
+      expect(split.pinned.geometry['d']!.hitBounds.height, 50);
+      expect(split.pinned.geometry['d']!.hitBounds.top, 0);
     });
 
     test('stretches the grid when there is room', () {
@@ -121,7 +122,7 @@ void main() {
       expect(split.scrollingViewportHeight, 200);
       expect(split.scrolling.size.height, 200);
       expect(
-        split.scrolling.geometry[const KeyId('a')]!.hitBounds.height,
+        split.scrolling.geometry['a']!.hitBounds.height,
         closeTo(200 / 3, 1e-9),
       );
       expect(split.pinned.size.height, 50);
@@ -159,8 +160,46 @@ void main() {
           padding: EdgeInsets.symmetric(horizontal: 10),
         ),
       );
-      expect(split.scrolling.geometry[const KeyId('a')]!.hitBounds.left, 10);
-      expect(split.pinned.geometry[const KeyId('d')]!.hitBounds.left, 10);
+      expect(split.scrolling.geometry['a']!.hitBounds.left, 10);
+      expect(split.pinned.geometry['d']!.hitBounds.left, 10);
+    });
+
+    test('partitions physical keys across root and pinnedRoot', () {
+      final withPhysical = KeyboardLayout(
+        'test',
+        layout.root,
+        pinnedRoot: layout.pinnedRoot,
+        physicalKeys: const {
+          'a': PhysicalKeyboardKey.keyA,
+          'd': PhysicalKeyboardKey.keyD,
+        },
+      );
+      final split = _split(withPhysical, height: 150);
+      expect(split.scrolling.geometry.keys, contains('a'));
+      expect(split.pinned.geometry.keys, contains('d'));
+    });
+
+    test('validates combined layout across root and pinnedRoot', () {
+      final duplicateAcrossHalves = _layout(
+        pinned: const RowNode([LayoutChild.flex(KeySlot('a'), 1)]),
+      );
+      expect(
+        () => _split(duplicateAcrossHalves, height: 150),
+        throwsArgumentError,
+      );
+
+      final sensorAcrossHalves = KeyboardLayout(
+        'test',
+        layout.root,
+        pinnedRoot: layout.pinnedRoot,
+        floatingSensors: const [
+          FloatingSensor('s', between: ['a', 'd'], size: 0.5),
+        ],
+      );
+      expect(
+        () => _split(sensorAcrossHalves, height: 150),
+        throwsArgumentError,
+      );
     });
   });
 }

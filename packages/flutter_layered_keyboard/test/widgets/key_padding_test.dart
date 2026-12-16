@@ -9,7 +9,7 @@ import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 /// and the spacebar trackpad visual cue.
 void main() {
   const baseTheme = KeyboardTheme(
-    backgroundColor: Color(0xFFFFFFFF),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
     keyColor: Color(0xFFEEEEEE),
     keyPressedColor: Color(0xFF999999),
     actionKeyColor: Color(0xFFDDDDDD),
@@ -21,7 +21,7 @@ void main() {
   Future<void> pumpKey(
     WidgetTester tester, {
     required LayeredKeyboardController controller,
-    required KeyBinding definition,
+    required KeyBinding binding,
     KeyboardTheme theme = baseTheme,
     double scaleFactor = 1.0,
     bool disableAnimations = false,
@@ -33,24 +33,21 @@ void main() {
         home: Scaffold(
           body: MediaQuery(
             data: MediaQueryData(disableAnimations: disableAnimations),
-            child: LayeredKeyboardScope(
+            child: LayeredKeyboardScope.internal(
               controller: controller,
               theme: theme,
               feedback: KeyboardFeedback.none,
               showPressPopups: false,
               enableFocusNavigation: false,
               scaleFactor: scaleFactor,
-              pressedKeys: pressed,
+              pressedBindings: pressed,
               child: Center(
                 child: SizedBox(
                   width: 300,
                   height: 100,
                   child: Row(
                     children: [
-                      vk.LayeredKeyboardKey(
-                        definition: definition,
-                        theme: theme,
-                      ),
+                      vk.LayeredKeyboardKey(binding: binding, theme: theme),
                     ],
                   ),
                 ),
@@ -70,12 +67,10 @@ void main() {
     testWidgets('theme keyPadding is applied inside the key and scaled', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFEEEEEE),
         keyPressedColor: Color(0xFF999999),
         textColor: Color(0xFF000000),
@@ -85,7 +80,7 @@ void main() {
       await pumpKey(
         tester,
         controller: controller,
-        definition: charKey,
+        binding: charKey,
         theme: theme,
         scaleFactor: 2.0,
       );
@@ -113,14 +108,12 @@ void main() {
     testWidgets('disableAnimations zeroes key animation durations', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await pumpKey(
         tester,
         controller: controller,
-        definition: charKey,
+        binding: charKey,
         disableAnimations: true,
       );
 
@@ -154,14 +147,12 @@ void main() {
     testWidgets('animations keep their durations when not disabled', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await pumpKey(
         tester,
         controller: controller,
-        definition: charKey,
+        binding: charKey,
         disableAnimations: false,
       );
 
@@ -184,14 +175,14 @@ void main() {
       tester,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'space',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [spaceKey],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -201,7 +192,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: baseTheme,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: KeyboardFeedback.none,
             ),
           ),

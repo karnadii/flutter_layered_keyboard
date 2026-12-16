@@ -42,9 +42,9 @@ final KeyboardLayout layerBoyLayout = KeyboardLayout(
 );
 
 /// A round button [id] at ([x], [y]).
-PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
-    PlacedChild(
-      KeySlot(KeyId(id), shape: const KeyShape.ellipse()),
+CanvasChild _button(String id, double x, double y, {double size = 1.2}) =>
+    CanvasChild(
+      KeySlot(id, shape: const KeyShape.ellipse()),
       x: x,
       y: y,
       width: size,
@@ -52,23 +52,23 @@ PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
     );
 
 /// A pill button [id] at ([x], [y]), for Select and Start.
-PlacedChild _pill(
+CanvasChild _pill(
   String id,
   double x,
   double y, {
   double width = 1.55,
   double height = 1.15,
-}) => PlacedChild(
-  KeySlot(KeyId(id), shape: const KeyShape.stadium()),
+}) => CanvasChild(
+  KeySlot(id, shape: const KeyShape.stadium()),
   x: x,
   y: y,
   width: width,
   height: height,
 );
 
-/// The four-way D-pad region at ([x], [y]).
-PlacedChild _dpad(double x, double y, {double size = 3.1}) => PlacedChild(
-  RegionSlot('dpad', shape: const KeyShape.ellipse()),
+/// The four-way D-pad sensor at ([x], [y]).
+CanvasChild _dpad(double x, double y, {double size = 3.1}) => CanvasChild(
+  SensorSlot('dpad', shape: const KeyShape.ellipse()),
   x: x,
   y: y,
   width: size,
@@ -76,7 +76,7 @@ PlacedChild _dpad(double x, double y, {double size = 3.1}) => PlacedChild(
 );
 
 /// Four face buttons in a diamond around ([x], [y]), from the top clockwise.
-List<PlacedChild> _diamond(
+List<CanvasChild> _diamond(
   List<String> ids,
   double x,
   double y, {
@@ -90,23 +90,12 @@ List<PlacedChild> _diamond(
 ];
 
 /// The button colors of a key in [base], pressed toward [pressed].
-KeyboardTheme _faceTheme(Color base, Color pressed, Color text) =>
-    KeyboardTheme.fromSeed(
-      seedColor: base,
-      brightness: Brightness.dark,
-    ).copyWith(
-      keyColor: base,
-      keyPressedColor: pressed,
-      textColor: text,
-      actionKeyColor: base,
-      actionKeyPressedColor: pressed,
-      actionKeyTextColor: text,
-      keyBorder: BorderSide(color: pressed),
-      // Square spacing, so an ellipse slot gives a round button.
-      keySpacing: 4,
-      horizontalKeySpacing: 4,
-      verticalKeySpacing: 4,
-    );
+KeyStyle _faceStyle(Color base, Color pressed, Color text) => KeyStyle(
+  color: base,
+  pressedColor: pressed,
+  textColor: text,
+  border: BorderSide(color: pressed),
+);
 
 /// A label builder drawing [label] in the bundled pixel font.
 ///
@@ -149,9 +138,11 @@ KeyBinding _faceKey(
   action: KeyboardAction.custom(actionId),
   label: label,
   labelBuilder: _pixelLabel(label),
-  caption: caption,
+  legends: caption == null
+      ? const {}
+      : {KeyLegendPosition.bottomCenter: KeyLegend(caption)},
   semanticLabel: '$label button',
-  themeOverride: _faceTheme(base, pressed, text),
+  style: _faceStyle(base, pressed, text),
 );
 
 /// A dark system button: FN, Select or Start.
@@ -201,7 +192,7 @@ const Map<String, KeyboardSensor> layerBoySensors = {
 /// Captions name what each button does on this cartridge, printed
 /// under its letter: the deck teaches itself, so the screen does not
 /// have to spend play-field height on control hints.
-Map<KeyId, KeyBinding> _bindings({required bool fn, required String layer}) {
+Map<String, KeyBinding> _bindings({required bool fn, required String layer}) {
   final aCaption = fn
       ? 'SLOW'
       : switch (layer) {
@@ -254,7 +245,7 @@ Map<KeyId, KeyBinding> _bindings({required bool fn, required String layer}) {
       label: 'FN',
       labelBuilder: _pixelLabel('FN'),
       semanticLabel: 'Function layer',
-      themeOverride: _faceTheme(
+      style: _faceStyle(
         const Color(0xFF232327),
         const Color(0xFF45454C),
         const Color(0xFFE8E8EC),
@@ -272,10 +263,10 @@ Map<KeyId, KeyBinding> _bindings({required bool fn, required String layer}) {
       'Start',
       caption: fn ? null : (layer == 'menu' ? 'PLAY' : 'PAUSE'),
     ),
-  }.map((id, binding) => MapEntry(KeyId(id), binding));
+  }.map((id, binding) => MapEntry(id, binding));
 }
 
-KeyboardKeymap _buildKeymap() {
+Keymap _buildKeymap() {
   KeyboardLayer layer(
     String name, {
     required bool fn,
@@ -286,29 +277,18 @@ KeyboardKeymap _buildKeymap() {
     bindings: _bindings(fn: fn, layer: name),
     sensorBindings: sensorBindings,
   );
-  return KeyboardKeymap(
+  return Keymap(
     name: 'layerboy',
     defaultLayerName: 'menu',
-    layouts: {layerBoyLayout.id: layerBoyLayout},
-    layers: {
-      'menu': layer('menu', fn: false),
-      'snake': layer('snake', fn: false),
-      'breakout': layer(
-        'breakout',
-        fn: false,
-        sensorBindings: _breakoutSensorBindings,
-      ),
-      'tetris': layer('tetris', fn: false),
-      '2048': layer('2048', fn: false),
-      // No sensor bindings here: while FN is held, the D-pad falls
-      // through to the cartridge below, so Breakout keeps its
-      // gamepad hat while FN+A slows time. Only A's binding changes.
-      'fn': layer(
-        'fn',
-        fn: true,
-        sensorBindings: const <String, SensorBinding>{},
-      ),
-    },
+    layouts: [layerBoyLayout],
+    layers: [
+      layer('menu', fn: false),
+      layer('snake', fn: false),
+      layer('breakout', fn: false, sensorBindings: _breakoutSensorBindings),
+      layer('tetris', fn: false),
+      layer('2048', fn: false),
+      layer('fn', fn: true, sensorBindings: const <String, SensorBinding>{}),
+    ],
     sensors: layerBoySensors,
   );
 }
@@ -316,11 +296,11 @@ KeyboardKeymap _buildKeymap() {
 /// The handheld's keymap: menu, snake, breakout, tetris and 2048
 /// cartridges over one deck, with the FN layer floating above all of
 /// them while held.
-final KeyboardKeymap layerBoyKeymap = _buildKeymap();
+final Keymap layerBoyKeymap = _buildKeymap();
 
 /// The deck theme over a shell of [shellColor].
 ///
-/// On dark shells the D-pad region lifts to a lighter gray so it
+/// On dark shells the D-pad sensor lifts to a lighter gray so it
 /// stays readable against the shell instead of sinking into it.
 KeyboardTheme layerBoyDeckTheme(Color shellColor) {
   final seed = KeyboardTheme.fromSeed(
@@ -329,11 +309,11 @@ KeyboardTheme layerBoyDeckTheme(Color shellColor) {
   );
   final darkShell = shellColor.computeLuminance() < 0.25;
   return seed.copyWith(
-    backgroundColor: shellColor,
+    board: seed.board.copyWith(backgroundColor: shellColor),
     horizontalKeySpacing: 4,
     verticalKeySpacing: 4,
     keyPadding: const EdgeInsets.all(1),
-    region: KeyboardRegionTheme(
+    sensor: KeyboardSensorTheme(
       backgroundColor: Color(darkShell ? 0xFF3D3D47 : 0xFF2A2A30),
       pressedColor: const Color(0xFF55555F),
       accentColor: const Color(0xFFFFFFFF),

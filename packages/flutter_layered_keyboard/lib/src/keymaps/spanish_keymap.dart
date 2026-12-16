@@ -1,5 +1,5 @@
 import '../models/key_binding.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import 'letter_keymap_builder.dart';
 
 /// The Spanish letters keymap: QWERTY with `ñ` at the end of the home
@@ -24,7 +24,7 @@ abstract final class SpanishKeymap {
   );
 
   /// The Spanish letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+  static final Keymap standard = buildLetterKeymapFromRows(
     name: 'Spanish',
     rows: rows,
   );

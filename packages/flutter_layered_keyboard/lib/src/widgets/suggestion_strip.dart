@@ -18,6 +18,9 @@ import 'layered_keyboard_scope.dart';
 /// The middle suggestion is emphasized, as on Gboard. Up to three suggestions
 /// share the width evenly; more scroll sideways.
 ///
+/// Suggestions are dismissed, never closed: the strip goes away on its
+/// own when there is nothing to suggest, unlike a panel, which closes.
+///
 /// ```dart
 /// SuggestionStrip(
 ///   suggestions: const [Suggestion('hello'), Suggestion('help')],
@@ -69,7 +72,7 @@ class SuggestionStrip extends StatelessWidget {
       for (var i = 0; i < suggestions.length; i++)
         _SuggestionButton(
           suggestion: suggestions[i],
-          emphasized: _isEmphasized(i, suggestions.length),
+          isEmphasized: _isEmphasized(i, suggestions.length),
           theme: style,
           keyFontFamily: scope.theme.keyTextStyle?.fontFamily,
           keyFontFamilyFallback: scope.theme.keyTextStyle?.fontFamilyFallback,
@@ -148,7 +151,7 @@ class SuggestionStrip extends StatelessWidget {
 class _SuggestionButton extends StatefulWidget {
   const _SuggestionButton({
     required this.suggestion,
-    required this.emphasized,
+    required this.isEmphasized,
     required this.theme,
     required this.metrics,
     required this.onPressed,
@@ -157,7 +160,7 @@ class _SuggestionButton extends StatefulWidget {
   });
 
   final Suggestion suggestion;
-  final bool emphasized;
+  final bool isEmphasized;
   final KeyboardSuggestionTheme theme;
 
   /// The key font's family, inherited when this strip's own styles
@@ -183,9 +186,9 @@ class _SuggestionButtonState extends State<_SuggestionButton> {
     final theme = widget.theme;
     final metrics = widget.metrics;
     final scale = metrics.scale;
-    final emphasized = widget.emphasized;
-    final color = emphasized ? theme.emphasisTextColor : theme.textColor;
-    final ownStyle = emphasized ? theme.emphasisTextStyle : theme.textStyle;
+    final isEmphasized = widget.isEmphasized;
+    final color = isEmphasized ? theme.emphasisTextColor : theme.textColor;
+    final ownStyle = isEmphasized ? theme.emphasisTextStyle : theme.textStyle;
     final style =
         ownStyle?.copyWith(
           color: ownStyle.color ?? color,
@@ -196,14 +199,14 @@ class _SuggestionButtonState extends State<_SuggestionButton> {
         TextStyle(
           color: color,
           fontSize: 14 * scale,
-          fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
+          fontWeight: isEmphasized ? FontWeight.w600 : FontWeight.w500,
           fontFamily: widget.keyFontFamily,
           fontFamilyFallback: widget.keyFontFamilyFallback,
         );
     final radius = theme.borderRadius ?? BorderRadius.circular(10 * scale);
     final label = widget.suggestion.displayText;
     final Color? background;
-    if (emphasized) {
+    if (isEmphasized) {
       // No pill at rest: a brief wash only while pressed, unless the
       // theme asks for a background of its own.
       background = _pressed

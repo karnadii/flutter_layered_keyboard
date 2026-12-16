@@ -25,7 +25,8 @@ class PointerAccelerationCurve {
 
   /// The multiplier for a pointer moving at [speed] logical pixels per second.
   double gainFor(double speed) {
-    if (speed <= 0 || speed <= threshold) return 1;
+    if (speed.isNaN || speed <= 0 || speed <= threshold) return 1;
+    if (!speed.isFinite) return maxGain;
     if (!(threshold > 0)) return maxGain;
     final t = ((speed - threshold) / threshold).clamp(0.0, 1.0);
     return 1 + (maxGain - 1) * t;

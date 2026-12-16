@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'keyboard_action.dart';
 
-/// One choice of a radial menu region.
+/// One choice of a radial menu sensor.
 ///
 /// Lifting the finger on an item runs its [action] through the controller like
 /// a key tap, so character, layer, panel and custom actions all work without
@@ -42,6 +42,10 @@ class RadialMenuItem {
   /// default semantic label.
   String get effectiveSemanticLabel =>
       semanticLabel ?? label ?? action.defaultSemanticLabel;
+
+  /// The icon drawn in the item: [icon], or the custom action's own icon.
+  IconData? get effectiveIcon =>
+      icon ?? (action is CustomAction ? (action as CustomAction).icon : null);
 
   @override
   bool operator ==(Object other) =>

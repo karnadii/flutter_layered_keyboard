@@ -15,7 +15,7 @@ const customUndo = IconData(0xe003, fontFamily: 'CustomPack');
 
 Future<void> pumpKeyboard(
   WidgetTester tester, {
-  required KeyboardKeymap keymap,
+  required Keymap keymap,
   KeyboardIconResolver? iconResolver,
   TextInputAction? textInputAction,
   Widget? toolbar,
@@ -29,7 +29,7 @@ Future<void> pumpKeyboard(
       children: [
         LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           feedback: KeyboardFeedback.none,
           iconResolver: iconResolver,
           textInputAction: textInputAction,
@@ -110,37 +110,6 @@ void main() {
 
       expect(find.byIcon(customUndo), findsOneWidget);
       expect(find.byIcon(KeyboardIcons.undo), findsNothing);
-    });
-
-    test('a built-in pack resolves to its font family twins', () {
-      final outlined = KeyboardIconPack.builtIns.firstWhere(
-        (pack) => pack.name == 'Outlined',
-      );
-      final sharp = KeyboardIconPack.builtIns.firstWhere(
-        (pack) => pack.name == 'Sharp',
-      );
-      final rounded = KeyboardIconPack.builtIns.first;
-
-      expect(outlined.resolveIcon(KeyboardIcons.backspace), Symbols.backspace);
-      expect(
-        sharp.resolveIcon(KeyboardIcons.backspace),
-        Symbols.backspace_sharp,
-      );
-      expect(
-        rounded.resolveIcon(KeyboardIcons.backspace),
-        KeyboardIcons.backspace,
-      );
-    });
-
-    test('a pack resolver wins over the family twins', () {
-      final pack = KeyboardIconPack(
-        'Custom',
-        'MaterialSymbolsOutlined',
-        const [],
-        resolver: (icon) => customBackspace,
-      );
-
-      expect(pack.resolveIcon(KeyboardIcons.backspace), customBackspace);
     });
   });
 }

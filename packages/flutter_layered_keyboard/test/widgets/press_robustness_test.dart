@@ -34,11 +34,11 @@ void main() {
   ) async {
     final harness = await pumpKeymap(
       tester,
-      KeyboardKeymap(
+      Keymap(
         name: 'two-layers',
         defaultLayerName: 'one',
-        layers: {
-          'one': KeyboardLayer.rows('one', [
+        layers: [
+          KeyboardLayer.rows('one', [
             [
               const KeyBinding(
                 action: KeyboardAction.backspace(),
@@ -46,10 +46,10 @@ void main() {
               ),
             ],
           ]),
-          'two': KeyboardLayer.rows('two', [
+          KeyboardLayer.rows('two', [
             [const KeyBinding(action: KeyboardAction.enter(), label: 'ok')],
           ]),
-        },
+        ],
       ),
     );
 
@@ -61,10 +61,10 @@ void main() {
 
     harness.controller.switchLayer('two');
     await tester.pump();
-    final repeats = harness.count(LayeredKeyboardEventType.keyRepeat);
+    final shouldRepeat = harness.count(LayeredKeyboardEventType.keyRepeat);
     await tester.pump(const Duration(seconds: 1));
 
-    expect(harness.count(LayeredKeyboardEventType.keyRepeat), repeats);
+    expect(harness.count(LayeredKeyboardEventType.keyRepeat), shouldRepeat);
     await gesture.up();
     await tester.pumpAndSettle();
     expect(harness.count(LayeredKeyboardEventType.keyTap), 0);
@@ -73,8 +73,8 @@ void main() {
   testWidgets('a rebuilt but equivalent keymap keeps the held press', (
     tester,
   ) async {
-    KeyboardKeymap build(String label) => keymapOf([
-      [KeyBinding.char('a', label: label)],
+    Keymap build(String label) => keymapOf([
+      [KeyBinding.character('a', label: label)],
     ]);
     final harness = await pumpKeymap(tester, build('before'));
 
@@ -114,7 +114,7 @@ void main() {
     Future<double> hintHeight(double textScale) async {
       await pumpRows(tester, [
         [
-          KeyBinding.char('a', alternates: [KeyAlternate.char('@')]),
+          KeyBinding.character('a', alternates: [KeyAlternate.character('@')]),
         ],
       ], textScale: textScale);
       return tester.getSize(find.text('@')).height;

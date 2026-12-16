@@ -1,16 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:layerboy/layerboy_layout.dart';
 
 void main() {
   group('layerBoyKeymap', () {
     test('the fn layer binds no sensors, so cartridges fall through', () {
-      expect(layerBoyKeymap.layers['fn']!.sensorBindings, isEmpty);
+      expect(layerBoyKeymap.layer('fn')!.sensorBindings, isEmpty);
     });
 
     test('captions name each button per cartridge', () {
-      String? captionOf(String layer, String key) =>
-          layerBoyKeymap.layers[layer]!.bindings[KeyId(key)]!.caption;
+      String? captionOf(String layer, String key) => layerBoyKeymap
+          .layer(layer)!
+          .bindings[key]!
+          .legends[KeyLegendPosition.bottomCenter]
+          ?.text;
 
       expect(captionOf('snake', 'a'), 'BOOST');
       expect(captionOf('snake', 'b'), 'PAUSE');
@@ -27,19 +31,20 @@ void main() {
       final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
       final controller = LayeredKeyboardController(
         keymap: layerBoyKeymap,
-        devices: devices,
+        deviceOutput: devices.attach(),
       );
       addTearDown(controller.dispose);
       addTearDown(devices.dispose);
 
       controller.switchLayer('breakout');
-      final breakoutDpad =
-          layerBoyKeymap.layers['breakout']!.sensorBindings['dpad'];
+      final breakoutDpad = layerBoyKeymap
+          .layer('breakout')!
+          .sensorBindings['dpad'];
       expect(controller.sensorBinding('dpad'), same(breakoutDpad));
 
-      final fnBinding =
-          layerBoyKeymap.layers['breakout']!.bindings[KeyId('fn')]!;
-      controller.pressKey(fnBinding);
+      // Toggling the fn layer stands in for holding its momentary key,
+      // whose press is the keyboard's own now.
+      controller.toggleLayer('fn');
       await tester.pump();
 
       expect(
@@ -48,7 +53,7 @@ void main() {
         reason: 'FN held must fall through to the breakout layer',
       );
 
-      controller.releaseKey(fnBinding);
+      controller.toggleLayer('fn');
     });
   });
 }

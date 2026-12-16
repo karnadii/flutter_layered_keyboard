@@ -1,14 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 void main() {
   testWidgets(
     'key down/up/tap updates only the affected key without ancestor rebuilds',
     (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
 
       var keyBuilderInvocations = 0;
@@ -17,10 +16,10 @@ void main() {
         MaterialApp(
           home: LayeredKeyboard(
             controller: controller,
-            theme: KeyboardThemes.materialLight,
+            theme: KeyboardTheme.materialLight,
             feedback: KeyboardFeedback.none,
-            showPressPopups: false,
-            keyBuilder: (context, definition, child) {
+            behavior: const KeyboardBehavior(showPressPopups: false),
+            keyBuilder: (context, binding, child) {
               keyBuilderInvocations++;
               return child;
             },
@@ -38,14 +37,14 @@ void main() {
         findsNothing,
       );
 
-      final qKey = UsEnKeymap.defaultKeymap
+      final qKey = UsEnKeymap.standard
           .layerFor('default')
           .bindings
           .values
           .firstWhere(
             (key) => key.action == const KeyboardAction.character('q'),
           );
-      final aKey = UsEnKeymap.defaultKeymap
+      final aKey = UsEnKeymap.standard
           .layerFor('default')
           .bindings
           .values
@@ -64,7 +63,7 @@ void main() {
           .toList();
 
       var before = decorations();
-      controller.pressKey(qKey);
+      KeyboardRuntime.of(controller).pressBinding(qKey);
       await tester.pump();
       var after = decorations();
       expect(
@@ -72,10 +71,10 @@ void main() {
         1,
         reason: 'exactly one key (the pressed one) changes visual state',
       );
-      expect(scope.pressedKeys!.value, contains(qKey));
+      expect(scope.pressedBindings!.value, contains(qKey));
 
       before = after;
-      controller.releaseKey(qKey);
+      KeyboardRuntime.of(controller).releaseBinding(qKey);
       await tester.pump();
       after = decorations();
       expect(
@@ -83,10 +82,10 @@ void main() {
         1,
         reason: 'exactly one key (the released one) changes visual state',
       );
-      expect(scope.pressedKeys!.value, isEmpty);
+      expect(scope.pressedBindings!.value, isEmpty);
 
       before = after;
-      controller.tapKey(aKey);
+      KeyboardRuntime.of(controller).tapBinding(aKey);
       await tester.pump();
       after = decorations();
       expect(after, equals(before));

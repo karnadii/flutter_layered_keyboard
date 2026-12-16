@@ -3,7 +3,7 @@ import 'dart:ui' show Offset, Path, PathOperation, Rect;
 
 import 'package:flutter/foundation.dart';
 
-/// A round bite out of a keycap, where a floating region sits.
+/// A round bite out of a keycap, where a floating sensor sits.
 @immutable
 class KeyCutout {
   /// Creates a bite of [radius] around [center].
@@ -12,7 +12,7 @@ class KeyCutout {
   /// The middle of the bite, in the coordinates of the geometry it belongs to.
   final Offset center;
 
-  /// The radius of the bite, which includes the gap around the region.
+  /// The radius of the bite, which includes the gap around the sensor.
   final double radius;
 
   /// This bite moved by [offset].

@@ -127,6 +127,7 @@ class SuggestionQuery {
     if (composing.isValid &&
         !composing.isCollapsed &&
         composing.start >= 0 &&
+        composing.start <= composing.end &&
         composing.end <= text.length) {
       return composing;
     }
@@ -134,8 +135,10 @@ class SuggestionQuery {
     final cursor = (selection.isValid ? selection.extentOffset : text.length)
         .clamp(0, text.length);
     var start = cursor;
-    while (start > 0 && _isWordCharacter(text[start - 1])) {
-      start--;
+    while (start > 0) {
+      final charStart = _stepBackRune(text, start);
+      if (!_isWordCharacter(text.substring(charStart, start))) break;
+      start = charStart;
     }
     return TextRange(start: start, end: cursor);
   }
@@ -154,6 +157,18 @@ class SuggestionQuery {
     if (start > 0 && _isLowSurrogate(text.codeUnitAt(start))) start++;
     return text.substring(start, cursor);
   }
+
+  static int _stepBackRune(String text, int offset) {
+    final prev = offset - 1;
+    if (prev > 0 &&
+        _isLowSurrogate(text.codeUnitAt(prev)) &&
+        _isHighSurrogate(text.codeUnitAt(prev - 1))) {
+      return prev - 1;
+    }
+    return prev;
+  }
+
+  static bool _isHighSurrogate(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
 
   static bool _isLowSurrogate(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
 
@@ -272,10 +287,10 @@ abstract interface class SuggestionProvider {
 /// Whether [hints] allow suggestions to be queried, shown or learned.
 ///
 /// Obscured fields, fields that forbid learning and fields for content that is
-/// not prose, such as email, URL, search, number, phone, date, social,
-/// password, name or address input, never get suggestions. This matches
-/// the input types `allowsWordWork` refuses. A field with autocorrect off
-/// still may: suggestions are useful without correction.
+/// not prose — email, URL, web search, number, phone, date/time, twitter,
+/// visible password, name and street address input — never get suggestions.
+/// This matches the input types `allowsWordWork` refuses. A field with
+/// autocorrect off still may: suggestions are useful without correction.
 bool allowsSuggestions(TextTargetHints hints) {
   if (hints.isObscured || !hints.isLearningAllowed) return false;
   final index = hints.inputType.index;

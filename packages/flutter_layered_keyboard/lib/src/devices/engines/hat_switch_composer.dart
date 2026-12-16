@@ -64,8 +64,8 @@ enum HatSwitchPosition {
 class DPadSectors {
   /// Creates a sector resolver.
   ///
-  /// [directions] is 4 or 8. [diagonalAngle] is in radians, from above 0 to a
-  /// quarter turn.
+  /// [directions] is 4 or 8. [diagonalAngle] is in radians, from above 0 to an
+  /// eighth turn (`pi / 4`).
   const DPadSectors({this.directions = 4, this.diagonalAngle = math.pi / 6});
 
   /// The number of sectors: 4 or 8.
@@ -79,7 +79,7 @@ class DPadSectors {
   /// X is positive to the right and Y positive down. The origin holds
   /// nothing.
   Set<DPadDirection> resolve(double x, double y) {
-    if (x == 0 && y == 0) return const {};
+    if (!x.isFinite || !y.isFinite || (x == 0 && y == 0)) return const {};
     // Clockwise from up, in [0, 2 pi).
     final fromUp = (math.atan2(y, x) + math.pi / 2) % (2 * math.pi);
     if (directions == 4) {
@@ -123,36 +123,4 @@ class DPadSectors {
     2 => DPadDirection.down,
     _ => DPadDirection.left,
   };
-}
-
-/// Composes held D-pad cardinals into a hat switch position.
-///
-/// Opposites cancel per axis (SOCD cleaning): up with down is vertically
-/// neutral and left with right is horizontally neutral, so a held diagonal
-/// stays a clean diagonal.
-class HatSwitchComposer {
-  /// Creates a composer.
-  const HatSwitchComposer();
-
-  /// The position for the [held] cardinals.
-  HatSwitchPosition compose(Set<DPadDirection> held) {
-    final horizontal =
-        (held.contains(DPadDirection.right) ? 1 : 0) -
-        (held.contains(DPadDirection.left) ? 1 : 0);
-    final vertical =
-        (held.contains(DPadDirection.down) ? 1 : 0) -
-        (held.contains(DPadDirection.up) ? 1 : 0);
-    return switch ((horizontal, vertical)) {
-      (0, 0) => HatSwitchPosition.neutral,
-      (0, -1) => HatSwitchPosition.up,
-      (1, -1) => HatSwitchPosition.upRight,
-      (1, 0) => HatSwitchPosition.right,
-      (1, 1) => HatSwitchPosition.downRight,
-      (0, 1) => HatSwitchPosition.down,
-      (-1, 1) => HatSwitchPosition.downLeft,
-      (-1, 0) => HatSwitchPosition.left,
-      (-1, -1) => HatSwitchPosition.upLeft,
-      _ => HatSwitchPosition.neutral,
-    };
-  }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/key_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_geometry.dart';
@@ -15,7 +16,7 @@ import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 // themes and gesture edge cases.
 void main() {
   LayeredKeyboardController createController() {
-    final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+    final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(c.dispose);
     return c;
   }
@@ -36,13 +37,15 @@ void main() {
         home: Scaffold(
           body: LayeredKeyboard(
             controller: controller,
-            theme: theme ?? KeyboardThemes.materialLight,
-            enableFocusNavigation: enableFocusNavigation,
-            showPressPopups: showPressPopups,
+            theme: theme ?? KeyboardTheme.materialLight,
+            behavior: KeyboardBehavior(
+              enableFocusNavigation: enableFocusNavigation,
+              showPressPopups: showPressPopups,
+              enableSpacebarTrackpad: enableSpacebarTrackpad,
+            ),
             feedback: enableHapticFeedback
                 ? const KeyboardHapticFeedback()
                 : KeyboardFeedback.none,
-            enableSpacebarTrackpad: enableSpacebarTrackpad,
             pressPopupBuilder: pressPopupBuilder,
             keyBuilder: keyBuilder,
           ),
@@ -72,9 +75,9 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('animationDuration change and controller swap', (tester) async {
+    testWidgets('show duration change and controller swap', (tester) async {
       final c1 = createController();
-      final c2 = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c2 = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c2.dispose);
       await pumpKeyboard(tester, controller: c1);
       await tester.pumpAndSettle();
@@ -83,7 +86,11 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: c1,
-              animationDuration: const Duration(milliseconds: 1),
+              theme: KeyboardTheme.materialLight.copyWith(
+                motion: const KeyboardMotionTheme(
+                  showDuration: Duration(milliseconds: 1),
+                ),
+              ),
             ),
           ),
         ),
@@ -152,14 +159,18 @@ void main() {
       await pumpKeyboard(tester, controller: c);
       await tester.pumpAndSettle();
       // One shift tap shifts; a second one caps.
-      c.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pump();
       expect(c.isShifted, isTrue);
       expect(c.isCapsLockShown, isFalse);
-      c.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pump();
       expect(c.isCapsLockShown, isTrue);
-      c.tapKey(
+      KeyboardRuntime.of(c).tapBinding(
         const KeyBinding(action: KeyboardAction.modifier(ModifierType.ctrl)),
       );
       await tester.pump();
@@ -192,7 +203,7 @@ void main() {
     testWidgets('focus key, arrows move, enter activates', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -200,7 +211,7 @@ void main() {
       await tester.pumpAndSettle();
       Focus.of(tester.element(find.text('a').first)).requestFocus();
       await tester.pump();
-      expect(c.focusedKey, isNotNull);
+      expect(c.focusedBinding, isNotNull);
       // One more frame so the focused key rebuilds with focus visuals.
       await tester.pump();
 
@@ -240,13 +251,13 @@ void main() {
       // Unfocus clears the controller's focused key.
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
-      expect(c.focusedKey, isNull);
+      expect(c.focusedBinding, isNull);
     });
 
     testWidgets('focused key shows focus visuals', (tester) async {
       final c = createController();
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -266,7 +277,7 @@ void main() {
       await tester.pumpAndSettle();
       Focus.of(tester.element(find.text('a').first)).requestFocus();
       await tester.pump();
-      expect(c.focusedKey, isNotNull);
+      expect(c.focusedBinding, isNotNull);
       // One more frame so the focused key rebuilds with focus visuals.
       await tester.pump();
     });
@@ -278,7 +289,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -358,7 +369,7 @@ void main() {
       tester,
     ) async {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -382,7 +393,7 @@ void main() {
       tester,
     ) async {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -395,7 +406,7 @@ void main() {
             body: LayeredKeyboard(
               controller: c,
               theme: theme,
-              enableKeyPressAnimation: true,
+              behavior: const KeyboardBehavior(enableKeyPressAnimation: true),
             ),
           ),
         ),
@@ -411,12 +422,12 @@ void main() {
   });
 
   group('Alternate popup flows', () {
-    KeyboardKeymap singleKeyMap(List<KeyAlternate> alternates) {
-      return KeyboardKeymap(
+    Keymap singleKeyMap(List<KeyAlternate> alternates) {
+      return Keymap(
         name: 'single',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layers: [
+          KeyboardLayer.rows('default', [
             [
               KeyBinding(
                 action: const KeyboardAction.character('e'),
@@ -425,7 +436,7 @@ void main() {
               ),
             ],
           ]),
-        },
+        ],
       );
     }
 
@@ -469,7 +480,9 @@ void main() {
       addTearDown(c.dispose);
       await pumpKeyboard(tester, controller: c);
       await tester.pumpAndSettle();
-      c.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pump();
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('E').first),
@@ -489,7 +502,7 @@ void main() {
 
     testWidgets('glass theme alternate popup', (tester) async {
       final c = createController();
-      await pumpKeyboard(tester, controller: c, theme: KeyboardThemes.iosLight);
+      await pumpKeyboard(tester, controller: c, theme: KeyboardTheme.iosLight);
       await tester.pumpAndSettle();
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('e').first),
@@ -714,18 +727,18 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(AlternatePopup), findsOneWidget);
-      expect(c.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(c).shouldDim, isTrue);
       await tester.pumpWidget(Container());
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(c.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(c).shouldDim, isFalse);
     });
   });
 
   group('KeyGestureHandler edge paths', () {
     Widget wrapGesture({
       required LayeredKeyboardController controller,
-      required KeyBinding definition,
+      required KeyBinding binding,
       bool enableHapticFeedback = false,
       bool? isPressedOverride,
       KeyboardTheme? theme,
@@ -736,9 +749,9 @@ void main() {
             child: PopupOverlayManager(
               controller: controller,
               child: KeyGestureHandler(
-                definition: definition,
+                binding: binding,
                 controller: controller,
-                theme: theme ?? KeyboardThemes.materialLight,
+                theme: theme ?? KeyboardTheme.materialLight,
                 scaleFactor: 1.0,
                 isPressedOverride: isPressedOverride,
                 builder:
@@ -784,19 +797,19 @@ void main() {
     testWidgets('isPressedOverride transitions both ways', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
       const def = KeyBinding(action: KeyboardAction.character('a'));
       await tester.pumpWidget(
-        wrapGesture(controller: c, definition: def, isPressedOverride: true),
+        wrapGesture(controller: c, binding: def, isPressedOverride: true),
       );
       await tester.pump();
       // Override flips are visual only: no deferred keyUp, which keeps a
       // second keyboard sharing this controller from duplicating the release.
       await tester.pumpWidget(
-        wrapGesture(controller: c, definition: def, isPressedOverride: false),
+        wrapGesture(controller: c, binding: def, isPressedOverride: false),
       );
       await tester.pump();
       await tester.pump();
@@ -804,20 +817,20 @@ void main() {
       // False -> true presses without events.
       events.clear();
       await tester.pumpWidget(
-        wrapGesture(controller: c, definition: def, isPressedOverride: true),
+        wrapGesture(controller: c, binding: def, isPressedOverride: true),
       );
       await tester.pump();
       expect(events, isEmpty);
     });
 
     testWidgets('modifier tap uses modifier haptic', (tester) async {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c.dispose);
       await mockHaptics(() async {
         await tester.pumpWidget(
           wrapGesture(
             controller: c,
-            definition: const KeyBinding(
+            binding: const KeyBinding(
               action: KeyboardAction.modifier(ModifierType.ctrl),
             ),
             enableHapticFeedback: true,
@@ -832,12 +845,12 @@ void main() {
         'press', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
       const def = KeyBinding(action: KeyboardAction.character('a'));
-      await tester.pumpWidget(wrapGesture(controller: c, definition: def));
+      await tester.pumpWidget(wrapGesture(controller: c, binding: def));
       final first = await tester.startGesture(
         tester.getCenter(find.byType(KeyGestureHandler)),
       );
@@ -879,7 +892,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -914,14 +927,14 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
       await tester.pumpWidget(
         wrapGesture(
           controller: c,
-          definition: const KeyBinding(
+          binding: const KeyBinding(
             action: KeyboardAction.character('a'),
             alternates: [
               KeyAlternate(action: KeyboardAction.character('1'), label: '1'),
@@ -961,14 +974,14 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
       await tester.pumpWidget(
         wrapGesture(
           controller: c,
-          definition: const KeyBinding(action: KeyboardAction.backspace()),
+          binding: const KeyBinding(action: KeyboardAction.backspace()),
         ),
       );
       final gesture = await tester.startGesture(
@@ -987,11 +1000,11 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      final repeats = events
+      final shouldRepeat = events
           .where((e) => e.type == LayeredKeyboardEventType.keyRepeat)
           .toList();
-      expect(repeats.length, repeatsAtExit);
-      expect(repeats, isEmpty, reason: 'no repeat after leaving the key');
+      expect(shouldRepeat.length, repeatsAtExit);
+      expect(shouldRepeat, isEmpty, reason: 'no repeat after leaving the key');
       expect(
         events.where((e) => e.type == LayeredKeyboardEventType.keyUp),
         hasLength(1),
@@ -1000,7 +1013,7 @@ void main() {
         events.where(
           (e) =>
               e.type == LayeredKeyboardEventType.keyTap &&
-              e.key.action is! BackspaceAction,
+              e.binding.action is! BackspaceAction,
         ),
         isEmpty,
       );
@@ -1009,11 +1022,11 @@ void main() {
     testWidgets('pointer cancel cleans up pressed, trackpad and swipe', (
       tester,
     ) async {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c.dispose);
       // Plain press cancel.
       const charDef = KeyBinding(action: KeyboardAction.character('a'));
-      await tester.pumpWidget(wrapGesture(controller: c, definition: charDef));
+      await tester.pumpWidget(wrapGesture(controller: c, binding: charDef));
       var gesture = await tester.startGesture(
         tester.getCenter(find.byType(KeyGestureHandler)),
       );
@@ -1022,7 +1035,7 @@ void main() {
       await tester.pump();
       // Space trackpad cancel.
       const spaceDef = KeyBinding(action: KeyboardAction.space());
-      await tester.pumpWidget(wrapGesture(controller: c, definition: spaceDef));
+      await tester.pumpWidget(wrapGesture(controller: c, binding: spaceDef));
       gesture = await tester.startGesture(
         tester.getCenter(find.byType(KeyGestureHandler)),
       );
@@ -1033,7 +1046,7 @@ void main() {
       await tester.pump();
       // Backspace swipe cancel.
       const backDef = KeyBinding(action: KeyboardAction.backspace());
-      await tester.pumpWidget(wrapGesture(controller: c, definition: backDef));
+      await tester.pumpWidget(wrapGesture(controller: c, binding: backDef));
       gesture = await tester.startGesture(
         tester.getCenter(find.byType(KeyGestureHandler)),
       );
@@ -1049,17 +1062,17 @@ void main() {
     ) async {
       var deleteWords = 0;
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
           if (event.type == LayeredKeyboardEventType.keyTap &&
-              event.key.action is DeleteWordAction) {
+              event.binding.action is DeleteWordAction) {
             deleteWords++;
           }
         },
       );
       addTearDown(c.dispose);
       const def = KeyBinding(action: KeyboardAction.backspace());
-      await tester.pumpWidget(wrapGesture(controller: c, definition: def));
+      await tester.pumpWidget(wrapGesture(controller: c, binding: def));
       final center = tester.getCenter(find.byType(KeyGestureHandler));
       final gesture = await tester.startGesture(center);
       await tester.pump(const Duration(milliseconds: 100));
@@ -1076,11 +1089,11 @@ void main() {
       var lefts = 0;
       var rights = 0;
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
           if (event.type != LayeredKeyboardEventType.keyTap) return;
-          if (event.key.action is ArrowLeftAction) lefts++;
-          if (event.key.action is ArrowRightAction) rights++;
+          if (event.binding.action is ArrowLeftAction) lefts++;
+          if (event.binding.action is ArrowRightAction) rights++;
         },
       );
       addTearDown(c.dispose);
@@ -1096,7 +1109,7 @@ void main() {
         await tester.pump();
       }
 
-      await tester.pumpWidget(wrapGesture(controller: c, definition: def));
+      await tester.pumpWidget(wrapGesture(controller: c, binding: def));
       var gesture = await tester.startGesture(
         tester.getCenter(find.byType(KeyGestureHandler)),
       );
@@ -1114,7 +1127,7 @@ void main() {
       // Slow moves with small velocity stay in the single-jump tier.
       lefts = 0;
       rights = 0;
-      await tester.pumpWidget(wrapGesture(controller: c, definition: def));
+      await tester.pumpWidget(wrapGesture(controller: c, binding: def));
       gesture = await tester.startGesture(
         tester.getCenter(find.byType(KeyGestureHandler)),
       );
@@ -1130,7 +1143,7 @@ void main() {
       // Fast flick: a large follow-up move selects the triple jump tier.
       lefts = 0;
       rights = 0;
-      await tester.pumpWidget(wrapGesture(controller: c, definition: def));
+      await tester.pumpWidget(wrapGesture(controller: c, binding: def));
       gesture = await tester.startGesture(
         tester.getCenter(find.byType(KeyGestureHandler)),
       );
@@ -1144,7 +1157,7 @@ void main() {
       // Leftward drag emits arrowLeft.
       lefts = 0;
       rights = 0;
-      await tester.pumpWidget(wrapGesture(controller: c, definition: def));
+      await tester.pumpWidget(wrapGesture(controller: c, binding: def));
       gesture = await tester.startGesture(
         tester.getCenter(find.byType(KeyGestureHandler)),
       );
@@ -1163,12 +1176,12 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
       const def = KeyBinding(action: KeyboardAction.space());
-      await tester.pumpWidget(wrapGesture(controller: c, definition: def));
+      await tester.pumpWidget(wrapGesture(controller: c, binding: def));
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(KeyGestureHandler)),
       );
@@ -1199,12 +1212,12 @@ void main() {
     testWidgets('custom action long-press emits longPress', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
       const def = KeyBinding(action: KeyboardAction.custom('copy'));
-      await tester.pumpWidget(wrapGesture(controller: c, definition: def));
+      await tester.pumpWidget(wrapGesture(controller: c, binding: def));
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(KeyGestureHandler)),
       );
@@ -1229,11 +1242,11 @@ void main() {
       for (final def in defs) {
         final events = <LayeredKeyboardEvent>[];
         final c = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
           onKeyEvent: events.add,
         );
         addTearDown(c.dispose);
-        await tester.pumpWidget(wrapGesture(controller: c, definition: def));
+        await tester.pumpWidget(wrapGesture(controller: c, binding: def));
         final gesture = await tester.startGesture(
           tester.getCenter(find.byType(KeyGestureHandler)),
         );
@@ -1248,12 +1261,14 @@ void main() {
       }
     });
 
-    testWidgets('holding backspace repeats with haptic ticks', (tester) async {
-      var repeats = 0;
+    testWidgets('holding backspace shouldRepeat with haptic ticks', (
+      tester,
+    ) async {
+      var shouldRepeat = 0;
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
-          if (event.type == LayeredKeyboardEventType.keyRepeat) repeats++;
+          if (event.type == LayeredKeyboardEventType.keyRepeat) shouldRepeat++;
         },
       );
       addTearDown(c.dispose);
@@ -1261,7 +1276,7 @@ void main() {
         await tester.pumpWidget(
           wrapGesture(
             controller: c,
-            definition: const KeyBinding(action: KeyboardAction.backspace()),
+            binding: const KeyBinding(action: KeyboardAction.backspace()),
             enableHapticFeedback: true,
           ),
         );
@@ -1272,15 +1287,15 @@ void main() {
         await gesture.up();
         await tester.pumpAndSettle();
       });
-      expect(repeats, greaterThan(2));
+      expect(shouldRepeat, greaterThan(2));
     });
 
-    testWidgets('holding arrow repeats with haptic ticks', (tester) async {
-      var repeats = 0;
+    testWidgets('holding arrow shouldRepeat with haptic ticks', (tester) async {
+      var shouldRepeat = 0;
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
-          if (event.type == LayeredKeyboardEventType.keyRepeat) repeats++;
+          if (event.type == LayeredKeyboardEventType.keyRepeat) shouldRepeat++;
         },
       );
       addTearDown(c.dispose);
@@ -1288,7 +1303,7 @@ void main() {
         await tester.pumpWidget(
           wrapGesture(
             controller: c,
-            definition: const KeyBinding(action: KeyboardAction.arrowLeft()),
+            binding: const KeyBinding(action: KeyboardAction.arrowLeft()),
             enableHapticFeedback: true,
           ),
         );
@@ -1299,16 +1314,16 @@ void main() {
         await gesture.up();
         await tester.pumpAndSettle();
       });
-      expect(repeats, greaterThan(2));
+      expect(shouldRepeat, greaterThan(2));
     });
 
-    testWidgets('space repeats when trackpad is disabled', (tester) async {
+    testWidgets('space shouldRepeat when trackpad is disabled', (tester) async {
       var spaces = 0;
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
           if (event.type == LayeredKeyboardEventType.keyRepeat &&
-              event.key.action is SpaceAction) {
+              event.binding.action is SpaceAction) {
             spaces++;
           }
         },
@@ -1318,21 +1333,21 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: Center(
-              child: LayeredKeyboardScope(
+              child: LayeredKeyboardScope.internal(
                 controller: c,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 feedback: KeyboardFeedback.none,
                 showPressPopups: false,
                 enableFocusNavigation: false,
                 scaleFactor: 1.0,
-                pressedKeys: ValueNotifier<Set<KeyBinding>>(
+                pressedBindings: ValueNotifier<Set<KeyBinding>>(
                   const <KeyBinding>{},
                 ),
                 enableSpacebarTrackpad: false,
                 child: KeyGestureHandler(
-                  definition: const KeyBinding(action: KeyboardAction.space()),
+                  binding: const KeyBinding(action: KeyboardAction.space()),
                   controller: c,
-                  theme: KeyboardThemes.materialLight,
+                  theme: KeyboardTheme.materialLight,
                   scaleFactor: 1.0,
                   builder:
                       (
@@ -1366,7 +1381,7 @@ void main() {
     });
 
     testWidgets('momentary key hold switches layer while held', (tester) async {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -1375,11 +1390,11 @@ void main() {
               child: PopupOverlayManager(
                 controller: c,
                 child: KeyGestureHandler(
-                  definition: const KeyBinding(
+                  binding: const KeyBinding(
                     action: KeyboardAction.layerMomentary('symbols'),
                   ),
                   controller: c,
-                  theme: KeyboardThemes.materialLight,
+                  theme: KeyboardTheme.materialLight,
                   scaleFactor: 1.0,
                   builder:
                       (
@@ -1438,14 +1453,14 @@ void main() {
     const owner = KeyBinding(action: KeyboardAction.character('a'));
     const otherOwner = KeyBinding(action: KeyboardAction.character('b'));
     const theme = KeyboardTheme(
-      backgroundColor: Color(0xFFFFFFFF),
+      board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
       keyColor: Color(0xFFE0E0E0),
       keyPressedColor: Color(0xFFC0C0C0),
       textColor: Color(0xFF000000),
     );
 
     testWidgets('press show/hide with owner checks', (tester) async {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c.dispose);
       final manager = await pumpManager(tester, c);
       manager.showPressPopup(
@@ -1479,7 +1494,7 @@ void main() {
     });
 
     testWidgets('press with custom builder', (tester) async {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -1529,7 +1544,7 @@ void main() {
     });
 
     testWidgets('single alternate does not dim, multiple do', (tester) async {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c.dispose);
       final manager = await pumpManager(tester, c);
       const one = [
@@ -1547,7 +1562,7 @@ void main() {
       );
       await tester.pump();
       expect(find.byType(AlternatePopup), findsOneWidget);
-      expect(c.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(c).shouldDim, isFalse);
       manager.hideAlternatePopup(owner: owner);
       await tester.pump();
 
@@ -1566,20 +1581,20 @@ void main() {
         isUpperCase: false,
       );
       await tester.pump();
-      expect(c.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(c).shouldDim, isTrue);
       // Non-owner hide is ignored.
       manager.hideAlternatePopup(owner: otherOwner);
       await tester.pump();
-      expect(c.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(c).shouldDim, isTrue);
       manager.hideAlternatePopup(owner: owner);
       await tester.pump();
-      expect(c.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(c).shouldDim, isFalse);
     });
 
     testWidgets('alternate takes precedence, press returns after', (
       tester,
     ) async {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c.dispose);
       final manager = await pumpManager(tester, c);
       manager.showPressPopup(
@@ -1625,7 +1640,7 @@ void main() {
     });
 
     testWidgets('dispose with active dim resets dimming', (tester) async {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c.dispose);
       await pumpManager(tester, c);
       final manager = tester.state<PopupOverlayManagerState>(
@@ -1646,13 +1661,13 @@ void main() {
         isUpperCase: false,
       );
       await tester.pump();
-      expect(c.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(c).shouldDim, isTrue);
       await tester.pumpWidget(Container());
-      expect(c.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(c).shouldDim, isFalse);
     });
 
     testWidgets('no overlay aborts show gracefully', (tester) async {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c.dispose);
       await tester.pumpWidget(
         Directionality(
@@ -1688,7 +1703,7 @@ void main() {
     testWidgets('disposed controller fails dim counting safely', (
       tester,
     ) async {
-      var c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      var c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       await pumpManager(tester, c);
       var manager = tester.state<PopupOverlayManagerState>(
         find.byType(PopupOverlayManager),
@@ -1714,7 +1729,7 @@ void main() {
       expect(find.byType(AlternatePopup), findsOneWidget);
       // Fresh controller for the hide path: show with dim, dispose, then
       // hide hits the decrement catch. No addTearDown: disposed mid-test.
-      c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       await pumpManager(tester, c);
       manager = tester.state<PopupOverlayManagerState>(
         find.byType(PopupOverlayManager),
@@ -1730,7 +1745,7 @@ void main() {
         isUpperCase: false,
       );
       await tester.pump();
-      expect(c.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(c).shouldDim, isTrue);
       c.dispose();
       manager.hideAlternatePopup(owner: owner);
       await tester.pump();
@@ -1739,11 +1754,11 @@ void main() {
   });
 
   group('Key visual states', () {
-    KeyboardKeymap modifierKeymap() => KeyboardKeymap(
+    Keymap modifierKeymap() => Keymap(
       name: 'modifier',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [
             const KeyBinding(
               action: KeyboardAction.modifier(ModifierType.ctrl),
@@ -1752,7 +1767,7 @@ void main() {
             const KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
           ],
         ]),
-      },
+      ],
     );
 
     testWidgets('active modifier highlights its key', (tester) async {
@@ -1760,7 +1775,7 @@ void main() {
       addTearDown(c.dispose);
       await pumpKeyboard(tester, controller: c);
       await tester.pumpAndSettle();
-      c.tapKey(
+      KeyboardRuntime.of(c).tapBinding(
         const KeyBinding(action: KeyboardAction.modifier(ModifierType.ctrl)),
       );
       await tester.pump();
@@ -1769,12 +1784,12 @@ void main() {
 
     testWidgets('hover falls back without hoverColor', (tester) async {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
       );
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c.dispose);
       await pumpKeyboard(tester, controller: c, theme: theme);
       await tester.pumpAndSettle();
@@ -1789,12 +1804,12 @@ void main() {
 
     testWidgets('actionIconColor fallback when absent', (tester) async {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
       );
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c.dispose);
       await pumpKeyboard(tester, controller: c, theme: theme);
       await tester.pumpAndSettle();

@@ -4,13 +4,12 @@ import 'package:flutter/painting.dart' show Axis;
 import 'package:flutter_layered_keyboard/src/layout/keyboard_layout.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_node.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';
-import 'package:flutter_layered_keyboard/src/models/key_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _a = KeyId('a');
-const _b = KeyId('b');
-const _c = KeyId('c');
-const _d = KeyId('d');
+const _a = 'a';
+const _b = 'b';
+const _c = 'c';
+const _d = 'd';
 
 LayoutResolution _resolve(
   LayoutNode root, {
@@ -34,8 +33,8 @@ const _corners = CanvasNode(
   width: 4,
   height: 2,
   children: [
-    PlacedChild(KeySlot(_a), x: 0, y: 0, width: 2, height: 1),
-    PlacedChild(KeySlot(_b), x: 2, y: 1, width: 2, height: 1),
+    CanvasChild(KeySlot(_a), x: 0, y: 0, width: 2, height: 1),
+    CanvasChild(KeySlot(_b), x: 2, y: 1, width: 2, height: 1),
   ],
 );
 
@@ -47,8 +46,8 @@ void main() {
         height: 2,
         fit: CanvasFit.stretch,
         children: [
-          PlacedChild(KeySlot(_a), x: 0, y: 0, width: 2, height: 1),
-          PlacedChild(KeySlot(_b), x: 2, y: 1, width: 2, height: 1),
+          CanvasChild(KeySlot(_a), x: 0, y: 0, width: 2, height: 1),
+          CanvasChild(KeySlot(_b), x: 2, y: 1, width: 2, height: 1),
         ],
       );
 
@@ -102,7 +101,7 @@ void main() {
       const square = CanvasNode(
         width: 2,
         height: 1,
-        children: [PlacedChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1)],
+        children: [CanvasChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1)],
       );
 
       final geometry = _resolve(
@@ -124,7 +123,7 @@ void main() {
               width: 4,
               height: 3,
               children: [
-                PlacedChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
+                CanvasChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
               ],
             ),
             3,
@@ -141,7 +140,7 @@ void main() {
         const CanvasNode(
           width: 1,
           height: 1,
-          children: [PlacedChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1)],
+          children: [CanvasChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1)],
         ),
         width: 100,
         height: 100,
@@ -159,10 +158,10 @@ void main() {
           width: 3,
           height: 3,
           children: [
-            PlacedChild(KeySlot(_a), x: 2, y: 1, width: 1, height: 1),
-            PlacedChild(KeySlot(_b), x: 1, y: 0, width: 1, height: 1),
-            PlacedChild(KeySlot(_c), x: 0, y: 1, width: 1, height: 1),
-            PlacedChild(KeySlot(_d), x: 1, y: 2, width: 1, height: 1),
+            CanvasChild(KeySlot(_a), x: 2, y: 1, width: 1, height: 1),
+            CanvasChild(KeySlot(_b), x: 1, y: 0, width: 1, height: 1),
+            CanvasChild(KeySlot(_c), x: 0, y: 1, width: 1, height: 1),
+            CanvasChild(KeySlot(_d), x: 1, y: 2, width: 1, height: 1),
           ],
         ),
         width: 300,
@@ -186,7 +185,7 @@ void main() {
           width: 2,
           height: 1,
           children: [
-            PlacedChild(
+            CanvasChild(
               RowNode([
                 LayoutChild.flex(KeySlot(_a), 1),
                 LayoutChild.flex(
@@ -237,7 +236,7 @@ void main() {
           height: 2,
           fit: CanvasFit.stretch,
           children: [
-            PlacedChild(
+            CanvasChild(
               ScrollNode(
                 id: 'ops',
                 axis: Axis.vertical,
@@ -279,8 +278,8 @@ void main() {
           height: 1,
           fit: CanvasFit.stretch,
           children: [
-            PlacedChild(KeySlot(_b), x: 0, y: 0, width: 1, height: 1),
-            PlacedChild(KeySlot(_c), x: 1, y: 0, width: 1, height: 1),
+            CanvasChild(KeySlot(_b), x: 0, y: 0, width: 1, height: 1),
+            CanvasChild(KeySlot(_c), x: 1, y: 0, width: 1, height: 1),
           ],
         ),
       );
@@ -308,8 +307,8 @@ void main() {
         width: 2,
         height: 1,
         children: [
-          PlacedChild(KeySlot(_b), x: 1, y: 0, width: 1, height: 1),
-          PlacedChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot(_b), x: 1, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
         ],
       );
 
@@ -323,26 +322,26 @@ void main() {
       const one = CanvasNode(
         width: 2,
         height: 1,
-        children: [PlacedChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1)],
+        children: [CanvasChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1)],
       );
       const same = CanvasNode(
         width: 2,
         height: 1,
-        children: [PlacedChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1)],
+        children: [CanvasChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1)],
       );
       const other = CanvasNode(
         width: 2,
         height: 1,
         fit: CanvasFit.stretch,
-        children: [PlacedChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1)],
+        children: [CanvasChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1)],
       );
 
       expect(one, same);
       expect(one.hashCode, same.hashCode);
       expect(one, isNot(other));
       expect(
-        const PlacedChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
-        const PlacedChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
+        const CanvasChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
+        const CanvasChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
       );
     });
   });
@@ -363,8 +362,8 @@ void main() {
           width: 2,
           height: 1,
           children: [
-            PlacedChild(KeySlot(_a), x: 0, y: 0, width: 2, height: 1),
-            PlacedChild(KeySlot(_b), x: 1, y: 0, width: 1, height: 1),
+            CanvasChild(KeySlot(_a), x: 0, y: 0, width: 2, height: 1),
+            CanvasChild(KeySlot(_b), x: 1, y: 0, width: 1, height: 1),
           ],
         ),
       );
@@ -380,7 +379,7 @@ void main() {
           width: 0.3,
           height: 0.3,
           children: [
-            PlacedChild(KeySlot(_a), x: 0.1, y: 0.1, width: 0.2, height: 0.2),
+            CanvasChild(KeySlot(_a), x: 0.1, y: 0.1, width: 0.2, height: 0.2),
           ],
         ),
       );
@@ -408,7 +407,7 @@ void main() {
             width: 2,
             height: 2,
             children: [
-              PlacedChild(
+              CanvasChild(
                 const KeySlot(_a),
                 x: 0,
                 y: 0,
@@ -424,7 +423,7 @@ void main() {
             width: 2,
             height: 2,
             children: [
-              PlacedChild(
+              CanvasChild(
                 const KeySlot(_a),
                 x: 0,
                 y: 0,
@@ -440,10 +439,10 @@ void main() {
 
     test('rejects a child outside the canvas', () {
       for (final child in const [
-        PlacedChild(KeySlot(_a), x: -0.5, y: 0, width: 1, height: 1),
-        PlacedChild(KeySlot(_a), x: 0, y: -0.5, width: 1, height: 1),
-        PlacedChild(KeySlot(_a), x: 1.5, y: 0, width: 1, height: 1),
-        PlacedChild(KeySlot(_a), x: 0, y: 1.5, width: 1, height: 1),
+        CanvasChild(KeySlot(_a), x: -0.5, y: 0, width: 1, height: 1),
+        CanvasChild(KeySlot(_a), x: 0, y: -0.5, width: 1, height: 1),
+        CanvasChild(KeySlot(_a), x: 1.5, y: 0, width: 1, height: 1),
+        CanvasChild(KeySlot(_a), x: 0, y: 1.5, width: 1, height: 1),
       ]) {
         expectInvalid(
           CanvasNode(width: 2, height: 2, children: [child]),
@@ -459,7 +458,7 @@ void main() {
             width: 2,
             height: 2,
             children: [
-              PlacedChild(
+              CanvasChild(
                 const KeySlot(_a),
                 x: position,
                 y: 0,
@@ -475,7 +474,7 @@ void main() {
             width: 2,
             height: 2,
             children: [
-              PlacedChild(
+              CanvasChild(
                 const KeySlot(_a),
                 x: 0,
                 y: position,
@@ -495,8 +494,8 @@ void main() {
           width: 2,
           height: 1,
           children: [
-            PlacedChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
-            PlacedChild(KeySlot(_a), x: 1, y: 0, width: 1, height: 1),
+            CanvasChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
+            CanvasChild(KeySlot(_a), x: 1, y: 0, width: 1, height: 1),
           ],
         ),
       );
@@ -508,7 +507,7 @@ void main() {
           width: 2,
           height: 1,
           children: [
-            PlacedChild(
+            CanvasChild(
               GridNode(
                 columns: 1,
                 rows: 1,
@@ -521,6 +520,28 @@ void main() {
             ),
           ],
         ),
+      );
+    });
+
+    test('allows tiny negative rounding residuals on upright children', () {
+      expect(
+        () => const KeyboardLayout(
+          'ok',
+          CanvasNode(
+            width: 2,
+            height: 1,
+            children: [
+              CanvasChild(
+                KeySlot(_a),
+                x: -1e-16,
+                y: -1e-16,
+                width: 1,
+                height: 1,
+              ),
+            ],
+          ),
+        ).validate(),
+        returnsNormally,
       );
     });
   });

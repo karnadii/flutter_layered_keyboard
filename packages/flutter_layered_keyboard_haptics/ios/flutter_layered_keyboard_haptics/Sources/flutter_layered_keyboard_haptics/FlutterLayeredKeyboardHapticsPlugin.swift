@@ -1,3 +1,4 @@
+import CoreHaptics
 import Flutter
 import UIKit
 
@@ -18,6 +19,11 @@ public class FlutterLayeredKeyboardHapticsPlugin: NSObject, FlutterPlugin {
     switch call.method {
     case "vibrate":
       let args = call.arguments as? [String: Any]
+      let strength = (args?["strength"] as? NSNumber)?.doubleValue ?? 0.5
+      guard strength > 0 else {
+        result(nil)
+        return
+      }
       let effect = args?["effect"] as? String ?? "key"
       let amplitude = (args?["amplitude"] as? NSNumber)?.intValue ?? 255
       // iOS has no public way around its own switch, so `always` and
@@ -31,9 +37,10 @@ public class FlutterLayeredKeyboardHapticsPlugin: NSObject, FlutterPlugin {
       generator.prepare()
       result(nil)
     case "getCapabilities":
+      let supportsHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
       result([
-        "hasVibrator": true,
-        "hasAmplitudeControl": true,
+        "hasVibrator": supportsHaptics,
+        "hasAmplitudeControl": supportsHaptics,
         "isTouchVibrationEnabled": NSNull(),
       ])
     default:

@@ -17,7 +17,7 @@ void main() {
       builder: (_, _) => const ColoredBox(color: Color(0xFF00FF00)),
     ),
     'hiding': KeyboardPanel(
-      keepsToolbar: false,
+      showToolbar: false,
       builder: (_, _) => const ColoredBox(color: Color(0xFF0000FF)),
     ),
   };
@@ -27,9 +27,7 @@ void main() {
     Widget? toolbar,
     KeyboardTheme? theme,
   }) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     await pumpHosted(
       tester,
@@ -39,7 +37,7 @@ void main() {
         children: [
           LayeredKeyboard(
             controller: controller,
-            theme: theme ?? KeyboardThemes.materialLight,
+            theme: theme ?? KeyboardTheme.materialLight,
             feedback: KeyboardFeedback.none,
             toolbar: toolbar,
             panels: panels,
@@ -60,7 +58,7 @@ void main() {
     final before = keyboard(tester);
     final key = tester.getRect(find.text('g'));
 
-    controller.openPanel(tallPanelId);
+    controller.panels.open(tallPanelId);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     final during = keyboard(tester);
@@ -73,7 +71,7 @@ void main() {
     expect(keyboard(tester).height, greaterThan(during.height));
     expect(tester.getRect(find.text('g')), key);
 
-    controller.closePanel();
+    controller.panels.close();
     await tester.pumpAndSettle();
     expect(keyboard(tester), before);
   });
@@ -110,10 +108,10 @@ void main() {
       expect(keyboard(tester).height, closeTo(before.height, 0.5));
     }
 
-    controller.openPanel('hiding');
+    controller.panels.open('hiding');
     await watchHeight();
 
-    controller.closePanel();
+    controller.panels.close();
     await watchHeight();
   });
 
@@ -122,7 +120,7 @@ void main() {
   ) async {
     final controller = await pump(
       tester,
-      theme: KeyboardThemes.materialLight.copyWith(
+      theme: KeyboardTheme.materialLight.copyWith(
         motion: const KeyboardMotionTheme(
           panelOpenDuration: Duration(milliseconds: 1000),
         ),
@@ -130,7 +128,7 @@ void main() {
     );
     final before = keyboard(tester);
 
-    controller.openPanel(tallPanelId);
+    controller.panels.open(tallPanelId);
     await tester.pump();
     // Half-way through the slow open the height is still travelling,
     // past where the built-in 240ms would already have settled.
@@ -148,10 +146,10 @@ void main() {
   ) async {
     final controller = await pump(tester);
     final events = KeyboardHarness(controller);
-    controller.openPanel('panel');
+    controller.panels.open('panel');
     await tester.pumpAndSettle();
 
-    controller.closePanel();
+    controller.panels.close();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
     expect(tester.hasRunningAnimations, isTrue);
@@ -166,15 +164,15 @@ void main() {
   ) async {
     final controller = await pump(tester);
     final before = keyboard(tester);
-    controller.openPanel('panel');
+    controller.panels.open('panel');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    controller.openPanel(tallPanelId);
+    controller.panels.open(tallPanelId);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    controller
-      ..closePanel()
-      ..closePanel();
+    controller.panels
+      ..close()
+      ..close();
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

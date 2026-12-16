@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart' show HapticFeedback, SystemNavigator;
 
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'breakout_engine.dart';
@@ -74,7 +75,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   );
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: layerBoyKeymap,
-    devices: _devices,
+    deviceOutput: _devices.attach(),
   );
 
   final _LayerBoyFeedback _feedback = _LayerBoyFeedback();
@@ -256,7 +257,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       }
       return;
     }
-    if (action is! CustomAction) return;
+    if (action is! NamedCustomAction) return;
     final id = action.id;
     switch (event.type) {
       case LayeredKeyboardEventType.keyDown:
@@ -1072,11 +1073,12 @@ class _LayerBoyShellState extends State<LayerBoyShell>
         child: LayeredKeyboard(
           controller: _controller,
           theme: layerBoyDeckTheme(skin.shell),
-          width: width - 16,
-          height: height,
+          sizing: KeyboardSizing.stretched(width: width - 16, height: height),
           feedback: _feedback,
-          showPressPopups: false,
-          showKeyHints: false,
+          behavior: const KeyboardBehavior(
+            showPressPopups: false,
+            showKeyHints: false,
+          ),
         ),
       ),
     );

@@ -3,46 +3,42 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
-import 'package:flutter_layered_keyboard/src/widgets/region_painters.dart';
+import 'package:flutter_layered_keyboard/src/widgets/sensor_painters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../devices/device_harness.dart';
-import 'region_harness.dart';
+import '../devices/fake_device_output.dart';
+import 'sensor_harness.dart';
 
 const _pad = 'pad';
 
 const _layout = KeyboardLayout(
-  'regions',
-  RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
+  'sensors',
+  RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 KeyboardAction _act(String name) => KeyboardAction.character(name);
 
 class _Harness {
-  _Harness(this.region, this.devices, this.scheduler, this.deviceEvents) {
-    region.controller.addSensorEventListener(
+  _Harness(this.sensor, this.devices) {
+    sensor.controller.addSensorEventListener(
       (event) => gestures.add(event as TouchpadGestureEvent),
     );
   }
 
-  final RegionHarness region;
-  final EmulatedDevices devices;
-  final FakeEmulationScheduler scheduler;
-  final List<EmulatedDeviceEvent> deviceEvents;
+  final SensorHarness sensor;
+  final FakeDeviceOutput devices;
   final List<TouchpadGestureEvent> gestures = [];
 
-  List<KeyboardAction> get taps => region.tappedActionsAfter(0);
+  List<KeyboardAction> get taps => sensor.tappedActionsAfter(0);
 
-  double get wheel => deviceEvents.whereType<MouseWheelEvent>().fold(
-    0,
-    (sum, event) => sum + event.vertical,
-  );
+  double get wheel =>
+      devices.mouseScrolls.fold(0.0, (sum, event) => sum + event.vertical);
 
-  List<EmulatedMouseButtonEvent> get buttons =>
-      deviceEvents.whereType<EmulatedMouseButtonEvent>().toList();
+  List<({MouseButton button, bool isPressed})> get buttons =>
+      devices.mouseButtonEvents;
 
   List<bool> get controlEdges => [
-    for (final event in deviceEvents.whereType<EmulatedKeyEvent>())
+    for (final event in devices.keyEvents)
       if (event.key == PhysicalKeyboardKey.controlLeft) event.isPressed,
   ];
 
@@ -51,8 +47,7 @@ class _Harness {
   ];
 
   Future<void> advance(WidgetTester tester, int milliseconds) async {
-    scheduler.advance(Duration(milliseconds: milliseconds));
-    await tester.pump();
+    await tester.pump(Duration(milliseconds: milliseconds));
   }
 }
 
@@ -64,16 +59,9 @@ Future<_Harness> _pump(
   bool enableTapAndDrag = false,
   KeyboardFeedback feedback = KeyboardFeedback.none,
 }) async {
-  final scheduler = FakeEmulationScheduler();
-  final devices = EmulatedDevices(
-    keyboard: const EmulatedKeyboardConfig(),
-    mouse: const EmulatedMouseConfig(hasHorizontalWheel: true),
-    clock: scheduler,
-    scheduler: scheduler,
-  );
+  final devices = FakeDeviceOutput(mouseButtons: 3, hasHorizontalWheel: true);
   addTearDown(devices.dispose);
-  final events = recordEvents(devices);
-  final region = await pumpRegionKeyboard(
+  final sensor = await pumpSensorKeyboard(
     tester,
     layout: _layout,
     controls: {
@@ -86,10 +74,10 @@ Future<_Harness> _pump(
         binding,
       ),
     },
-    devices: devices,
+    deviceOutput: devices,
     feedback: feedback,
   );
-  return _Harness(region, devices, scheduler, events);
+  return _Harness(sensor, devices);
 }
 
 /// Puts a finger down at each of [offsets] from the middle of the pad.
@@ -97,7 +85,7 @@ Future<List<TestGesture>> _land(
   WidgetTester tester,
   List<Offset> offsets,
 ) async {
-  final center = regionCenter(tester, _pad);
+  final center = sensorCenter(tester, _pad);
   final fingers = [
     for (final (index, offset) in offsets.indexed)
       await tester.startGesture(center + offset, pointer: index + 1),
@@ -115,7 +103,7 @@ Future<void> _moveTo(
   List<Offset> targets, {
   int steps = 20,
 }) async {
-  final center = regionCenter(tester, _pad);
+  final center = sensorCenter(tester, _pad);
   for (var step = 1; step <= steps; step++) {
     for (final (index, finger) in fingers.indexed) {
       final position = Offset.lerp(from[index], targets[index], step / steps)!;
@@ -298,10 +286,10 @@ void main() {
       final harness = await _pump(tester);
       final fingers = await _drag(tester, _row(2, 60), _row(2, 200));
       await fingers.first.up();
-      harness.deviceEvents.clear();
+      final mark = harness.devices.eventCount;
       await fingers.last.moveBy(const Offset(0, 40));
       await tester.pump();
-      expect(harness.deviceEvents, isEmpty);
+      expect(harness.devices.eventCount, mark);
       await fingers.last.up();
     });
 
@@ -349,7 +337,7 @@ void main() {
       ),
       rotationStep: 20,
     );
-    final center = regionCenter(tester, _pad);
+    final center = sensorCenter(tester, _pad);
     final fingers = await _land(tester, _row(2, 120));
     for (var degrees = 5; degrees <= 85; degrees += 5) {
       final turned = Offset.fromDirection(degrees * math.pi / 180, 60);
@@ -555,7 +543,7 @@ void main() {
         await _drag(tester, _row(2, 40), _row(2, 40, const Offset(-110, 0))),
       );
       expect(harness.taps, [_act('back')]);
-      expect(harness.deviceEvents.whereType<MouseWheelEvent>(), isEmpty);
+      expect(harness.devices.mouseScrolls, isEmpty);
     });
 
     testWidgets('leaves vertical scrolling alone', (tester) async {
@@ -589,7 +577,7 @@ void main() {
         await _drag(tester, _row(2, 40), _row(2, 40, const Offset(-110, 0))),
       );
       expect(harness.taps, hasLength(1));
-      expect(harness.deviceEvents.whereType<MouseWheelEvent>(), isNotEmpty);
+      expect(harness.devices.mouseScrolls, isNotEmpty);
     });
   });
 
@@ -607,7 +595,7 @@ void main() {
     );
     expect(harness.buttons.single.isPressed, isTrue);
     expect(harness.buttons.single.button, MouseButton.left);
-    final moved = harness.deviceEvents.whereType<MouseMotionEvent>().fold(
+    final moved = harness.devices.mouseMoves.fold(
       0.0,
       (sum, event) => sum + event.dx,
     );

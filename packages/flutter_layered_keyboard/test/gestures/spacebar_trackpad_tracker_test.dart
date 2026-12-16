@@ -224,7 +224,7 @@ void main() {
               controller: controller,
               child: KeyGestureHandler(
                 key: key,
-                definition: const KeyBinding(
+                binding: const KeyBinding(
                   action: KeyboardAction.character('e'),
                   alternates: [
                     KeyAlternate(
@@ -238,7 +238,7 @@ void main() {
                   ],
                 ),
                 controller: controller,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 scaleFactor: 1.0,
                 builder: (_, _, _, _, _, _, slideProgress) => Container(
                   key: const Key('geometry-key'),
@@ -255,9 +255,7 @@ void main() {
 
     testWidgets('reuses one PopupGeometry across move updates and clears it '
         'on release', (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
 
       final key = GlobalKey<State<KeyGestureHandler>>();

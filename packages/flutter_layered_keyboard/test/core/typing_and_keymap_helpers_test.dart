@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 void main() {
   group('Auto-capitalization & auto-return to default layer', () {
@@ -10,46 +11,38 @@ void main() {
       () {
         final tc = TextEditingController();
         addTearDown(tc.dispose);
-        final handler = TextInputHandler(enableDoubleSpacePeriod: true);
-        late final LayeredKeyboardController kc;
-        kc = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
-          onKeyEvent: (e) => handler.applyAndCapitalize(
-            tc,
-            kc,
-            e,
-            textCapitalization: TextCapitalization.sentences,
-          ),
+        final kc = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+        final target = TextEditingControllerTarget(tc);
+        addTearDown(target.dispose);
+        kc.attachTarget(
+          target,
+          composer: InputComposer(enableDoubleSpacePeriod: true),
+          capitalization: TextCapitalization.sentences,
         );
         addTearDown(kc.dispose);
 
-        handler.syncAutoCapitalization(
-          kc,
-          tc.value,
-          textCapitalization: TextCapitalization.sentences,
-        );
         expect(kc.isShifted, isTrue);
 
-        kc.tapKey(KeyBinding.char('h'));
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.character('h'));
         expect(tc.text, 'H');
         expect(kc.isShifted, isFalse);
 
-        kc.tapKey(KeyBinding.char('i'));
-        kc.tapKey(KeyBinding.char('.'));
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.character('i'));
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.character('.'));
         // Period without trailing space does NOT capitalize (domains/emails).
         expect(tc.text, 'Hi.');
         expect(kc.isShifted, isFalse);
 
-        kc.tapKey(const KeyBinding.space());
+        KeyboardRuntime.of(kc).tapBinding(const KeyBinding.space());
         // Period followed by space re-arms Shift for the next sentence.
         expect(tc.text, 'Hi. ');
         expect(kc.isShifted, isTrue);
 
         // Manual Shift override is respected and not cleared by sync.
-        kc.tapKey(const KeyBinding.shift());
+        KeyboardRuntime.of(kc).tapBinding(const KeyBinding.shift());
         expect(kc.isShifted, isFalse);
-        kc.tapKey(KeyBinding.char('a'));
-        kc.tapKey(const KeyBinding.enter());
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.character('a'));
+        KeyboardRuntime.of(kc).tapBinding(const KeyBinding.enter());
         expect(tc.text, 'Hi. a\n');
         expect(kc.isShifted, isTrue);
       },
@@ -66,21 +59,21 @@ void main() {
       );
 
       expect(
-        TextInputHandler.shouldCapitalize(
+        InputComposer.shouldCapitalize(
           valueAfterSpace,
           textCapitalization: TextCapitalization.words,
         ),
         isTrue,
       );
       expect(
-        TextInputHandler.shouldCapitalize(
+        InputComposer.shouldCapitalize(
           valueMidWord,
           textCapitalization: TextCapitalization.words,
         ),
         isFalse,
       );
       expect(
-        TextInputHandler.shouldCapitalize(
+        InputComposer.shouldCapitalize(
           valueMidWord,
           textCapitalization: TextCapitalization.characters,
         ),
@@ -88,24 +81,27 @@ void main() {
       );
     });
 
-    test('returnToDefaultLayerOnSpace returns from symbols layer on Space', () {
-      final kc = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-        returnToDefaultLayerOnSpace: true,
-      );
-      addTearDown(kc.dispose);
+    test(
+      'shouldReturnToDefaultLayerOnSpace returns from symbols layer on Space',
+      () {
+        final kc = LayeredKeyboardController(
+          keymap: UsEnKeymap.standard,
+          shouldReturnToDefaultLayerOnSpace: true,
+        );
+        addTearDown(kc.dispose);
 
-      kc.tapKey(KeyBinding.layerTo('symbols'));
-      expect(kc.currentLayerName, 'symbols');
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.layerTo('symbols'));
+        expect(kc.currentLayerName, 'symbols');
 
-      kc.tapKey(const KeyBinding.space());
-      expect(kc.currentLayerName, 'default');
-    });
+        KeyboardRuntime.of(kc).tapBinding(const KeyBinding.space());
+        expect(kc.currentLayerName, 'default');
+      },
+    );
   });
 
   group('DSL helpers, Keymap builders, and dynamic themes', () {
     test('KeyBinding convenience constructors set roles and defaults', () {
-      expect(KeyBinding.char('a').effectiveRole, KeyRole.character);
+      expect(KeyBinding.character('a').effectiveRole, KeyRole.character);
       expect(const KeyBinding.space().effectiveRole, KeyRole.space);
       expect(const KeyBinding.shift().effectiveRole, KeyRole.modifier);
       expect(KeyBinding.layerSticky('sym').effectiveRole, KeyRole.layer);
@@ -115,30 +111,24 @@ void main() {
     });
 
     test(
-      'KeyboardLayer & KeyboardKeymap immutable transforms preserve other entries',
+      'KeyboardLayer & Keymap immutable transforms preserve other entries',
       () {
-        final updated = UsEnKeymap.defaultKeymap
+        final updated = UsEnKeymap.standard
             .withLayer(
               KeyboardLayer.rows('custom', [
-                [KeyBinding.char('z')],
+                [KeyBinding.character('z')],
               ]),
             )
             .mapBindings((layerName, id, key) {
-              if (layerName == 'custom' && id == const KeyId('auto:0:0')) {
+              if (layerName == 'custom' && id == 'auto:0:0') {
                 return key.copyWith(label: 'ZED');
               }
               return key;
             });
 
-        expect(updated.layers.containsKey('custom'), isTrue);
-        expect(
-          updated.layers['custom']!.bindings[const KeyId('auto:0:0')]!.label,
-          'ZED',
-        );
-        expect(
-          updated.withoutLayer('custom').layers.containsKey('custom'),
-          isFalse,
-        );
+        expect(updated.layer('custom') != null, isTrue);
+        expect(updated.layer('custom')!.bindings['auto:0:0']!.label, 'ZED');
+        expect(updated.withoutLayer('custom').layer('custom') != null, isFalse);
       },
     );
 
@@ -154,9 +144,9 @@ void main() {
 
       expect(light.primaryKeyColor, isNotNull);
       expect(light.primaryKeyTextColor, const Color(0xFFFFFFFF));
-      expect(light.backgroundColor, isNot(dark.backgroundColor));
-      expect(dark.keyShadowStyle, KeyShadowStyle.none);
-      expect(light.keyShadowStyle, KeyShadowStyle.keycapLip);
+      expect(light.board.backgroundColor, isNot(dark.board.backgroundColor));
+      expect((dark.keycap as FlatKeycap).shadow, KeyShadowStyle.none);
+      expect((light.keycap as FlatKeycap).shadow, KeyShadowStyle.keycapLip);
     });
   });
 }

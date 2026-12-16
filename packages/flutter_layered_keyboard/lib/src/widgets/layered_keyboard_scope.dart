@@ -4,14 +4,16 @@ import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
-import '../gestures/key_press_owner.dart';
-import '../gestures/region_press_owner.dart';
 import '../models/key_alternate.dart';
+import '../models/key_mark.dart';
+import '../models/key_selection.dart';
+import '../models/keyboard_interaction.dart';
 import '../models/key_binding.dart';
 import '../popup/popup_types.dart';
 import '../icons/keyboard_icons.dart';
 import '../models/keyboard_strings.dart';
 import '../theme/keyboard_theme.dart';
+import 'keyboard_options.dart';
 
 /// Builds the spoken label of a key, for example in another language.
 typedef KeySemanticLabelBuilder =
@@ -23,12 +25,45 @@ typedef KeySemanticLabelBuilder =
 
 /// The state and settings that the keys below it share.
 ///
-/// `LayeredKeyboard` and `LayeredKeyboardHost` create the scope. Custom key
+/// `LayeredKeyboard` and `LayeredKeyboardOverlay` create the scope. Custom key
 /// widgets read it with [of].
 class LayeredKeyboardScope extends InheritedWidget {
-  /// Creates a scope. Use `LayeredKeyboard` or `LayeredKeyboardHost` instead.
+  /// Creates a scope. Use `LayeredKeyboard` or `LayeredKeyboardOverlay`
+  /// instead.
   @internal
-  const LayeredKeyboardScope({
+  const factory LayeredKeyboardScope.internal({
+    Key? key,
+    required LayeredKeyboardController controller,
+    required KeyboardTheme theme,
+    KeyboardStrings strings,
+    KeyboardIconResolver? iconResolver,
+    KeyboardFeedback feedback,
+    bool showPressPopups,
+    bool enableFocusNavigation,
+    double scaleFactor,
+    PressPopupBuilder? pressPopupBuilder,
+    ValueListenable<Set<KeyBinding>>? pressedBindings,
+    KeySemanticLabelBuilder? semanticLabelBuilder,
+    bool enableSpacebarTrackpad,
+    bool enableAlternateSlide,
+    double? alternateSlideThreshold,
+    bool enableKeyPressAnimation,
+    Duration longPressDuration,
+    TextInputAction? textInputAction,
+    String? textInputActionLabel,
+    String? spacebarLabel,
+    bool showKeyHints,
+    bool showKeyCaptions,
+    AlternatePopupOrientation alternatePopupOrientation,
+    KeyboardInteraction interaction,
+    ValueChanged<KeySelection>? onKeySelected,
+    ValueChanged<KeyGroupSelection>? onGroupSelected,
+    KeyMarks? marks,
+    ValueListenable<Set<String>>? pressedKeyIds,
+    required Widget child,
+  }) = LayeredKeyboardScope._;
+
+  const LayeredKeyboardScope._({
     super.key,
     required this.controller,
     required this.theme,
@@ -39,21 +74,24 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.enableFocusNavigation = false,
     this.scaleFactor = 1,
     this.pressPopupBuilder,
-    this.pressedKeys,
+    this.pressedBindings,
     this.semanticLabelBuilder,
     this.enableSpacebarTrackpad = true,
     this.enableAlternateSlide = true,
     this.alternateSlideThreshold,
     this.enableKeyPressAnimation = true,
-    this.longPressDuration = const Duration(milliseconds: 300),
-    this.keyPressOwner,
-    this.regionPressOwner,
+    this.longPressDuration = KeyboardBehavior.defaultLongPressDuration,
     this.textInputAction,
     this.textInputActionLabel,
     this.spacebarLabel,
     this.showKeyHints = true,
     this.showKeyCaptions = true,
     this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
+    this.interaction = KeyboardInteraction.typing,
+    this.onKeySelected,
+    this.onGroupSelected,
+    this.marks,
+    this.pressedKeyIds,
     required super.child,
   });
 
@@ -89,7 +127,7 @@ class LayeredKeyboardScope extends InheritedWidget {
   ///
   /// Null leaves every key to track its own presses.
   @internal
-  final ValueListenable<Set<KeyBinding>>? pressedKeys;
+  final ValueListenable<Set<KeyBinding>>? pressedBindings;
 
   /// Replaces the spoken label of each key.
   final KeySemanticLabelBuilder? semanticLabelBuilder;
@@ -110,20 +148,6 @@ class LayeredKeyboardScope extends InheritedWidget {
   /// How long a key must be held to count as a long press.
   final Duration longPressDuration;
 
-  /// The keyboard-level owner of pointer bindings.
-  ///
-  /// Keys under it share one owner, so a press survives its key widget.
-  /// Standalone keys create their own.
-  @internal
-  final KeyPressOwner? keyPressOwner;
-
-  /// The keyboard-level owner of region pointer bindings.
-  ///
-  /// Regions under it share one owner, so a touch sequence survives its region
-  /// widget. Standalone regions create their own.
-  @internal
-  final RegionPressOwner? regionPressOwner;
-
   /// The text field action shown on Enter keys.
   final TextInputAction? textInputAction;
 
@@ -136,13 +160,37 @@ class LayeredKeyboardScope extends InheritedWidget {
   /// Whether keys show their corner hints.
   final bool showKeyHints;
 
-  /// Whether keys show [KeyBinding.caption].
+  /// Whether keys show the legends the keyboard generates below their labels.
   final bool showKeyCaptions;
 
   /// How alternates popups arrange their options by default.
   ///
   /// A [KeyBinding.alternatePopupOrientation] overrides it per key.
   final AlternatePopupOrientation alternatePopupOrientation;
+
+  /// How the keys respond to touches: typing, selecting or display.
+  @internal
+  final KeyboardInteraction interaction;
+
+  /// Called with a selected slot in [KeyboardInteraction.select].
+  @internal
+  final ValueChanged<KeySelection>? onKeySelected;
+
+  /// Called with a selected key group in [KeyboardInteraction.select]
+  /// when one of its members is long pressed, or null when a long press
+  /// selects the member instead.
+  @internal
+  final ValueChanged<KeyGroupSelection>? onGroupSelected;
+
+  /// The marks drawn on the keys and sensors, or null for none.
+  @internal
+  final KeyMarks? marks;
+
+  /// The ids of the slots that look pressed, so a key can rebuild on
+  /// its own when [LayeredKeyboardController.showPressed] or
+  /// `pressKey` changes how it looks.
+  @internal
+  final ValueListenable<Set<String>>? pressedKeyIds;
 
   /// Maps [icon] through [iconResolver], or returns it unchanged
   /// when no resolver is selected.
@@ -166,25 +214,29 @@ class LayeredKeyboardScope extends InheritedWidget {
   bool updateShouldNotify(LayeredKeyboardScope oldWidget) =>
       controller != oldWidget.controller ||
       theme != oldWidget.theme ||
+      strings != oldWidget.strings ||
       iconResolver != oldWidget.iconResolver ||
       feedback != oldWidget.feedback ||
       showPressPopups != oldWidget.showPressPopups ||
       enableFocusNavigation != oldWidget.enableFocusNavigation ||
       scaleFactor != oldWidget.scaleFactor ||
       pressPopupBuilder != oldWidget.pressPopupBuilder ||
-      pressedKeys != oldWidget.pressedKeys ||
+      pressedBindings != oldWidget.pressedBindings ||
       semanticLabelBuilder != oldWidget.semanticLabelBuilder ||
       enableSpacebarTrackpad != oldWidget.enableSpacebarTrackpad ||
       enableAlternateSlide != oldWidget.enableAlternateSlide ||
       alternateSlideThreshold != oldWidget.alternateSlideThreshold ||
       enableKeyPressAnimation != oldWidget.enableKeyPressAnimation ||
       longPressDuration != oldWidget.longPressDuration ||
-      keyPressOwner != oldWidget.keyPressOwner ||
-      regionPressOwner != oldWidget.regionPressOwner ||
       textInputAction != oldWidget.textInputAction ||
       textInputActionLabel != oldWidget.textInputActionLabel ||
       spacebarLabel != oldWidget.spacebarLabel ||
       showKeyHints != oldWidget.showKeyHints ||
       showKeyCaptions != oldWidget.showKeyCaptions ||
-      alternatePopupOrientation != oldWidget.alternatePopupOrientation;
+      alternatePopupOrientation != oldWidget.alternatePopupOrientation ||
+      interaction != oldWidget.interaction ||
+      onKeySelected != oldWidget.onKeySelected ||
+      onGroupSelected != oldWidget.onGroupSelected ||
+      marks != oldWidget.marks ||
+      pressedKeyIds != oldWidget.pressedKeyIds;
 }

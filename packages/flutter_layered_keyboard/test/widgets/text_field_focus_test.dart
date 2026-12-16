@@ -7,11 +7,10 @@ void main() {
   testWidgets('clicking a key keeps the text field focused', (tester) async {
     final text = TextEditingController();
     final focus = FocusNode();
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-      onKeyEvent: (event) =>
-          TextInputHandler().applyEventToController(text, event),
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+    final target = TextEditingControllerTarget(text, focusNode: focus);
+    addTearDown(target.dispose);
+    keyboard.attachTarget(target);
     addTearDown(text.dispose);
     addTearDown(focus.dispose);
     addTearDown(keyboard.dispose);
@@ -33,7 +32,7 @@ void main() {
             const Spacer(),
             LayeredKeyboard(
               controller: keyboard,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
             ),
           ],
         ),

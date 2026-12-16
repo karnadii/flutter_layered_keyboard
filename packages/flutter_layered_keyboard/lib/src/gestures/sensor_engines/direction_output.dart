@@ -2,19 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../controller/layered_keyboard_controller.dart';
-import '../../devices/emulation_time.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
 import '../../models/keyboard_action.dart';
 import '../../models/keyboard_output.dart';
 import '../../models/sensor_binding.dart';
 import '../key_repeat_scheduler.dart';
-import '../region_direction.dart';
+import '../sensor_direction.dart';
+import 'sensor_engine_context.dart';
 
 /// One key that a held direction pressed.
 class _DirectionKey {
-  _DirectionKey(this.key, {required this.isHeld, required this.repeats});
+  _DirectionKey(this.key, {required this.isHeld, required this.shouldRepeat});
 
   /// The instance that went down, which is the one that has to come up.
   final KeyBinding key;
@@ -23,7 +22,7 @@ class _DirectionKey {
   final bool isHeld;
 
   /// Whether this side repeats it.
-  final bool repeats;
+  final bool shouldRepeat;
 }
 
 /// Presses the keys of the directions that a stick or a D-pad holds.
@@ -44,14 +43,20 @@ class DirectionOutput {
   ///
   /// [pulseInterval] is the wait before the next pulse. Without it pulses use
   /// the keyboard's key repeat timing.
+  ///
+  /// [context] must be the one the keyboard passed to the engine; another
+  /// throws a [StateError].
   DirectionOutput({
-    required this.controller,
+    required this.context,
     required this.defaultRepeat,
     this.pulseInterval,
-  });
+  }) : _internals = sensorEngineInternalsOf(context);
 
-  /// The controller the keys go through.
-  final LayeredKeyboardController controller;
+  /// What the keys go through.
+  final SensorEngineContext context;
+
+  /// The working state behind [context].
+  final SensorEngineInternals _internals;
 
   /// How directions repeat when the binding does not say.
   final DirectionRepeat defaultRepeat;
@@ -59,23 +64,23 @@ class DirectionOutput {
   /// The wait before the next pulse, asked again before each one.
   final Duration Function()? pulseInterval;
 
-  Set<RegionDirection> _directions = const {};
+  Set<SensorDirection> _directions = const {};
 
   // Two directions with a diagonal key of their own share one entry.
-  final Map<Set<RegionDirection>, _DirectionKey?> _keys = {};
+  final Map<Set<SensorDirection>, _DirectionKey?> _keys = {};
 
   KeyRepeatScheduler? _scheduler;
-  EmulationTimer? _pulseTimer;
+  Timer? _pulseTimer;
   int _pulseCount = 0;
+  int _pulseGeneration = 0;
 
-  // Times are those of pointer events, as a keyboard without devices has no
-  // other clock that tests can control.
+  // Times are those of pointer events, which tests control.
   Duration _pulseStart = Duration.zero;
   Duration _pulseWait = Duration.zero;
   bool _usesPulseInterval = false;
 
   /// The directions held now.
-  Set<RegionDirection> get directions => _directions;
+  Set<SensorDirection> get directions => _directions;
 
   /// Replaces the held directions, pressing the new ones' keys of [binding].
   ///
@@ -83,7 +88,7 @@ class DirectionOutput {
   /// directions again only shorten or stretch the wait for the next pulse to
   /// what [pulseInterval] says now.
   void update(
-    Set<RegionDirection> directions,
+    Set<SensorDirection> directions,
     DirectionBinding? binding,
     KeyboardFeedback feedback, {
     Duration timeStamp = Duration.zero,
@@ -123,8 +128,8 @@ class DirectionOutput {
     _startRepeat(feedback);
   }
 
-  static List<Set<RegionDirection>> _partsOf(
-    Set<RegionDirection> directions,
+  static List<Set<SensorDirection>> _partsOf(
+    Set<SensorDirection> directions,
     DirectionBinding? binding,
   ) => directions.length == 2 && _actionOf(directions, binding) != null
       ? [directions]
@@ -133,13 +138,13 @@ class DirectionOutput {
         ];
 
   static KeyboardAction? _actionOf(
-    Set<RegionDirection> part,
+    Set<SensorDirection> part,
     DirectionBinding? binding,
   ) {
     if (binding == null) return null;
-    final isUp = part.contains(RegionDirection.up);
-    final isDown = part.contains(RegionDirection.down);
-    final isLeft = part.contains(RegionDirection.left);
+    final isUp = part.contains(SensorDirection.up);
+    final isDown = part.contains(SensorDirection.down);
+    final isLeft = part.contains(SensorDirection.left);
     if (part.length == 1) {
       return isUp
           ? binding.up
@@ -153,35 +158,35 @@ class DirectionOutput {
     return isLeft ? binding.downLeft : binding.downRight;
   }
 
-  bool get _typesText => controller.output != KeyboardOutput.emulatedDevices;
+  bool get _typesText => context.output != KeyboardOutput.emulatedDevices;
 
   _DirectionKey _press(KeyBinding key, DirectionRepeat repeat) {
-    final isDevice = controller.isDeviceKey(key);
+    final isDevice = _internals.isDeviceKey(key);
     final isLayerKey = key.action is LayerMomentaryAction;
     // Text waits for the lift, so it is tapped like a text key.
-    final isText = controller.typesOnHost(key.action);
+    final isText = _internals.typesOnTarget(key.action);
     if (repeat == DirectionRepeat.hold &&
         ((isDevice && !isText) || isLayerKey)) {
-      controller.pressKey(key);
+      _internals.pressBinding(key);
       final types =
           !isLayerKey &&
           _typesText &&
-          !controller.isExplicitDeviceAction(key.action);
+          !_internals.isExplicitDeviceAction(key.action);
       // The device holds the key and the host repeats it; the text side still
       // needs its own tap and repeat.
-      if (types) controller.tapKey(key);
-      return _DirectionKey(key, isHeld: true, repeats: types);
+      if (types) _internals.tapBinding(key);
+      return _DirectionKey(key, isHeld: true, shouldRepeat: types);
     }
-    controller.tapKeyForOutput(key);
-    return _DirectionKey(key, isHeld: false, repeats: true);
+    _internals.tapBindingForOutput(key);
+    return _DirectionKey(key, isHeld: false, shouldRepeat: true);
   }
 
   void _release(_DirectionKey? pressed) {
     if (pressed == null || !pressed.isHeld) return;
-    if (controller.isDeviceKey(pressed.key)) {
-      controller.completeDevicePress(pressed.key);
+    if (_internals.isDeviceKey(pressed.key)) {
+      _internals.completeDevicePress(pressed.key);
     }
-    controller.releaseKey(pressed.key);
+    _internals.releaseBinding(pressed.key);
   }
 
   /// Stops repeating while the surface is away, keeping what is held.
@@ -203,7 +208,7 @@ class DirectionOutput {
   }
 
   Iterable<_DirectionKey> get _repeating =>
-      _keys.values.nonNulls.where((key) => key.repeats);
+      _keys.values.nonNulls.where((key) => key.shouldRepeat);
 
   void _startRepeat(KeyboardFeedback feedback) {
     if (_repeating.isEmpty) return;
@@ -214,7 +219,7 @@ class DirectionOutput {
     }
     late final KeyRepeatScheduler scheduler;
     scheduler = KeyRepeatScheduler(
-      controller.repeatConfig,
+      _internals.repeatConfig,
       () => _repeatAll(scheduler.tickCount, feedback),
     );
     _scheduler = scheduler;
@@ -233,17 +238,22 @@ class DirectionOutput {
     }
 
     _pulseTimer?.cancel();
-    // Without devices there is no emulation time, so an ordinary timer does.
-    _pulseTimer =
-        controller.devices?.scheduler.schedule(wait, pulse) ??
-        _PlainTimer(Timer(wait, pulse));
+    _pulseTimer = Timer(wait, pulse);
   }
 
   void _pulse(KeyboardFeedback feedback) {
+    final generation = _pulseGeneration;
     _pulseTimer?.cancel();
     _pulseTimer = null;
     _pulseCount++;
     _repeatAll(_pulseCount, feedback);
+    // A listener in _repeatAll may have called stop(), pause(), update() or
+    // dispose(); do not arm a fresh pulse timer in that case.
+    if (_pulseGeneration != generation ||
+        !_usesPulseInterval ||
+        _repeating.isEmpty) {
+      return;
+    }
     _schedulePulse(feedback);
   }
 
@@ -268,9 +278,9 @@ class DirectionOutput {
 
   void _repeatAll(int tickCount, KeyboardFeedback feedback) {
     for (final pressed in _repeating.toList()) {
-      controller.repeatKey(pressed.key);
-      if (!pressed.isHeld && controller.isDeviceKey(pressed.key)) {
-        controller.tapDeviceAction(pressed.key.action);
+      _internals.repeatBinding(pressed.key);
+      if (!pressed.isHeld && _internals.isDeviceKey(pressed.key)) {
+        _internals.tapDeviceAction(pressed.key.action);
       }
       if (tickCount % 3 == 0) {
         feedback.perform(
@@ -281,6 +291,7 @@ class DirectionOutput {
   }
 
   void _stopRepeat() {
+    _pulseGeneration++;
     _scheduler?.stop();
     _scheduler = null;
     _pulseTimer?.cancel();
@@ -290,22 +301,9 @@ class DirectionOutput {
 
 /// The key that a direction with [action] presses.
 KeyBinding keyForDirection(KeyboardAction action) {
-  for (final direction in RegionDirection.values) {
+  for (final direction in SensorDirection.values) {
     // The arrows keep the key that the keyboard's own arrow keys use.
     if (direction.binding.action == action) return direction.binding;
   }
   return KeyBinding(action: action, label: action.defaultLabel);
-}
-
-/// An [EmulationTimer] around a plain [Timer], for a keyboard without devices.
-class _PlainTimer implements EmulationTimer {
-  _PlainTimer(this._timer);
-
-  final Timer _timer;
-
-  @override
-  bool get isActive => _timer.isActive;
-
-  @override
-  void cancel() => _timer.cancel();
 }

@@ -10,7 +10,7 @@ void main() {
   setUp(() {
     actions = [];
     controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
+      keymap: UsEnKeymap.standard,
       onKeyEvent: (event) {
         if (event.type == LayeredKeyboardEventType.keyTap) {
           actions.add(event.effectiveAction);
@@ -26,6 +26,7 @@ void main() {
     double inset = 0,
     double? height,
     TextDirection direction = TextDirection.ltr,
+    Map<String, KeyboardPanel> panels = const {},
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -42,7 +43,8 @@ void main() {
                     controller: controller,
                     feedback: KeyboardFeedback.none,
                     footer: footer,
-                    height: height,
+                    sizing: KeyboardSizing.stretched(height: height),
+                    panels: panels,
                   ),
                 ),
               ],
@@ -78,7 +80,7 @@ void main() {
           await tester.tap(hide());
           await tester.tap(change());
           await tester.pumpAndSettle();
-          expect(actions, [const KeyboardAction.dismiss()]);
+          expect(actions, [const KeyboardAction.dismissKeyboard()]);
           expect(changes, 1);
         });
       }
@@ -138,9 +140,14 @@ void main() {
     await pump(
       tester,
       footer: KeyboardFooter.forPlatform(TargetPlatform.android),
+      panels: {
+        'test': KeyboardPanel(
+          builder: (context, panel) => const SizedBox.expand(),
+        ),
+      },
     );
     final before = tester.getRect(hide());
-    controller.openPanel(EmojiPanel.defaultPanelId);
+    controller.panels.open('test');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     expect(tester.getRect(hide()), before);

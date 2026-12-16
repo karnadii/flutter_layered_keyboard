@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'math_keyboard.dart';
 import 'math_labels.dart';
 import 'math_keymap.dart';
-import 'math_word_composer.dart';
+import 'math_input_stage.dart';
 
 /// Typing a math expression: the toolbar tabs switch between the
 /// pinned home layer and the letters, the trackpoint and arrows move
@@ -21,14 +21,15 @@ class MathExampleView extends StatefulWidget {
 class _MathExampleViewState extends State<MathExampleView> {
   final _textController = TextEditingController(text: 'sin(x)^2 + ∫(x) dx');
   final _focusNode = FocusNode(debugLabel: 'Math expression field');
-  final _handler = TextInputHandler(wordComposer: const MathWordComposer());
+  final _composer = InputComposer(stages: const [MathInputStage()]);
+  late final TextEditingControllerTarget _target;
   final _undoController = UndoHistoryController();
   final List<String> _history = [];
   late final LayeredKeyboardController _controller;
 
   // Square caps throughout: the seed theme rounds layer and primary
   // keys into discs, which reads wrong among the square letter keys.
-  static final KeyboardTheme _theme = KeyboardThemes.materialDark.copyWith(
+  static final KeyboardTheme _theme = KeyboardTheme.materialDark.copyWith(
     actionKeyBorderRadius: BorderRadius.circular(6),
     primaryKeyBorderRadius: BorderRadius.circular(6),
     layerKeyBorderRadius: BorderRadius.circular(6),
@@ -76,16 +77,15 @@ class _MathExampleViewState extends State<MathExampleView> {
     final primaryText = _theme.primaryKeyTextColor ?? _theme.textColor;
     final keymap = withMathLabels(
       MathKeymap.withTonalStyles(
-        numpadTheme: _theme.copyWith(keyColor: const Color(0xFF383D44)),
-        accentTheme: primary == null
+        numpadStyle: const KeyStyle(color: Color(0xFF383D44)),
+        accentStyle: primary == null
             ? null
-            : _theme.copyWith(
-                actionKeyColor: primary,
-                actionKeyPressedColor: _theme.primaryKeyPressedColor ?? primary,
-                actionKeyTextColor: primaryText,
-                actionIconColor: primaryText,
+            : KeyStyle(
+                color: primary,
+                pressedColor: _theme.primaryKeyPressedColor ?? primary,
                 textColor: primaryText,
-                hintColor: primaryText,
+                iconColor: primaryText,
+                hintTextStyle: TextStyle(color: primaryText),
               ),
       ),
     );
@@ -93,6 +93,12 @@ class _MathExampleViewState extends State<MathExampleView> {
       keymap: keymap,
       onKeyEvent: _onKeyEvent,
     );
+    _target = TextEditingControllerTarget(
+      _textController,
+      focusNode: _focusNode,
+      undoController: _undoController,
+    );
+    _controller.attachTarget(_target, composer: _composer);
   }
 
   void _insertSnippet(String snippet, int cursorBack) {
@@ -145,7 +151,7 @@ class _MathExampleViewState extends State<MathExampleView> {
       setState(() => _lastAction = 'dismiss');
       return;
     }
-    if (action is CustomAction) {
+    if (action is NamedCustomAction) {
       final name = action.data?['name'] as String?;
       if (action.id == MathActionIds.fn && name != null) {
         _insertSnippet('$name()', 1);
@@ -167,21 +173,15 @@ class _MathExampleViewState extends State<MathExampleView> {
       }
       return;
     }
-    // applyAndCapitalize, not applyEventToController, so a panel that
-    // redirects the keys (the functions search) receives them.
-    _handler.applyAndCapitalize(
-      _textController,
-      _controller,
-      event,
-      undoController: _undoController,
-      focusNode: _focusNode,
-    );
+    // The attached target types, and a panel that redirects the keys (the
+    // functions search) receives them instead.
     setState(() => _lastAction = action.runtimeType.toString());
   }
 
   @override
   void dispose() {
-    _handler.dispose();
+    _target.dispose();
+    _composer.dispose();
     _controller.dispose();
     _textController.dispose();
     _focusNode.dispose();
@@ -192,7 +192,7 @@ class _MathExampleViewState extends State<MathExampleView> {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: KeyboardThemes.materialDark.backgroundColor,
+      color: KeyboardTheme.materialDark.board.backgroundColor,
       child: Column(
         children: [
           Expanded(

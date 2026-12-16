@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,9 +19,7 @@ class _RecordingFeedback implements KeyboardFeedback {
 void main() {
   testWidgets('picking a suggestion answers like a key', (tester) async {
     final feedback = _RecordingFeedback();
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(
@@ -47,9 +46,7 @@ void main() {
     Map<String, KeyboardPanel> panels = const {},
     double textScale = 1,
   }) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       WidgetsApp(
@@ -66,7 +63,7 @@ void main() {
               width: 400,
               child: LayeredKeyboard(
                 controller: controller,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 feedback: KeyboardFeedback.none,
                 suggestionProvider: provider,
                 suggestionTarget: target,
@@ -203,7 +200,7 @@ void main() {
 
         final events = <LayeredKeyboardEvent>[];
         controller.addKeyEventListener(events.add);
-        controller.tapKey(KeyBinding.char('b'));
+        KeyboardRuntime.of(controller).tapBinding(KeyBinding.character('b'));
         await tester.pumpAndSettle();
         expect(events, hasLength(1));
 
@@ -334,7 +331,7 @@ void main() {
         ),
         panels: {
           'symbols': KeyboardPanel(
-            keepsToolbar: true,
+            showToolbar: true,
             builder: (context, panel) => const SizedBox.expand(),
           ),
         },
@@ -343,13 +340,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SuggestionStrip), findsOneWidget);
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(find.byType(SuggestionStrip), findsNothing);
       expect(find.byType(KeyboardToolbar), findsOneWidget);
 
-      controller.closePanel();
+      controller.panels.close();
       await tester.pumpAndSettle();
 
       expect(find.byType(SuggestionStrip), findsOneWidget);

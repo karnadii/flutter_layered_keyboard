@@ -1,5 +1,6 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
@@ -8,17 +9,17 @@ const _a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 const _b = KeyBinding(action: KeyboardAction.character('b'), label: 'b');
 const _c = KeyBinding(action: KeyboardAction.character('c'), label: 'c');
 
-KeyboardKeymap _twoLayers(KeyBinding dual) => KeyboardKeymap(
+Keymap _twoLayers(KeyBinding dual) => Keymap(
   name: 'flavor',
   defaultLayerName: 'first',
-  layers: {
-    'first': KeyboardLayer.rows('first', [
+  layers: [
+    KeyboardLayer.rows('first', [
       [dual, _a],
     ]),
-    'second': KeyboardLayer.rows('second', [
+    KeyboardLayer.rows('second', [
       [_b, _c],
     ]),
-  },
+  ],
 );
 
 List<LayeredKeyboardEvent> _taps(KeyboardHarness harness, KeyBinding key) =>
@@ -26,7 +27,7 @@ List<LayeredKeyboardEvent> _taps(KeyboardHarness harness, KeyBinding key) =>
         .where(
           (event) =>
               event.type == LayeredKeyboardEventType.keyTap &&
-              identical(event.key, key),
+              identical(event.binding, key),
         )
         .toList();
 
@@ -103,14 +104,14 @@ void main() {
       );
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'idle',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [dual, _a],
             ]),
-          },
+          ],
         ),
       );
 
@@ -159,14 +160,14 @@ void main() {
 
     LayeredKeyboardController controller() {
       final c = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'oneshot',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [ctrl, _a, _b],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(c.dispose);
@@ -178,14 +179,15 @@ void main() {
       final events = <LayeredKeyboardEvent>[];
       c.addKeyEventListener(events.add);
 
-      c.tapKey(ctrl);
+      KeyboardRuntime.of(c).tapBinding(ctrl);
       expect(c.oneShotModifiers, {ModifierType.ctrl});
       expect(c.isModifierActive(ModifierType.ctrl), isTrue);
 
-      c.tapKey(_a);
+      KeyboardRuntime.of(c).tapBinding(_a);
       final aTap = events.lastWhere(
         (e) =>
-            e.type == LayeredKeyboardEventType.keyTap && identical(e.key, _a),
+            e.type == LayeredKeyboardEventType.keyTap &&
+            identical(e.binding, _a),
       );
       expect(aTap.modifiers, contains(ModifierType.ctrl));
       expect(c.oneShotModifiers, isEmpty, reason: 'spent on the content key');
@@ -195,26 +197,26 @@ void main() {
     test('rapid taps latch it, one more tap turns it off', () {
       final c = controller();
       for (var i = 0; i < 5; i++) {
-        c.tapKey(ctrl);
+        KeyboardRuntime.of(c).tapBinding(ctrl);
       }
       expect(c.oneShotModifiers, isEmpty, reason: 'latched, not armed');
       expect(c.isModifierActive(ModifierType.ctrl), isTrue);
 
-      c.tapKey(_a);
+      KeyboardRuntime.of(c).tapBinding(_a);
       expect(
         c.isModifierActive(ModifierType.ctrl),
         isTrue,
         reason: 'latched survives a content key',
       );
 
-      c.tapKey(ctrl);
+      KeyboardRuntime.of(c).tapBinding(ctrl);
       expect(c.isModifierActive(ModifierType.ctrl), isFalse);
     });
 
     test('an unused arm times out', () {
       fakeAsync((async) {
         final c = controller();
-        c.tapKey(ctrl);
+        KeyboardRuntime.of(c).tapBinding(ctrl);
         expect(c.oneShotModifiers, {ModifierType.ctrl});
         async.elapse(const Duration(seconds: 6));
         expect(c.oneShotModifiers, isEmpty);
@@ -227,14 +229,14 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'oneshot-held',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [ctrl, _a],
             ]),
-          },
+          ],
         ),
       );
       final first = await tester.startGesture(
@@ -272,8 +274,8 @@ void main() {
   });
 
   test('a delay step is a no-op on the text path', () {
-    final handler = TextInputHandler();
-    addTearDown(handler.dispose);
+    final composer = InputComposer();
+    addTearDown(composer.dispose);
     const binding = KeyBinding(
       action: KeyboardAction.macroSequence([
         KeyboardAction.character('a'),
@@ -281,11 +283,11 @@ void main() {
         KeyboardAction.character('b'),
       ]),
     );
-    final value = handler.applyEventToValue(
+    final value = composer.applyToValue(
       TextEditingValue.empty,
       const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: binding,
+        binding: binding,
         layerName: 'default',
       ),
     );

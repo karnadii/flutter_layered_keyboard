@@ -73,7 +73,7 @@ enum KeyLabelSurface {
   /// On the keycap.
   key,
 
-  /// In the top-right corner hint.
+  /// In a printed legend on the keycap, such as the corner hint.
   hint,
 
   /// In the preview shown above a pressed key.

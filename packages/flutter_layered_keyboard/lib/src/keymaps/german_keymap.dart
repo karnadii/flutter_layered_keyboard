@@ -1,5 +1,5 @@
 import '../models/key_binding.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import 'letter_keymap_builder.dart';
 
 /// The German letters keymap: QWERTZ letter order, with `ü`, `ö`,
@@ -28,7 +28,7 @@ abstract final class GermanKeymap {
   );
 
   /// The German letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+  static final Keymap standard = buildLetterKeymapFromRows(
     name: 'German (QWERTZ)',
     rows: rows,
   );

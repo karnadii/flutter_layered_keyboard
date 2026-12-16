@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../icons/keyboard_icons.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import 'keyboard_bar.dart';
 import 'layered_keyboard_scope.dart';
 
@@ -27,11 +28,11 @@ class KeyboardToolbarTab {
 
   /// A tab that switches to another [keymap].
   ///
-  /// Pressing the selected tab returns to the keymap's default layer. Pass
-  /// `KeyboardKeymap.bodyUnits` to `LayeredKeyboard.bodyUnits` if your keymaps
-  /// differ in height and the keyboard should keep one.
+  /// Pressing the selected tab returns to the keymap's default layer.
+  /// Pass `Keymap.bodyUnits` to `StretchedKeyboardSizing.bodyUnits` if
+  /// your keymaps differ in height and the keyboard should keep one.
   const KeyboardToolbarTab.keymap(
-    KeyboardKeymap this.keymap, {
+    Keymap this.keymap, {
     this.label,
     this.icon,
     this.semanticLabel,
@@ -42,7 +43,7 @@ class KeyboardToolbarTab {
   final String? layerName;
 
   /// The keymap this tab switches to, or `null` for a layer tab.
-  final KeyboardKeymap? keymap;
+  final Keymap? keymap;
 
   /// Text shown when [icon] is `null`.
   final String? label;
@@ -70,11 +71,14 @@ class KeyboardToolbarItem {
     this.label,
     this.action,
     this.onPressed,
-    this.enabled = true,
-    this.selected = false,
+    this.isEnabled = true,
+    this.isSelected = false,
     this.isProminent = false,
     this.fill = 0,
-  }) : assert(icon != null || label != null, 'An item needs an icon or label'),
+  }) : assert(
+         icon != null || label != null || action is CustomAction,
+         'An item needs an icon or label',
+       ),
        assert(
          (action == null) != (onPressed == null),
          'Provide exactly one of action or onPressed',
@@ -82,8 +86,8 @@ class KeyboardToolbarItem {
 
   /// The private mode switch for [controller].
   ///
-  /// It is [selected] while [LayeredKeyboardController.isPrivate], and
-  /// [enabled] unless the focused field, not the user, asked for private
+  /// It is [isSelected] while [LayeredKeyboardController.isPrivate], and
+  /// [isEnabled] unless the focused field, not the user, asked for private
   /// mode. Pressing it turns [LayeredKeyboardController.isPrivateModeOn] on
   /// or off. The toolbar rebuilds its buttons with the controller, and the
   /// item reads it again then, so a host may build it once and keep it in
@@ -108,13 +112,13 @@ class KeyboardToolbarItem {
   final VoidCallback? onPressed;
 
   /// Whether the button can be pressed.
-  final bool enabled;
+  final bool isEnabled;
 
   /// Whether the button is highlighted, for example while recording.
-  final bool selected;
+  final bool isSelected;
 
   /// Whether the button has a fill also at rest, and the accent color while
-  /// [selected].
+  /// [isSelected].
   ///
   /// Keep it for the one main action of the toolbar, such as voice input. The
   /// fill only stands out while the buttons beside it have none.
@@ -128,7 +132,7 @@ class KeyboardToolbarItem {
 
 /// The item behind [KeyboardToolbarItem.privateMode].
 ///
-/// Its [KeyboardToolbarItem.enabled] and [KeyboardToolbarItem.selected]
+/// Its [KeyboardToolbarItem.isEnabled] and [KeyboardToolbarItem.isSelected]
 /// follow the controller it was made for, so the button the toolbar rebuilds
 /// on every controller change shows the state of that moment however long
 /// ago the host built the item.
@@ -150,10 +154,10 @@ class _PrivateModeToolbarItem extends KeyboardToolbarItem {
   final LayeredKeyboardController controller;
 
   @override
-  bool get enabled => !controller.isFieldPrivate;
+  bool get isEnabled => !controller.isFieldPrivate;
 
   @override
-  bool get selected => controller.isPrivate;
+  bool get isSelected => controller.isPrivate;
 
   /// Filled with the accent while private, so the on state reads at a
   /// glance and never looks like the neighbouring buttons.
@@ -181,7 +185,7 @@ class _PrivateModeToolbarItem extends KeyboardToolbarItem {
 ///         semanticLabel: 'Undo',
 ///         icon: KeyboardIcons.undo,
 ///         action: const KeyboardAction.undo(),
-///         enabled: history.canUndo,
+///         isEnabled: history.canUndo,
 ///       ),
 ///     ],
 ///   ),
@@ -189,7 +193,7 @@ class _PrivateModeToolbarItem extends KeyboardToolbarItem {
 /// ```
 class KeyboardToolbar extends StatelessWidget {
   /// Creates a toolbar. It must be below a `LayeredKeyboard` or
-  /// `LayeredKeyboardHost`.
+  /// `LayeredKeyboardOverlay`.
   const KeyboardToolbar({
     super.key,
     this.tabs = const [],
@@ -343,15 +347,16 @@ class KeyboardToolbar extends StatelessWidget {
         ? isShown
         : controller.baseLayerName == layerName;
     final enabled =
-        keymap != null || controller.keymap.layers.containsKey(layerName);
+        keymap != null ||
+        (layerName != null && controller.keymap.layer(layerName) != null);
 
     return KeyboardBarButton(
       semanticLabel:
           tab.semanticLabel ?? tab.label ?? layerName ?? keymap!.name,
       icon: tab.icon,
       label: tab.label,
-      selected: selected,
-      enabled: enabled,
+      isSelected: selected,
+      isEnabled: enabled,
       onPressed: () {
         if (keymap == null) {
           controller.switchLayer(layerName!);
@@ -387,16 +392,27 @@ class KeyboardToolbarButton extends StatelessWidget {
       action: item.action ?? const KeyboardAction.noop(),
       semanticLabel: item.semanticLabel,
     );
-    return KeyboardBarButton(
-      semanticLabel: item.semanticLabel,
-      icon: item.icon,
-      label: item.label,
-      selected: item.selected,
-      isProminent: item.isProminent,
-      fill: item.fill,
-      enabled: item.enabled,
+    final customAction = item.action;
+    return KeyboardBarFeedbackScope(
       feedbackKey: key,
-      onPressed: item.onPressed ?? () => controller.tapKey(key),
+      child: KeyboardBarButton(
+        semanticLabel: item.semanticLabel,
+        icon:
+            item.icon ??
+            (customAction is CustomAction ? customAction.icon : null),
+        label:
+            item.label ??
+            (customAction is CustomAction
+                ? (customAction.label ?? customAction.semanticLabel)
+                : null),
+        isSelected: item.isSelected,
+        isProminent: item.isProminent,
+        fill: item.fill,
+        isEnabled: item.isEnabled,
+        onPressed:
+            item.onPressed ??
+            () => KeyboardRuntime.of(controller).tapBinding(key),
+      ),
     );
   }
 }

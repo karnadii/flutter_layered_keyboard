@@ -8,8 +8,8 @@ const KeyboardLayout _grid = KeyboardLayout(
   ColumnNode([
     LayoutChild.flex(
       RowNode([
-        LayoutChild.flex(KeySlot(KeyId('a')), 1),
-        LayoutChild.flex(KeySlot(KeyId('b')), 1),
+        LayoutChild.flex(KeySlot('a'), 1),
+        LayoutChild.flex(KeySlot('b'), 1),
       ]),
       1,
     ),
@@ -18,25 +18,20 @@ const KeyboardLayout _grid = KeyboardLayout(
         columns: 3,
         rows: 3,
         cells: [
-          GridCell(
-            node: KeySlot(KeyId('zero')),
-            column: 0,
-            row: 0,
-            columnSpan: 2,
-          ),
+          GridCell(node: KeySlot('zero'), column: 0, row: 0, columnSpan: 2),
           GridCell(
             node: ColumnNode([
-              LayoutChild.flex(KeySlot(KeyId('up')), 1),
-              LayoutChild.flex(KeySlot(KeyId('down')), 1),
+              LayoutChild.flex(KeySlot('up'), 1),
+              LayoutChild.flex(KeySlot('down'), 1),
             ]),
             column: 2,
             row: 0,
             rowSpan: 2,
           ),
-          GridCell(node: KeySlot(KeyId('dot')), column: 0, row: 1),
-          GridCell(node: KeySlot(KeyId('one')), column: 1, row: 1),
+          GridCell(node: KeySlot('dot'), column: 0, row: 1),
+          GridCell(node: KeySlot('one'), column: 1, row: 1),
           // No binding: the slot stays empty space.
-          GridCell(node: KeySlot(KeyId('empty')), column: 2, row: 2),
+          GridCell(node: KeySlot('empty'), column: 2, row: 2),
         ],
       ),
       2,
@@ -44,31 +39,28 @@ const KeyboardLayout _grid = KeyboardLayout(
   ]),
 );
 
-KeyboardKeymap _keymap() => KeyboardKeymap(
+Keymap _keymap() => Keymap(
   name: 'grid',
   defaultLayerName: 'default',
-  layouts: const {'grid': _grid},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: const [_grid],
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: 'grid',
       bindings: {
-        const KeyId('a'): KeyBinding.char('a'),
-        const KeyId('b'): KeyBinding.char('b'),
-        const KeyId('zero'): KeyBinding.char('0'),
-        const KeyId('dot'): KeyBinding.char('.'),
-        const KeyId('one'): KeyBinding.char('1'),
-        const KeyId('up'): const KeyBinding(
-          action: KeyboardAction.arrowUp(),
-          label: '↑',
-        ),
-        const KeyId('down'): const KeyBinding(
+        'a': KeyBinding.character('a'),
+        'b': KeyBinding.character('b'),
+        'zero': KeyBinding.character('0'),
+        'dot': KeyBinding.character('.'),
+        'one': KeyBinding.character('1'),
+        'up': const KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
+        'down': const KeyBinding(
           action: KeyboardAction.arrowDown(),
           label: '↓',
         ),
       },
     ),
-  },
+  ],
 );
 
 void main() {

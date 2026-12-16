@@ -16,15 +16,13 @@ void main() {
       final handle = LayeredKeyboardInput.of(
         tester.element(find.byType(TextField)),
       );
-      handle.show();
+      handle.showKeyboard();
       await tester.pumpAndSettle();
       expect(keyboard, findsNothing);
     });
 
     testWidgets('leaves a shared controller keymap alone', (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -36,7 +34,7 @@ void main() {
         ),
       );
       await focusField(tester);
-      expect(controller.keymap, UsEnKeymap.defaultKeymap);
+      expect(controller.keymap, UsEnKeymap.standard);
     });
 
     testWidgets('moving from a text field hides the keyboard', (tester) async {
@@ -80,7 +78,7 @@ void main() {
       tester,
       find.byWidgetPredicate(
         (widget) =>
-            widget is LayeredKeyboardKey && widget.definition.label == '?123',
+            widget is LayeredKeyboardKey && widget.binding.label == '?123',
       ),
     );
     expect(controller.baseLayerName, 'symbols');
@@ -88,7 +86,7 @@ void main() {
     update(() => obscure = false);
     await tester.pumpAndSettle();
 
-    expect(controller.keymap, PasswordKeymap.defaultKeymap);
+    expect(controller.keymap, PasswordKeymap.standard);
     expect(controller.baseLayerName, 'symbols');
     expect(tester.getSize(keyboard).height, closeTo(height, 1));
   });
@@ -108,7 +106,7 @@ void main() {
         ),
       );
       await focusField(tester);
-      expect(shownKeymap(tester), DigitPadKeymap.defaultKeymap);
+      expect(shownKeymap(tester), DigitPadKeymap.standard);
     });
 
     testWidgets('a text code keeps the letters keymap', (tester) async {
@@ -118,7 +116,7 @@ void main() {
         ),
       );
       await focusField(tester);
-      expect(shownKeymap(tester), UsEnKeymap.defaultKeymap);
+      expect(shownKeymap(tester), UsEnKeymap.standard);
     });
   });
 
@@ -128,7 +126,7 @@ void main() {
     final controller = TextEditingController(text: 'hi');
     await tester.pumpWidget(
       inputApp(
-        textInputHandler: TextInputHandler(enableDoubleSpacePeriod: true),
+        composer: InputComposer(enableDoubleSpacePeriod: true),
         body: TextField(
           controller: controller,
           keyboardType: TextInputType.emailAddress,
@@ -158,7 +156,7 @@ void main() {
         await focusField(tester);
         final semantics = tester
             .widget<LayeredKeyboardKey>(actionKey<EnterAction>())
-            .definition;
+            .binding;
         expect(
           semantics.resolveSemanticLabel(isShifted: false, isCapsLocked: false),
           isNotEmpty,
@@ -167,9 +165,7 @@ void main() {
     }
 
     testWidgets('a supplied action label wins over the icon', (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(

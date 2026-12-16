@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/widgets/keyboard_body.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,10 +12,10 @@ void main() {
   const gboardHomeRow = [66, 173, 279, 385, 492, 599, 706, 813, 920];
 
   final themes = {
-    'Gboard light': KeyboardThemes.materialLight,
-    'Gboard dark': KeyboardThemes.materialDark,
-    'Material light': KeyboardThemes.materialLight,
-    'Material dark': KeyboardThemes.materialDark,
+    'Gboard light': KeyboardTheme.materialLight,
+    'Gboard dark': KeyboardTheme.materialDark,
+    'Material light': KeyboardTheme.materialLight,
+    'Material dark': KeyboardTheme.materialDark,
   };
 
   for (final MapEntry(key: name, value: theme) in themes.entries) {
@@ -23,13 +24,13 @@ void main() {
           '($name)', (tester) async {
         await pumpKeymap(
           tester,
-          UsEnKeymap.defaultKeymap,
+          UsEnKeymap.standard,
           theme: theme,
           width: width,
         );
         final body = tester.widget<KeyboardBody>(find.byType(KeyboardBody));
         final keycaps = [
-          for (final id in body.definitions.keys) (id, body.geometry[id]!),
+          for (final id in body.bindings.keys) (id, body.geometry[id]!),
         ]..sort((a, b) => a.$2.focusOrder.compareTo(b.$2.focusOrder));
         final lefts = [
           for (final (_, geometry) in keycaps) geometry.keycap.left,
@@ -47,8 +48,8 @@ void main() {
     }
   }
 
-  testWidgets('only Enter and the main layer key are pills', (tester) async {
-    final harness = await pumpKeymap(tester, UsEnKeymap.defaultKeymap);
+  testWidgets('no key is a pill', (tester) async {
+    final harness = await pumpKeymap(tester, UsEnKeymap.standard);
 
     double radiusOf(String label) {
       final key = find.ancestor(
@@ -64,12 +65,14 @@ void main() {
       return radius.topLeft.x;
     }
 
-    expect(radiusOf('?123'), greaterThanOrEqualTo(21));
+    expect(radiusOf('?123'), lessThanOrEqualTo(6));
     expect(radiusOf('q'), lessThanOrEqualTo(6));
 
-    harness.controller.tapKey(KeyBinding.layerTo('symbols'));
+    KeyboardRuntime.of(
+      harness.controller,
+    ).tapBinding(KeyBinding.layerTo('symbols'));
     await tester.pumpAndSettle();
-    expect(radiusOf('ABC'), greaterThanOrEqualTo(21));
+    expect(radiusOf('ABC'), lessThanOrEqualTo(6));
     expect(radiusOf(r'=\<'), lessThanOrEqualTo(6));
     expect(radiusOf('1 2\n3 4'), lessThanOrEqualTo(6));
   });

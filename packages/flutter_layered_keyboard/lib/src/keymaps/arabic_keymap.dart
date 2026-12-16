@@ -1,5 +1,5 @@
 import '../models/key_binding.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import 'letter_keymap_builder.dart';
 
 /// The Arabic letters keymap: Arabic letters in their keyboard order,
@@ -37,7 +37,7 @@ abstract final class ArabicKeymap {
   );
 
   /// The Arabic letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+  static final Keymap standard = buildLetterKeymapFromRows(
     name: 'Arabic',
     rows: rows,
   );

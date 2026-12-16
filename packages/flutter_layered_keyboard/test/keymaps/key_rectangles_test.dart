@@ -11,25 +11,25 @@ const _widths = <double>[320, 400, 800];
 /// Where the recorded layout lives.
 const _recordedPath = 'test/goldens/key_rectangles.json';
 
-final _keymaps = <String, KeyboardKeymap>{
-  'us_en': UsEnKeymap.defaultKeymap,
-  'us_en_number_row': UsEnKeymap.withNumberRow(),
-  'indonesian': IndonesianKeymap.defaultKeymap,
-  'spanish': SpanishKeymap.defaultKeymap,
-  'french': FrenchKeymap.defaultKeymap,
-  'german': GermanKeymap.defaultKeymap,
-  'portuguese': PortugueseKeymap.defaultKeymap,
-  'arabic': ArabicKeymap.defaultKeymap,
-  'korean': KoreanKeymap.defaultKeymap,
-  'email': EmailKeymap.defaultKeymap,
-  'url': UrlKeymap.defaultKeymap,
-  'password': PasswordKeymap.defaultKeymap,
-  'digit_pad': DigitPadKeymap.defaultKeymap,
-  'phone': PhoneKeymap.defaultKeymap,
-  'date_time': DateTimeKeymap.defaultKeymap,
-  'numeric': NumericKeymap.defaultKeymap,
-  'numeric_decimal': NumericKeymap.decimalKeymap,
-  'numeric_signed': NumericKeymap.signedKeymap,
+final _keymaps = <String, Keymap>{
+  'us_en': UsEnKeymap.standard,
+  'us_en_number_row': UsEnKeymap.build(hasNumberRow: true),
+  'indonesian': IndonesianKeymap.standard,
+  'spanish': SpanishKeymap.standard,
+  'french': FrenchKeymap.standard,
+  'german': GermanKeymap.standard,
+  'portuguese': PortugueseKeymap.standard,
+  'arabic': ArabicKeymap.standard,
+  'korean': KoreanKeymap.standard,
+  'email': EmailKeymap.standard,
+  'url': UrlKeymap.standard,
+  'password': PasswordKeymap.standard,
+  'digit_pad': DigitPadKeymap.standard,
+  'phone': PhoneKeymap.standard,
+  'date_time': DateTimeKeymap.standard,
+  'numeric': NumericKeymap.standard,
+  'numeric_decimal': NumericKeymap.decimal,
+  'numeric_signed': NumericKeymap.signed,
 };
 
 void main() {
@@ -53,7 +53,7 @@ void main() {
         await tester.pump();
 
         final byLayer = <String, Map<String, String>>{};
-        for (final layerName in keymap.layers.keys) {
+        for (final layerName in keymap.layerNames) {
           controller.switchLayer(layerName);
           await tester.pumpAndSettle();
           expect(
@@ -64,7 +64,7 @@ void main() {
           byLayer[layerName] = _recordLayer(
             tester,
             keymap,
-            keymap.layers[layerName]!,
+            keymap.layer(layerName)!,
             reason: '${entry.key} "$layerName" at $width',
           );
         }
@@ -128,7 +128,7 @@ Widget _app(double width, LayeredKeyboardController controller) {
 /// each key by id instead.
 Map<String, String> _recordLayer(
   WidgetTester tester,
-  KeyboardKeymap keymap,
+  Keymap keymap,
   KeyboardLayer layer, {
   required String reason,
 }) {
@@ -156,7 +156,7 @@ Map<String, String> _recordLayer(
     final widget = element.widget as LayeredKeyboardKey;
     return '${_round(rect.left)},${_round(rect.top)},'
         '${_round(rect.width)},${_round(rect.height)} '
-        '${_describe(widget.definition.action)}';
+        '${_describe(widget.binding.action)}';
   }
 
   final root = layout.root;
@@ -180,7 +180,7 @@ Map<String, String> _recordLayer(
     }
   } else {
     for (final id in ids) {
-      recorded['key:${id.value}'] = record();
+      recorded['key:$id'] = record();
     }
   }
   expect(

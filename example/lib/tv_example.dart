@@ -22,7 +22,7 @@ class TVExampleView extends StatefulWidget {
 
 class _TVExampleViewState extends State<TVExampleView> {
   late final LayeredKeyboardController _keyboardController;
-  final TextInputHandler _inputHandler = TextInputHandler();
+  final _composer = InputComposer();
 
   String _text = '';
   int _cursorPosition = 0;
@@ -34,7 +34,7 @@ class _TVExampleViewState extends State<TVExampleView> {
   void initState() {
     super.initState();
     _keyboardController = LayeredKeyboardController(
-      keymap: UsEnKeymap.withoutEmojiKey,
+      keymap: UsEnKeymap.standard,
       onKeyEvent: _onKeyEvent,
     );
     _keyboardController.addListener(_onControllerTick);
@@ -43,14 +43,14 @@ class _TVExampleViewState extends State<TVExampleView> {
   @override
   void dispose() {
     _keyboardController.removeListener(_onControllerTick);
-    _inputHandler.dispose();
+    _composer.dispose();
     _keyboardController.dispose();
     super.dispose();
   }
 
   void _onControllerTick() {
     if (!mounted) return;
-    final label = _keyboardController.focusedKey?.label;
+    final label = _keyboardController.focusedBinding?.label;
     if (label == _lastFocusLabel) return;
     _lastFocusLabel = label;
     if (label != null && label.isNotEmpty) {
@@ -65,7 +65,7 @@ class _TVExampleViewState extends State<TVExampleView> {
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
     if (event.type == LayeredKeyboardEventType.keyTap) {
-      final value = _inputHandler.applyEventToValue(
+      final value = _composer.applyToValue(
         TextEditingValue(
           text: _text,
           selection: TextSelection.collapsed(offset: _cursorPosition),
@@ -76,7 +76,7 @@ class _TVExampleViewState extends State<TVExampleView> {
         _text = value.text;
         _cursorPosition = value.selection.baseOffset;
         _pressCount++;
-        _log('Pressed ${event.key.label}');
+        _log('Pressed ${event.binding.label}');
       });
     }
   }
@@ -90,9 +90,9 @@ class _TVExampleViewState extends State<TVExampleView> {
   }
 
   void _simulateSelect() {
-    final focusedKey = _keyboardController.focusedKey;
-    if (focusedKey != null) {
-      _keyboardController.tapKey(focusedKey);
+    final focusedBinding = _keyboardController.focusedBinding;
+    if (focusedBinding != null) {
+      _keyboardController.tapBinding(focusedBinding);
     }
   }
 
@@ -165,7 +165,7 @@ class _TVExampleViewState extends State<TVExampleView> {
           ),
           LayeredKeyboard(
             controller: _keyboardController,
-            enableFocusNavigation: true,
+            behavior: const KeyboardBehavior(enableFocusNavigation: true),
             theme: theme,
           ),
         ],
@@ -181,7 +181,7 @@ class _TVExampleViewState extends State<TVExampleView> {
         ListenableBuilder(
           listenable: _keyboardController,
           builder: (context, _) {
-            final label = _keyboardController.focusedKey?.label;
+            final label = _keyboardController.focusedBinding?.label;
             return _chip(
               'Key: ${label == null || label.isEmpty ? '—' : label}',
             );

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Rect;
 
@@ -5,8 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
-import '../../devices/emulated_mouse.dart';
-import '../../devices/emulation_time.dart';
+import '../../devices/mouse_button.dart';
 import '../../devices/engines/finger_transform.dart';
 import '../../devices/engines/scroll_axis_lock.dart';
 import '../../devices/engines/scroll_coasting.dart';
@@ -18,7 +18,7 @@ import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
 import '../../models/sensor_event.dart';
 import '../../models/touchpad_options.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 
 /// One finger on the touchpad.
@@ -57,12 +57,8 @@ class _Finger {
 /// nothing until another finger lands. The action is the one of the layer that
 /// is active when it runs.
 final class TouchpadEngine extends SensorEngine {
-  /// Creates a touchpad engine for [sensor].
-  TouchpadEngine({
-    required super.sensorId,
-    required super.controller,
-    required TouchpadSensor super.sensor,
-  });
+  /// Creates a touchpad engine for the sensor of [context].
+  TouchpadEngine({required super.context});
 
   static const Duration _coastTick = Duration(milliseconds: 16);
   static const double _coastMinSpeed = 80;
@@ -110,9 +106,9 @@ final class TouchpadEngine extends SensorEngine {
   double _sentRotation = 0;
 
   Duration? _lastOneFingerTap;
-  EmulationTimer? _oneFingerTapTimer;
+  Timer? _oneFingerTapTimer;
   Duration? _lastTwoFingerTap;
-  EmulationTimer? _twoFingerTapTimer;
+  Timer? _twoFingerTapTimer;
 
   int _maxFingers = 0;
   int _tapFingers = 0;
@@ -123,11 +119,13 @@ final class TouchpadEngine extends SensorEngine {
   bool _isDragging = false;
   bool _isDragLocked = false;
 
-  EmulationTimer? _landingTimer;
-  EmulationTimer? _tapTimer;
-  EmulationTimer? _tapReleaseTimer;
-  EmulationTimer? _dragDecisionTimer;
-  EmulationTimer? _coastTimer;
+  Timer? _landingTimer;
+  Timer? _tapTimer;
+  Timer? _tapReleaseTimer;
+  Timer? _dragDecisionTimer;
+  Timer? _coastTimer;
+  Timer? _clickReleaseTimer;
+  void Function()? _pendingClickRelease;
 
   MouseButton? _heldButton;
   MouseButton? _pendingTapButton;
@@ -199,11 +197,11 @@ final class TouchpadEngine extends SensorEngine {
   int get _gestureFingerCount =>
       _fingers.values.where((finger) => !finger.isResting).length;
 
-  EmulationTimer? _schedule(Duration delay, void Function() callback) =>
-      controller.devices?.scheduler.schedule(delay, callback);
+  Timer _schedule(Duration delay, void Function() callback) =>
+      Timer(delay, callback);
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _fingers.clear();
     _maxFingers = 1;
     _tapFingers = 1;
@@ -214,7 +212,7 @@ final class TouchpadEngine extends SensorEngine {
     _scrollTravel = Offset.zero;
     _scrollVelocity = Offset.zero;
     _hasScrollStarted = false;
-    _lastScrollTime = controller.devices?.clock.now ?? contact.timeStamp;
+    _lastScrollTime = contact.timeStamp;
     _axisLock.reset();
     _swipe.reset();
     _resetGesture();
@@ -236,7 +234,7 @@ final class TouchpadEngine extends SensorEngine {
       final button = _pendingTapButton ?? MouseButton.left;
       _pendingTapButton = null;
       _pressHeldButton(button);
-    } else if (_oneFingerTapTimer != null) {
+    } else if (_oneFingerTapTimer != null && _sensor.enableTapAndDrag) {
       // The second touch of a gated tap: it may still become a double tap
       // or a drag, so the button waits until the finger actually drags.
       _oneFingerTapTimer?.cancel();
@@ -259,7 +257,7 @@ final class TouchpadEngine extends SensorEngine {
   }
 
   @override
-  void onPointerDown(RegionContact contact) {
+  void onPointerDown(SensorContact contact) {
     _addFinger(contact);
     if (!_isMultiTouch) {
       _endGesture(TouchpadGesturePhase.cancel);
@@ -299,7 +297,7 @@ final class TouchpadEngine extends SensorEngine {
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
+  void onPointerMove(SensorContact contact, SensorContact previous) {
     final finger = _fingers[contact.pointer];
     if (finger == null) return;
     finger.position = contact.localPosition;
@@ -307,7 +305,7 @@ final class TouchpadEngine extends SensorEngine {
       _feedTouchpadMove(contact);
       return;
     }
-    _updateZone(finger, contact.regionRect);
+    _updateZone(finger, contact.sensorRect);
     if (_isTapCandidate &&
         !_isDragPending &&
         finger.travel.distance > _tapSlop) {
@@ -345,9 +343,9 @@ final class TouchpadEngine extends SensorEngine {
   }
 
   void _movePointer(
-    RegionContact contact,
+    SensorContact contact,
     _Finger finger,
-    RegionContact previous,
+    SensorContact previous,
   ) {
     if (_isTapCandidate && finger.travel.distance <= _tapSlop) return;
     final delta = _pointerDelta(contact, previous);
@@ -361,10 +359,10 @@ final class TouchpadEngine extends SensorEngine {
         }
       }
     }
-    controller.deviceSource?.moveMouse(delta.dx, delta.dy);
+    context.deviceOutput?.moveMouse(delta.dx, delta.dy);
   }
 
-  Offset _pointerDelta(RegionContact contact, RegionContact previous) {
+  Offset _pointerDelta(SensorContact contact, SensorContact previous) {
     var delta = contact.delta * _sensor.sensitivity * (_binding.speed ?? 1);
     final acceleration = _sensor.acceleration;
     if (acceleration != null) {
@@ -380,7 +378,7 @@ final class TouchpadEngine extends SensorEngine {
 
   /// Feeds [contact] to the transform, which starts again when the fingers
   /// that take part are not the same as before.
-  void _measureFingers(RegionContact contact) {
+  void _measureFingers(SensorContact contact) {
     final pointers = {
       for (final entry in _fingers.entries)
         if (!entry.value.isResting) entry.key,
@@ -400,7 +398,7 @@ final class TouchpadEngine extends SensorEngine {
 
   /// Measures from where the fingers are now, or from before the move of
   /// [moved].
-  void _restartTransform({RegionContact? moved}) {
+  void _restartTransform({SensorContact? moved}) {
     _transform.start({
       for (final pointer in _transformPointers)
         if (_fingers[pointer] case final finger?)
@@ -414,7 +412,7 @@ final class TouchpadEngine extends SensorEngine {
       ..move(moved.pointer, end.dx, end.dy);
   }
 
-  void _handleTwoFingers(RegionContact contact) {
+  void _handleTwoFingers(SensorContact contact) {
     if (_motion == null) {
       _motion = classifyTwoFingers(_transform, slop: _tapSlop);
       switch (_motion) {
@@ -426,7 +424,7 @@ final class TouchpadEngine extends SensorEngine {
           _startGesture(TouchpadGestureKind.rotate, 2);
           return;
         case TwoFingerMotion.scroll:
-          if (_isTwoFingerSwipe(contact.regionRect)) {
+          if (_isTwoFingerSwipe(contact.sensorRect)) {
             _startGesture(TouchpadGestureKind.swipe, 2);
             return;
           }
@@ -476,7 +474,7 @@ final class TouchpadEngine extends SensorEngine {
     _run(travel < 0 ? _binding.twoFingerLeft : _binding.twoFingerRight);
   }
 
-  void _handleManyFingers(RegionContact contact, int count) {
+  void _handleManyFingers(SensorContact contact, int count) {
     if (_gesture == null) {
       final travel = _transform.travel;
       final travelled = Offset(travel.x, travel.y).distance;
@@ -505,7 +503,7 @@ final class TouchpadEngine extends SensorEngine {
     _run(spread < 0 ? _binding.fourFingerPinch : _binding.fourFingerSpread);
   }
 
-  void _dragWithThreeFingers(RegionContact contact, RegionContact previous) {
+  void _dragWithThreeFingers(SensorContact contact, SensorContact previous) {
     if (!_isThreeFingerDragging) {
       final travel = _transform.travel;
       if (Offset(travel.x, travel.y).distance <= _tapSlop) return;
@@ -514,7 +512,7 @@ final class TouchpadEngine extends SensorEngine {
       _pressHeldButton(MouseButton.left);
     }
     final delta = _pointerDelta(contact, previous) / 3;
-    controller.deviceSource?.moveMouse(delta.dx, delta.dy);
+    context.deviceOutput?.moveMouse(delta.dx, delta.dy);
   }
 
   void _startGesture(TouchpadGestureKind kind, int fingers) {
@@ -535,7 +533,7 @@ final class TouchpadEngine extends SensorEngine {
     final gesture = _gesture;
     if (gesture == null) return;
     final travel = _transform.travel;
-    controller.emitSensorEvent(
+    context.emit(
       TouchpadGestureEvent(
         sensorId,
         kind: gesture,
@@ -579,7 +577,7 @@ final class TouchpadEngine extends SensorEngine {
     KeyboardFeedbackType type = KeyboardFeedbackType.gesture,
   }) {
     if (action == null) return;
-    runAction(action);
+    context.tapAction(action);
     if (_isSet(action)) {
       feedback.perform(KeyboardFeedbackEvent(type));
     }
@@ -589,7 +587,7 @@ final class TouchpadEngine extends SensorEngine {
   void _runSteps(KeyboardAction? action, int steps, KeyboardFeedbackType type) {
     if (action == null || steps == 0) return;
     for (var i = 0; i < steps; i++) {
-      runAction(action);
+      context.tapAction(action);
     }
     if (_isSet(action)) {
       feedback.perform(KeyboardFeedbackEvent(type, count: steps));
@@ -600,14 +598,14 @@ final class TouchpadEngine extends SensorEngine {
     // A pinch zooms the way it began, also when the layer changes.
     _zoomKind = _binding.zoom ?? const TouchpadZoom.none();
     if (_zoomKind is! ControlWheelTouchpadZoom) return;
-    controller.deviceSource?.pressKey(PhysicalKeyboardKey.controlLeft);
+    context.deviceOutput?.pressKey(PhysicalKeyboardKey.controlLeft);
     _isZoomKeyHeld = true;
   }
 
   void _releaseZoomKey() {
     if (!_isZoomKeyHeld) return;
     _isZoomKeyHeld = false;
-    controller.deviceSource?.releaseKey(PhysicalKeyboardKey.controlLeft);
+    context.deviceOutput?.releaseKey(PhysicalKeyboardKey.controlLeft);
   }
 
   void _zoom() {
@@ -618,7 +616,7 @@ final class TouchpadEngine extends SensorEngine {
         final doublings = math.log(scale / _sentScale) / math.ln2;
         _sentScale = scale;
         if (doublings == 0) return;
-        controller.deviceSource?.scrollMouse(
+        context.deviceOutput?.scrollMouse(
           vertical: doublings * detentsPerDoubling,
         );
       case ActionsTouchpadZoom(:final zoomIn, :final zoomOut, :final scaleStep):
@@ -666,7 +664,7 @@ final class TouchpadEngine extends SensorEngine {
 
   void _scrollBy(Offset meanDelta, Duration timeStamp) {
     if (meanDelta == Offset.zero) return;
-    final now = controller.devices?.clock.now ?? timeStamp;
+    final now = timeStamp;
     final elapsed = now - _lastScrollTime;
     if (elapsed > Duration.zero &&
         elapsed < const Duration(milliseconds: 100)) {
@@ -712,12 +710,11 @@ final class TouchpadEngine extends SensorEngine {
   }
 
   void _emitScroll(double x, double y) {
-    final source = controller.deviceSource;
+    final source = context.deviceOutput;
     if (source == null) return;
     final stepX = _scrollX?.add(x);
     final stepY = _scrollY?.add(y);
-    final hasHorizontal =
-        controller.devices?.mouse?.config.hasHorizontalWheel ?? false;
+    final hasHorizontal = context.deviceOutput?.hasHorizontalWheel ?? false;
     final horizontal = hasHorizontal ? (stepX?.detents ?? 0) : 0.0;
     final vertical = stepY?.detents ?? 0.0;
     if (horizontal != 0 || vertical != 0) {
@@ -734,7 +731,7 @@ final class TouchpadEngine extends SensorEngine {
     }
   }
 
-  void _trackSwipe(RegionContact contact) {
+  void _trackSwipe(SensorContact contact) {
     _swipe.move(
       contact.pointer,
       contact.localPosition.dx,
@@ -764,32 +761,35 @@ final class TouchpadEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(RegionContact contact, {required bool isLast}) {
+  void onPointerUp(SensorContact contact, {required bool isLast}) {
     _fingers.remove(contact.pointer);
     if (_isMultiTouch) {
-      controller.deviceSource?.touchUp(contact.pointer);
+      context.deviceOutput?.touchUp(contact.pointer);
       return;
     }
     _swipe.end(contact.pointer);
     _endGesture(TouchpadGesturePhase.end);
     if (!isLast) return;
-    _finishGesture(isCancelled: false);
+    _finishGesture(isCancelled: false, timeStamp: contact.timeStamp);
   }
 
   @override
-  void onPointerCancel(RegionContact contact, {required bool isLast}) {
+  void onPointerCancel(SensorContact contact, {required bool isLast}) {
     _fingers.remove(contact.pointer);
     if (_isMultiTouch) {
-      controller.deviceSource?.touchCancel(contact.pointer);
+      context.deviceOutput?.touchCancel(contact.pointer);
       return;
     }
     _swipe.end(contact.pointer);
     _endGesture(TouchpadGesturePhase.cancel);
     if (!isLast) return;
-    _finishGesture(isCancelled: true);
+    _finishGesture(isCancelled: true, timeStamp: contact.timeStamp);
   }
 
-  void _finishGesture({required bool isCancelled}) {
+  void _finishGesture({
+    required bool isCancelled,
+    required Duration timeStamp,
+  }) {
     _landingTimer?.cancel();
     _landingTimer = null;
     _tapTimer?.cancel();
@@ -801,19 +801,29 @@ final class TouchpadEngine extends SensorEngine {
       // down was the first click, and this lift adds the second — unless a
       // double-tap action takes its place.
       final button = _heldButton;
+      final pending = _pendingTapButton;
       _isDragPending = false;
       _releaseHeldButton();
       _pendingTapButton = null;
-      if (!_isDoubleTap1() && button != null) {
-        _pressHeldButton(button);
-        _scheduleHeldRelease();
+      if (!_isDoubleTap1(timeStamp)) {
+        if (button != null) {
+          _pressHeldButton(button);
+          _scheduleHeldRelease();
+        } else if (pending != null) {
+          // The first tap was held back for a possible double tap, and this
+          // lift missed the double-tap window: flush tap 1 and click tap 2.
+          _pressHeldButton(pending);
+          _releaseHeldButton();
+          _pressHeldButton(pending);
+          _scheduleHeldRelease();
+        }
       }
     } else if (!isCancelled &&
         _isTapCandidate &&
         _maxFingers <= 4 &&
         !_isDragPending &&
         !_isDragging) {
-      _handleTap(_tapFingers);
+      _handleTap(_tapFingers, timeStamp);
     } else {
       _finishDrag();
       if (!isCancelled &&
@@ -829,7 +839,7 @@ final class TouchpadEngine extends SensorEngine {
     _axisLock.reset();
   }
 
-  void _handleTap(int fingers) {
+  void _handleTap(int fingers, Duration timeStamp) {
     if (_isDragLocked) {
       _isDragLocked = false;
       _releaseHeldButton();
@@ -840,8 +850,8 @@ final class TouchpadEngine extends SensorEngine {
       _run(_binding.fourFingerTap, type: KeyboardFeedbackType.press);
       return;
     }
-    if (fingers == 1 && _isDoubleTap1()) return;
-    if (fingers == 2 && _isDoubleTap()) return;
+    if (fingers == 1 && _isDoubleTap1(timeStamp)) return;
+    if (fingers == 2 && _isDoubleTap(timeStamp)) return;
     final button = _binding.tapButtons?.buttonFor(fingers);
     if (button == null) return;
     if (fingers == 2 && _isSet(_binding.twoFingerDoubleTap)) {
@@ -883,15 +893,14 @@ final class TouchpadEngine extends SensorEngine {
 
   /// Handles the second of two quick one-finger taps, as [_isDoubleTap]
   /// does for two fingers.
-  bool _isDoubleTap1() {
-    final now = controller.devices?.clock.now ?? Duration.zero;
+  bool _isDoubleTap1(Duration now) {
     final last = _lastOneFingerTap;
     if (last == null || now - last > _doubleTapTimeout) {
       _lastOneFingerTap = now;
       return false;
     }
     _lastOneFingerTap = null;
-    controller.emitSensorEvent(
+    context.emit(
       TouchpadGestureEvent(
         sensorId,
         kind: TouchpadGestureKind.doubleTap,
@@ -903,6 +912,7 @@ final class TouchpadEngine extends SensorEngine {
     if (!_isSet(action)) return false;
     _oneFingerTapTimer?.cancel();
     _oneFingerTapTimer = null;
+    _pendingTapButton = null;
     _run(action, type: KeyboardFeedbackType.press);
     return true;
   }
@@ -911,15 +921,14 @@ final class TouchpadEngine extends SensorEngine {
   ///
   /// It returns false when the tap still has to click, because it is the first
   /// one or a double tap has no action.
-  bool _isDoubleTap() {
-    final now = controller.devices?.clock.now ?? Duration.zero;
+  bool _isDoubleTap(Duration now) {
     final last = _lastTwoFingerTap;
     if (last == null || now - last > _doubleTapTimeout) {
       _lastTwoFingerTap = now;
       return false;
     }
     _lastTwoFingerTap = null;
-    controller.emitSensorEvent(
+    context.emit(
       TouchpadGestureEvent(
         sensorId,
         kind: TouchpadGestureKind.doubleTap,
@@ -964,7 +973,7 @@ final class TouchpadEngine extends SensorEngine {
   void _pressHeldButton(MouseButton button) {
     if (_heldButton == button) return;
     _releaseHeldButton();
-    controller.deviceSource?.pressMouseButton(button);
+    context.deviceOutput?.pressMouseButton(button);
     feedback.perform(const KeyboardFeedbackEvent(KeyboardFeedbackType.press));
     _heldButton = button;
   }
@@ -975,12 +984,12 @@ final class TouchpadEngine extends SensorEngine {
     _tapReleaseTimer?.cancel();
     _tapReleaseTimer = null;
     if (button == null) return;
-    controller.deviceSource?.releaseMouseButton(button);
+    context.deviceOutput?.releaseMouseButton(button);
   }
 
   void _scheduleHeldRelease() {
     _tapReleaseTimer?.cancel();
-    _tapReleaseTimer = _schedule(controller.minimumTapDuration, () {
+    _tapReleaseTimer = _schedule(internals.minimumTapDuration, () {
       _tapReleaseTimer = null;
       _releaseHeldButton();
     });
@@ -1015,11 +1024,11 @@ final class TouchpadEngine extends SensorEngine {
     _coasting.stop();
   }
 
-  void _addFinger(RegionContact contact) {
+  void _addFinger(SensorContact contact) {
     _fingers[contact.pointer] = _Finger(
       downPosition: contact.localPosition,
       position: contact.localPosition,
-      isInZone: _isInClickpadZone(contact.localPosition, contact.regionRect),
+      isInZone: _isInClickpadZone(contact.localPosition, contact.sensorRect),
     );
     _maxFingers = math.max(_maxFingers, _fingers.length);
   }
@@ -1035,14 +1044,13 @@ final class TouchpadEngine extends SensorEngine {
         local.dy >= rect.height * (1 - zone.height);
   }
 
-  Axis? _resolveEdgeAxis(RegionContact contact) {
+  Axis? _resolveEdgeAxis(SensorContact contact) {
     final edge = _sensor.edgeScrolling;
     if (edge == null || _isMultiTouch) return null;
-    final rect = contact.regionRect;
+    final rect = contact.sensorRect;
     if (rect.isEmpty) return null;
     final local = contact.localPosition;
-    final hasHorizontal =
-        controller.devices?.mouse?.config.hasHorizontalWheel ?? false;
+    final hasHorizontal = context.deviceOutput?.hasHorizontalWheel ?? false;
     if (hasHorizontal && local.dy >= rect.height * (1 - edge.width)) {
       return Axis.horizontal;
     }
@@ -1050,9 +1058,9 @@ final class TouchpadEngine extends SensorEngine {
     return null;
   }
 
-  void _feedTouchpadDown(RegionContact contact) {
-    final rect = contact.regionRect;
-    controller.deviceSource?.touchDown(
+  void _feedTouchpadDown(SensorContact contact) {
+    final rect = contact.sensorRect;
+    context.deviceOutput?.touchDown(
       contact.pointer,
       x: _normalised(contact.localPosition.dx, rect.width),
       y: _normalised(contact.localPosition.dy, rect.height),
@@ -1061,9 +1069,9 @@ final class TouchpadEngine extends SensorEngine {
     );
   }
 
-  void _feedTouchpadMove(RegionContact contact) {
-    final rect = contact.regionRect;
-    controller.deviceSource?.touchMove(
+  void _feedTouchpadMove(SensorContact contact) {
+    final rect = contact.sensorRect;
+    context.deviceOutput?.touchMove(
       contact.pointer,
       x: _normalised(contact.localPosition.dx, rect.width),
       y: _normalised(contact.localPosition.dy, rect.height),
@@ -1075,14 +1083,14 @@ final class TouchpadEngine extends SensorEngine {
   static double _normalised(double value, double size) =>
       size <= 0 ? 0 : (value / size).clamp(0.0, 1.0);
 
-  static double? _pressureOf(RegionContact contact) {
+  static double? _pressureOf(SensorContact contact) {
     if (!(contact.pressureMax > contact.pressureMin)) return null;
     return ((contact.pressure - contact.pressureMin) /
             (contact.pressureMax - contact.pressureMin))
         .clamp(0.0, 1.0);
   }
 
-  static double? _radiusOf(RegionContact contact, Rect rect) {
+  static double? _radiusOf(SensorContact contact, Rect rect) {
     final size = math.min(rect.width, rect.height);
     if (contact.radiusMajor <= 0 || size <= 0) return null;
     return (contact.radiusMajor / size).clamp(0.0, 1.0);
@@ -1098,7 +1106,7 @@ final class TouchpadEngine extends SensorEngine {
   bool pressClick() {
     if (isDisposed) return false;
     if (_isClickHeld) return true;
-    final source = controller.deviceSource;
+    final source = context.deviceOutput;
     if (source == null) return false;
     if (binding is! TouchpadBinding) return false;
     switch (_binding.motion) {
@@ -1120,7 +1128,7 @@ final class TouchpadEngine extends SensorEngine {
   @internal
   void releaseClick() {
     if (!_isClickHeld) return;
-    final source = controller.deviceSource;
+    final source = context.deviceOutput;
     final button = _clickButton;
     if (button != null) source?.releaseMouseButton(button);
     if (_clickUsesTouchpadButton) source?.setTouchpadButton(false);
@@ -1131,22 +1139,30 @@ final class TouchpadEngine extends SensorEngine {
 
   /// Performs a short left or right click for a screen reader.
   void click({bool isRight = false}) {
-    final source = controller.deviceSource;
+    if (isDisposed) return;
+    final source = context.deviceOutput;
     if (source == null) return;
+    _flushClickRelease();
     if (_isMultiTouch) {
       source.setTouchpadButton(true);
-      _schedule(
-        controller.minimumTapDuration,
-        () => source.setTouchpadButton(false),
-      );
-      return;
+      _pendingClickRelease = () => source.setTouchpadButton(false);
+    } else {
+      final button = isRight ? MouseButton.right : MouseButton.left;
+      source.pressMouseButton(button);
+      _pendingClickRelease = () => source.releaseMouseButton(button);
     }
-    final button = isRight ? MouseButton.right : MouseButton.left;
-    source.pressMouseButton(button);
-    _schedule(
-      controller.minimumTapDuration,
-      () => source.releaseMouseButton(button),
+    _clickReleaseTimer = _schedule(
+      internals.minimumTapDuration,
+      _flushClickRelease,
     );
+  }
+
+  void _flushClickRelease() {
+    _clickReleaseTimer?.cancel();
+    _clickReleaseTimer = null;
+    final release = _pendingClickRelease;
+    _pendingClickRelease = null;
+    release?.call();
   }
 
   @override
@@ -1195,6 +1211,8 @@ final class TouchpadEngine extends SensorEngine {
     _oneFingerTapTimer?.cancel();
     _oneFingerTapTimer = null;
     _lastOneFingerTap = null;
+    _clickReleaseTimer?.cancel();
+    _clickReleaseTimer = null;
     _isLandingGraceOpen = false;
   }
 
@@ -1205,11 +1223,12 @@ final class TouchpadEngine extends SensorEngine {
       // A forced end is no lift: the contacts are not confident, so the host
       // aborts a pending tap.
       for (final pointer in _fingers.keys.toList()) {
-        controller.deviceSource?.touchCancel(pointer);
+        context.deviceOutput?.touchCancel(pointer);
       }
     }
     _releaseHeldButton();
     releaseClick();
+    _flushClickRelease();
     _pendingTapButton = null;
     _isDragPending = false;
     _isDragging = false;
@@ -1217,7 +1236,7 @@ final class TouchpadEngine extends SensorEngine {
   }
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(
+  SensorPressVisuals get visuals => SensorPressVisuals(
     detentFraction: _scrollY?.fraction ?? 0,
     fingers: {
       for (final contact in contacts.values)

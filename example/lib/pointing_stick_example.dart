@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Where the page puts the pointing stick.
@@ -75,7 +76,7 @@ class _PointingStickExampleState extends State<PointingStickExample> {
         isMouse: _isMouse,
         middleButton: _middleButton,
       ),
-      devices: _devices,
+      deviceOutput: _devices.attach(),
     );
     _devices.addEventListener(_onDeviceEvent);
   }
@@ -167,44 +168,43 @@ class _PointingStickExampleState extends State<PointingStickExample> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final theme =
-        KeyboardTheme.fromSeed(
-          seedColor: colorScheme.primary,
-          brightness: Brightness.dark,
-        ).copyWith(
-          backgroundColor: const Color(0xFF101216),
-          keyColor: const Color(0xFF1B1E24),
-          keyPressedColor: const Color(0xFF2A2E36),
-          textColor: const Color(0xFFC9CDD4),
-          actionKeyColor: const Color(0xFF1F2229),
-          actionKeyPressedColor: const Color(0xFF2B2F38),
-          actionKeyTextColor: const Color(0xFFC9CDD4),
-          primaryKeyColor: const Color(0xFFC1272D),
-          primaryKeyTextColor: Colors.white,
-          horizontalKeySpacing: 2,
-          keyBorderRadius: const BorderRadius.all(Radius.circular(4)),
-          actionKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
-          // The seed theme rounds its primary and layer keys (Enter, Fn
-          // here) into discs; a ThinkPad's caps are square.
-          primaryKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
-          layerKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
-          keyBorder: const BorderSide(color: Color(0xFF060708)),
-          keyboardPadding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 6,
-          ),
-          region: const KeyboardRegionTheme(
-            backgroundColor: Color(0xFF1A1D23),
-            pressedColor: Color(0xFF22252C),
-            border: BorderSide(color: Color(0xFF060708)),
-            borderRadius: BorderRadius.all(Radius.circular(6)),
-            accentColor: Color(0xFFC1272D),
-            onAccentColor: Colors.white,
-            controlColor: Color(0xFF2A2E36),
-            // The stick's socket is smooth matte, like the touchpad's pad.
-            markColor: Color(0xFF1A1D23),
-          ),
-        );
+    final base = KeyboardTheme.fromSeed(
+      seedColor: colorScheme.primary,
+      brightness: Brightness.dark,
+    );
+    final theme = base.copyWith(
+      board: base.board.copyWith(
+        backgroundColor: const Color(0xFF101216),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      ),
+      keyColor: const Color(0xFF1B1E24),
+      keyPressedColor: const Color(0xFF2A2E36),
+      textColor: const Color(0xFFC9CDD4),
+      actionKeyColor: const Color(0xFF1F2229),
+      actionKeyPressedColor: const Color(0xFF2B2F38),
+      actionKeyTextColor: const Color(0xFFC9CDD4),
+      primaryKeyColor: const Color(0xFFC1272D),
+      primaryKeyTextColor: Colors.white,
+      horizontalKeySpacing: 2,
+      keyBorderRadius: const BorderRadius.all(Radius.circular(4)),
+      actionKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
+      // The seed theme rounds its primary and layer keys (Enter, Fn
+      // here) into discs; a ThinkPad's caps are square.
+      primaryKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
+      layerKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
+      keyBorder: const BorderSide(color: Color(0xFF060708)),
+      sensor: const KeyboardSensorTheme(
+        backgroundColor: Color(0xFF1A1D23),
+        pressedColor: Color(0xFF22252C),
+        border: BorderSide(color: Color(0xFF060708)),
+        borderRadius: BorderRadius.all(Radius.circular(6)),
+        accentColor: Color(0xFFC1272D),
+        onAccentColor: Colors.white,
+        controlColor: Color(0xFF2A2E36),
+        // The stick's socket is smooth matte, like the touchpad's pad.
+        markColor: Color(0xFF1A1D23),
+      ),
+    );
     final mouse = _devices.mouse!.state.value;
 
     return Column(
@@ -384,7 +384,7 @@ class _PointingStickExampleState extends State<PointingStickExample> {
                   onChanged: (value) => _configure(
                     middleButton: value
                         ? MiddleButtonScrolling.onDevice
-                        : MiddleButtonScrolling.byHost,
+                        : MiddleButtonScrolling.byTarget,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -435,7 +435,7 @@ class _PointingStickExampleState extends State<PointingStickExample> {
 /// The scene viewport's height.
 const _sceneHeight = 210.0;
 
-/// The stick's sensor and region id.
+/// The stick's sensor and sensor id.
 const _stickId = 'stick';
 
 /// One live status value, as a pill.
@@ -538,7 +538,7 @@ class _ScenePainter extends CustomPainter {
       oldDelegate.scroll != scroll;
 }
 
-/// The binding of a rows entry, or null for a gap or a region.
+/// The binding of a rows entry, or null for a gap or a sensor.
 KeyBinding? _bindingOf(RowItem item) => switch (item) {
   KeyBinding binding => binding,
   RowSpan(:final binding) => binding,
@@ -553,47 +553,47 @@ KeyBinding? _bindingOf(RowItem item) => switch (item) {
 /// the same way.
 final _bindings = _buildBindings();
 
-Map<KeyId, KeyBinding> _buildBindings() {
-  final bindings = <KeyId, KeyBinding>{};
+Map<String, KeyBinding> _buildBindings() {
+  final bindings = <String, KeyBinding>{};
   for (final row in UsEnKeymap.defaultRows.take(3)) {
     for (final item in row) {
       final binding = _bindingOf(item);
-      if (binding?.action case CharacterAction(value: final value)
+      if (binding?.action case CharacterAction(character: final value)
           when value.length == 1 &&
               'abcdefghijklmnopqrstuvwxyz'.contains(value)) {
-        bindings[KeyId(value)] = binding!;
+        bindings[value] = binding!;
       }
     }
   }
   for (final item in UsEnKeymap.defaultRows[3]) {
     final binding = _bindingOf(item);
-    if (binding?.action case CharacterAction(value: ',')) {
-      bindings[const KeyId('comma')] = binding!;
-    } else if (binding?.action case CharacterAction(value: '.')) {
-      bindings[const KeyId('period')] = binding!;
+    if (binding?.action case CharacterAction(character: ',')) {
+      bindings['comma'] = binding!;
+    } else if (binding?.action case CharacterAction(character: '.')) {
+      bindings['period'] = binding!;
     }
   }
-  bindings[const KeyId('shift')] = const KeyBinding.shift();
-  bindings[const KeyId('backspace')] = const KeyBinding.backspace();
-  bindings[const KeyId('space')] = const KeyBinding.space();
+  bindings['shift'] = const KeyBinding.shift();
+  bindings['backspace'] = const KeyBinding.backspace();
+  bindings['space'] = const KeyBinding.space();
   // An action key, not the seed theme's red primary disc.
-  bindings[const KeyId('enter')] = const KeyBinding.enter(role: KeyRole.action);
-  bindings[const KeyId('fn')] = const KeyBinding(
+  bindings['enter'] = const KeyBinding.enter(role: KeyRole.action);
+  bindings['fn'] = const KeyBinding(
     action: KeyboardAction.layerMomentary('fn'),
     label: 'Fn',
     semanticLabel: 'Fn',
   );
-  bindings[const KeyId('left')] = const KeyBinding(
+  bindings['left'] = const KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.left),
     semanticLabel: 'Left button',
     labelBuilder: _redStripeLabel,
   );
-  bindings[const KeyId('middle')] = const KeyBinding(
+  bindings['middle'] = const KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.middle),
     semanticLabel: 'Middle button',
     labelBuilder: _ledDotsLabel,
   );
-  bindings[const KeyId('right')] = const KeyBinding(
+  bindings['right'] = const KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.right),
     semanticLabel: 'Right button',
     labelBuilder: _redStripeLabel,
@@ -606,13 +606,13 @@ Map<KeyId, KeyBinding> _buildBindings() {
 /// the base layer.
 final _fnBindings = _buildFnBindings();
 
-Map<KeyId, KeyBinding> _buildFnBindings() {
+Map<String, KeyBinding> _buildFnBindings() {
   KeyBinding character(String label) => KeyBinding(
     action: KeyboardAction.character(label),
     label: label,
     semanticLabel: label,
   );
-  final bindings = <KeyId, KeyBinding>{
+  final bindings = <String, KeyBinding>{
     for (final slot in const [
       'fn',
       'space',
@@ -622,27 +622,27 @@ Map<KeyId, KeyBinding> _buildFnBindings() {
       'middle',
       'right',
     ])
-      KeyId(slot): _bindings[KeyId(slot)]!,
+      slot: _bindings[slot]!,
   };
   void assign(String slots, String labels) {
     final slotList = slots.split('');
     final labelList = labels.split('');
     for (var i = 0; i < slotList.length; i++) {
-      bindings[KeyId(slotList[i])] = character(labelList[i]);
+      bindings[slotList[i]] = character(labelList[i]);
     }
   }
 
   assign('qwertyuiop', '1234567890');
   assign('asdfghjkl', r'@#$%^&*()');
   assign('zxcvbnm', '_=\\[];\'');
-  bindings[const KeyId('shift')] = character('-');
-  bindings[const KeyId('comma')] = character('<');
-  bindings[const KeyId('period')] = character('>');
+  bindings['shift'] = character('-');
+  bindings['comma'] = character('<');
+  bindings['period'] = character('>');
   return bindings;
 }
 
 LayoutChild _key(String id, [double flex = 1]) =>
-    LayoutChild.flex(KeySlot(KeyId(id)), flex);
+    LayoutChild.flex(KeySlot(id), flex);
 
 LayoutChild _gap(double flex) => LayoutChild.flex(const Gap(), flex);
 
@@ -655,7 +655,7 @@ KeyboardLayout _layoutFor(_StickPlace place, double size) {
     if (place != _StickPlace.key) _gap(0.5),
     for (final id in 'asdfg'.split('')) _key(id),
     if (place == _StickPlace.key)
-      LayoutChild.flex(const RegionSlot(_stickId, isKeySized: true), 1),
+      LayoutChild.flex(const SensorSlot(_stickId, isKeySized: true), 1),
     for (final id in 'hjkl'.split('')) _key(id),
     if (place != _StickPlace.key) _gap(0.5),
   ];
@@ -688,35 +688,26 @@ KeyboardLayout _layoutFor(_StickPlace place, double size) {
       LayoutChild.flex(
         RowNode([
           LayoutChild.flex(
-            KeySlot(
-              const KeyId('left'),
-              shape: KeyShape.custom(_leftButtonShape),
-            ),
+            KeySlot('left', shape: KeyShape.custom(_leftButtonShape)),
             3.8,
           ),
           LayoutChild.flex(
-            KeySlot(
-              const KeyId('middle'),
-              shape: KeyShape.custom(_middleButtonShape),
-            ),
+            KeySlot('middle', shape: KeyShape.custom(_middleButtonShape)),
             1.9,
           ),
           LayoutChild.flex(
-            KeySlot(
-              const KeyId('right'),
-              shape: KeyShape.custom(_rightButtonShape),
-            ),
+            KeySlot('right', shape: KeyShape.custom(_rightButtonShape)),
             3.8,
           ),
         ]),
         0.55,
       ),
     ]),
-    floatingRegions: [
+    floatingSensors: [
       if (place.between != null)
-        FloatingRegion(
+        FloatingSensor(
           _stickId,
-          between: [for (final letter in place.between!) KeyId(letter)],
+          between: [for (final letter in place.between!) letter],
           size: size,
         ),
     ],
@@ -795,7 +786,7 @@ Widget _ledDotsLabel(BuildContext context, KeyLabelInfo info) {
   );
 }
 
-KeyboardKeymap _buildKeymap({
+Keymap _buildKeymap({
   required _StickPlace place,
   required double size,
   required bool isMouse,
@@ -804,26 +795,24 @@ KeyboardKeymap _buildKeymap({
   const mouse = MotionBinding.mouse();
   const arrows = DirectionBinding.arrows();
   final layout = _layoutFor(place, size);
-  return KeyboardKeymap(
+  return Keymap(
     name: 'pointing-stick',
     defaultLayerName: 'base',
-    layouts: {'pointing-stick': layout},
+    layouts: [layout],
     sensors: {_stickId: PointingStickSensor(middleButton: middleButton)},
-    layers: {
-      'base': KeyboardLayer(
+    layers: [
+      KeyboardLayer(
         name: 'base',
         layoutId: 'pointing-stick',
         bindings: _bindings,
         sensorBindings: {_stickId: isMouse ? mouse : arrows},
       ),
-      // Fn swaps the letters for numbers and symbols, keeps the mouse
-      // buttons, and turns the stick to arrows (or back to the mouse).
-      'fn': KeyboardLayer(
+      KeyboardLayer(
         name: 'fn',
         layoutId: 'pointing-stick',
         bindings: _fnBindings,
         sensorBindings: {_stickId: isMouse ? arrows : mouse},
       ),
-    },
+    ],
   );
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/input/input_client_editor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,7 +50,7 @@ void main() {
 
     Future<void> send(WidgetTester tester, KeyboardAction action) async {
       final controller = tester.widget<LayeredKeyboard>(keyboard).controller;
-      controller.tapKey(KeyBinding(action: action));
+      KeyboardRuntime.of(controller).tapBinding(KeyBinding(action: action));
       await tester.pump(const Duration(seconds: 1));
     }
 
@@ -106,7 +107,7 @@ void main() {
       final first = TextEditingController(text: 'hi');
       await tester.pumpWidget(
         inputApp(
-          textInputHandler: TextInputHandler(enableDoubleSpacePeriod: true),
+          composer: InputComposer(enableDoubleSpacePeriod: true),
           body: Column(
             children: [
               TextField(key: const Key('a'), controller: first),

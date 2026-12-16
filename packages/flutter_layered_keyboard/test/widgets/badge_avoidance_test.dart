@@ -10,8 +10,10 @@ void main() {
   KeyBinding key(String label, {String? hint, String? caption}) => KeyBinding(
     action: KeyboardAction.character(label),
     label: label,
-    hintLabel: hint,
-    caption: caption,
+    legends: {
+      if (hint != null) KeyLegendPosition.topRight: KeyLegend(hint),
+      if (caption != null) KeyLegendPosition.bottomCenter: KeyLegend(caption),
+    },
   );
 
   List<KeyBinding> row(KeyBinding first) => [
@@ -23,7 +25,10 @@ void main() {
       tester.renderObject<RenderKeyFace>(find.byType(KeyFace).at(index));
 
   void expectClear(RenderKeyFace face, String reason) {
-    for (final badge in [face.hintRect, face.captionRect]) {
+    for (final badge in [
+      face.legendRect(KeyLegendPosition.topRight),
+      face.legendRect(KeyLegendPosition.bottomCenter),
+    ]) {
       if (badge == null) continue;
       // The empty margins of the badge's own line may touch.
       final ink = Rect.fromLTRB(
@@ -64,7 +69,7 @@ void main() {
       await pumpRows(
         tester,
         [row(key('q', hint: '1'))],
-        theme: KeyboardThemes.materialLight.copyWith(
+        theme: KeyboardTheme.materialLight.copyWith(
           keyBorderRadius: BorderRadius.circular(radius),
         ),
       );
@@ -89,14 +94,14 @@ void main() {
   ) async {
     await pumpRows(tester, [
       row(key('b', hint: 'ab')),
-    ], theme: KeyboardThemes.materialLight.copyWith(keyHeight: 52));
+    ], theme: KeyboardTheme.materialLight.copyWith(keyHeight: 52));
 
     final face = faceOf(tester);
     expectClear(face, 'b');
-    expect(face.hintRect, isNotNull);
-    expect(face.hintRect!.height, lessThan(9));
+    expect(face.legendRect(KeyLegendPosition.topRight), isNotNull);
+    expect(face.legendRect(KeyLegendPosition.topRight)!.height, lessThan(9));
     expect(
-      face.hintRect!.height,
+      face.legendRect(KeyLegendPosition.topRight)!.height,
       greaterThanOrEqualTo(RenderKeyFace.minHintHeight),
     );
   });
@@ -106,7 +111,7 @@ void main() {
   ) async {
     KeyBinding custom(Widget label) => KeyBinding(
       action: const KeyboardAction.character('q'),
-      hintLabel: '1',
+      legends: const {KeyLegendPosition.topRight: KeyLegend('1')},
       labelBuilder: (context, info) => label,
     );
     const text = Text('x', style: TextStyle(fontSize: 22, height: 1.43));
@@ -127,7 +132,7 @@ void main() {
       faceOf(tester).labelInkRect.height,
       lessThan(tester.getSize(find.text('x').first).height / 2),
     );
-    expect(faceOf(tester).hintRect, isNotNull);
+    expect(faceOf(tester).legendRect(KeyLegendPosition.topRight), isNotNull);
 
     await pumpRows(tester, [
       row(
@@ -158,7 +163,7 @@ void main() {
     await pumpRows(tester, [row(key('W', hint: 'a very long hint'))]);
 
     final face = faceOf(tester);
-    expect(face.hintRect, isNull);
+    expect(face.legendRect(KeyLegendPosition.topRight), isNull);
     final hidden = tester.renderObject(find.text('a very long hint'));
     var child = hidden;
     while (child.parent != face) {
@@ -174,8 +179,11 @@ void main() {
 
     final face = faceOf(tester);
     final natural = tester.getSize(find.text('upsilon'));
-    expect(face.captionRect, isNotNull);
-    expect(face.captionRect!.width, lessThan(natural.width));
+    expect(face.legendRect(KeyLegendPosition.bottomCenter), isNotNull);
+    expect(
+      face.legendRect(KeyLegendPosition.bottomCenter)!.width,
+      lessThan(natural.width),
+    );
     expectClear(face, 'upsilon');
   });
 
@@ -208,9 +216,9 @@ void main() {
   testWidgets('every hint of the stock layouts is drawn', (tester) async {
     for (final width in [320.0, 360.0, 412.0, 840.0]) {
       for (final keymap in [
-        UsEnKeymap.defaultKeymap,
-        NumericKeymap.defaultKeymap,
-        PasswordKeymap.defaultKeymap,
+        UsEnKeymap.standard,
+        NumericKeymap.standard,
+        PasswordKeymap.standard,
       ]) {
         final controller = LayeredKeyboardController(keymap: keymap);
         addTearDown(controller.dispose);
@@ -221,7 +229,7 @@ void main() {
             child: LayeredKeyboard(
               key: UniqueKey(),
               controller: controller,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
             ),
           ),
@@ -234,7 +242,11 @@ void main() {
         for (final face in faces) {
           expectClear(face, '${keymap.name} at $width');
         }
-        final hidden = faces.where((face) => face.hintRect == null).length;
+        final hidden = faces
+            .where(
+              (face) => face.legendRect(KeyLegendPosition.topRight) == null,
+            )
+            .length;
         expect(hidden, 0, reason: '${keymap.name} at $width');
       }
     }
@@ -268,7 +280,7 @@ void main() {
               child: LayeredKeyboard(
                 key: UniqueKey(),
                 controller: controller,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 feedback: KeyboardFeedback.none,
               ),
             ),

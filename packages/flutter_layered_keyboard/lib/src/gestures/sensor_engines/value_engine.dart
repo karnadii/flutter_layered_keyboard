@@ -5,7 +5,7 @@ import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
 import '../../models/sensor_event.dart';
 import 'knob_motion.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 
 /// A knob or a slider that stands at a value.
@@ -13,12 +13,8 @@ import 'sensor_engine.dart';
 /// The controller keeps the value, one for each thing the control does on some
 /// layer. A touch stays with the value it began to move.
 final class ValueEngine extends SensorEngine {
-  /// Creates a value engine for [sensor].
-  ValueEngine({
-    required super.sensorId,
-    required super.controller,
-    required ValueSensor super.sensor,
-  });
+  /// Creates a value engine for the sensor of [context].
+  ValueEngine({required super.context});
 
   int? _primaryPointer;
   KnobTurn? _turn;
@@ -33,11 +29,10 @@ final class ValueEngine extends SensorEngine {
 
   ValueSensor get _sensor => sensor as ValueSensor;
 
-  double get _value =>
-      controller.storedSensorValue(sensorId, binding) ?? _sensor.initialValue;
+  double get _value => internals.storedValueOf(binding) ?? _sensor.initialValue;
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _hasChanged = false;
     _rawValue = _value;
@@ -47,15 +42,15 @@ final class ValueEngine extends SensorEngine {
     switch (_sensor) {
       case KnobSensor(:final motion):
         _turn = startKnobTurn(contact, motion);
-      case SliderSensor(:final jumpsToTouch):
-        if (jumpsToTouch) {
+      case SliderSensor(:final shouldJumpToTouch):
+        if (shouldJumpToTouch) {
           _moveTo(_geometryOf(contact).valueAt(contact.localPosition));
         }
     }
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
+  void onPointerMove(SensorContact contact, SensorContact previous) {
     if (contact.pointer != _primaryPointer) return;
     switch (_sensor) {
       case KnobSensor(:final sweepAngle):
@@ -72,10 +67,10 @@ final class ValueEngine extends SensorEngine {
     }
   }
 
-  SliderGeometry _geometryOf(RegionContact contact) {
+  SliderGeometry _geometryOf(SensorContact contact) {
     final slider = sensor as SliderSensor;
     return SliderGeometry(
-      contact.regionRect.size,
+      contact.sensorRect.size,
       axis: slider.axis,
       hasLabel: label != null,
     );
@@ -89,7 +84,7 @@ final class ValueEngine extends SensorEngine {
     final to = steps == null ? _rawValue : (_rawValue * steps).round() / steps;
     if (to == from) return;
     _hasChanged = true;
-    controller.storeSensorValue(sensorId, binding, to);
+    internals.storeValueOf(binding, to);
     _applyAxis();
     if (steps == null) {
       _updateEnd(to);
@@ -117,7 +112,7 @@ final class ValueEngine extends SensorEngine {
     }
     if (binding case StepBinding(:final increase, :final decrease)) {
       for (var i = 0; i < steps.abs(); i++) {
-        runAction(steps > 0 ? increase : decrease);
+        context.tapAction(steps > 0 ? increase : decrease);
       }
     }
   }
@@ -126,16 +121,16 @@ final class ValueEngine extends SensorEngine {
 
   void _applyAxisOf(SensorBinding? binding, double value) {
     if (binding case AxisMotionBinding(:final axis)) {
-      final config = controller.devices?.gamepad?.config.auxiliaryAxes[axis];
+      final config = context.deviceOutput?.auxiliaryAxis(axis);
       if (config == null) return;
-      controller.deviceSource?.setAuxiliaryAxis(
+      context.deviceOutput?.setAuxiliaryAxis(
         axis,
         config.min + value * (config.max - config.min),
       );
     }
   }
 
-  void _report({required bool isChanging}) => controller.emitSensorEvent(
+  void _report({required bool isChanging}) => context.emit(
     SensorValueEvent(
       sensorId,
       value: _value,
@@ -177,5 +172,5 @@ final class ValueEngine extends SensorEngine {
   }
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(value: _value);
+  SensorPressVisuals get visuals => SensorPressVisuals(value: _value);
 }

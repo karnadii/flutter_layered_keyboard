@@ -50,15 +50,15 @@ const _displayStyle = {
 /// [keymap] with typeset template keys.
 ///
 /// Call it once: a keymap compares label builders by identity.
-KeyboardKeymap withMathLabels(KeyboardKeymap keymap) => KeyboardKeymap(
+Keymap withMathLabels(Keymap keymap) => Keymap(
   name: keymap.name,
   defaultLayerName: keymap.defaultLayerName,
   sensors: keymap.sensors,
   conditionalLayers: keymap.conditionalLayers,
-  layers: {
-    for (final MapEntry(key: name, value: layer) in keymap.layers.entries)
-      name: layer.mapBindings((id, key) => _decorate(key)),
-  },
+  layers: [
+    for (final layer in keymap.layers)
+      layer.mapBindings((id, key) => _decorate(key)),
+  ],
 );
 
 KeyBinding _decorate(KeyBinding key) {
@@ -72,7 +72,7 @@ KeyBinding _decorate(KeyBinding key) {
 }
 
 KeyLabelBuilder? _labelFor(KeyboardAction action) {
-  if (action is! CustomAction) return null;
+  if (action is! NamedCustomAction) return null;
   final tex = _templates[action.id];
   if (tex == null) return null;
   final display = _displayStyle.contains(action.id);

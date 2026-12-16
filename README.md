@@ -24,8 +24,12 @@ This repository is a Dart pub workspace. The packages:
 
 | Package | What it is |
 | ------- | ---------- |
-| [`flutter_layered_keyboard`](packages/flutter_layered_keyboard) | The keyboard widget: layers, panels, sensors, emulated devices and built-in keymaps and themes. [Full documentation](packages/flutter_layered_keyboard/README.md). |
+| [`flutter_layered_keyboard`](packages/flutter_layered_keyboard) | The core keyboard engine: layers, layouts, behaviors, sensors, text input, themes, popups and widgets. [Documentation](packages/flutter_layered_keyboard/README.md). |
+| [`flutter_layered_keyboard_panels`](packages/flutter_layered_keyboard_panels) | Built-in panels: emoji (with search), clipboard history, text editing, menu, language picker and appearance. |
+| [`flutter_layered_keyboard_devices`](packages/flutter_layered_keyboard_devices) | Stateful emulated HID devices (keyboard, mouse, gamepad, touchpad) driven by keys and sensors. |
 | [`flutter_layered_keyboard_haptics`](packages/flutter_layered_keyboard_haptics) | Haptic pulses with a mode and strength of their own, on Android and iOS. |
+| [`flutter_layered_keyboard_kle`](packages/flutter_layered_keyboard_kle) | KLE import/export: layouts drawn at keyboard-layout-editor.com as layouts and layers, rotations and stepped keys included. |
+| [`flutter_layered_keyboard_ergo`](packages/flutter_layered_keyboard_ergo) | Ergogen-style placement: column-staggered, splayed and mirrored keyboards authored in millimetres, in Dart or Ergogen YAML. |
 | [`example/`](example) | The example app: fields, typing, layers, a math keyboard, devices and sensors. |
 | [`examples/layerboy/`](examples/layerboy) | LayerBoy: a Game Boy-style handheld whose cartridges (Snake, Breakout, Tetris, 2048) are keymap layers over one deck. |
 

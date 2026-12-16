@@ -13,7 +13,7 @@ import '../models/keyboard_repeat_config.dart';
 /// Usage:
 /// ```dart
 /// final scheduler = KeyRepeatScheduler(config, () {
-///   controller.repeatKey(definition);
+///   controller.repeatKey(binding);
 ///   if (scheduler.tickCount % 3 == 0) triggerFeedback();
 /// });
 /// scheduler.start();

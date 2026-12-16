@@ -1,16 +1,23 @@
 import 'dart:collection';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
+import '../input/layered_keyboard_input_scope.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
+import '../models/key_mark.dart';
+import '../models/key_selection.dart';
+import '../models/keyboard_interaction.dart';
 import '../models/keyboard_strings.dart';
 import '../theme/keyboard_theme.dart';
 import '../widgets/custom_key_label.dart';
+import '../widgets/keyboard_options.dart';
 import '../widgets/layered_keyboard_key.dart';
 import '../widgets/layered_keyboard_scope.dart';
 import 'alternate_popup.dart';
@@ -383,14 +390,14 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
     if (!_isDimActive && needsDim) {
       _isDimActive = true;
       try {
-        widget.controller.incrementDimmedPopupCount();
+        KeyboardRuntime.of(widget.controller).incrementDimmedPopupCount();
       } catch (_) {
         _isDimActive = false;
       }
     } else if (_isDimActive && !needsDim) {
       _isDimActive = false;
       try {
-        widget.controller.decrementDimmedPopupCount();
+        KeyboardRuntime.of(widget.controller).decrementDimmedPopupCount();
       } catch (_) {}
     }
     _alternateData = PopupOverlayData.alternate(
@@ -413,7 +420,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 
   void _deferDimRelease(LayeredKeyboardController controller) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.decrementDimmedPopupCount();
+      KeyboardRuntime.of(controller).decrementDimmedPopupCount();
     });
   }
 
@@ -486,6 +493,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
         _entry = OverlayEntry(builder: _buildOverlay);
         Overlay.of(context).insert(_entry!);
       } catch (_) {
+        _entry?.dispose();
         _entry = null;
       }
     } else {
@@ -502,6 +510,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
       try {
         entry.remove();
       } catch (_) {}
+      entry.dispose();
     }
   }
 
@@ -514,7 +523,9 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
       void selectDefault(int index) {
         final options = alternate.alternates;
         if (owner == null || index < 0 || index >= options.length) return;
-        controller.tapKey(owner, alternate: options[index]);
+        KeyboardRuntime.of(
+          controller,
+        ).tapBinding(owner, alternate: options[index]);
         hideAlternatePopup(owner: owner);
       }
 
@@ -533,7 +544,8 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
         iconResolver: widget.iconResolver,
       );
       final highlight =
-          owner != null && alternate.theme.popup?.highlightSourceKey == true
+          owner != null &&
+              alternate.theme.popup?.shouldHighlightSourceKey == true
           ? _buildSourceHighlight(context, owner, alternate)
           : null;
 
@@ -720,58 +732,57 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 /// [LayeredKeyboardScope] and the preview and alternates popups. An [Overlay]
 /// must be above, as `MaterialApp` and `WidgetsApp` provide.
 ///
-/// Nothing dims by itself: watch [LayeredKeyboardController.shouldDim] to draw
-/// a scrim while alternates are open.
+/// Nothing dims by itself: watch the keyboard's dimming to draw a scrim
+/// while alternates are open.
 ///
 /// ```dart
-/// LayeredKeyboardHost(
+/// LayeredKeyboardOverlay(
 ///   controller: controller,
-///   theme: KeyboardThemes.materialLight,
+///   theme: KeyboardTheme.materialLight,
 ///   child: SizedBox(
 ///     height: 52,
 ///     child: Row(
 ///       children: [
 ///         Expanded(
-///           child: LayeredKeyboardKey(definition: KeyBinding.char('x')),
+///           child: LayeredKeyboardKey(binding: KeyBinding.character('x')),
 ///         ),
 ///       ],
 ///     ),
 ///   ),
 /// )
 /// ```
-class LayeredKeyboardHost extends StatelessWidget {
+class LayeredKeyboardOverlay extends StatelessWidget {
   /// Creates a host for the keys in [child].
-  const LayeredKeyboardHost({
+  const LayeredKeyboardOverlay({
     super.key,
     required this.controller,
-    required this.theme,
-    this.strings = KeyboardStrings.english,
+    this.theme,
+    this.strings,
     this.iconResolver,
     required this.child,
     this.scaleFactor = 1,
-    this.feedback = const KeyboardHapticFeedback(),
-    this.showPressPopups = true,
-    this.showKeyHints = true,
-    this.showKeyCaptions = true,
-    this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
-    this.enableAlternateSlide = true,
-    this.alternateSlideThreshold,
-    this.enableKeyPressAnimation = true,
-    this.enableFocusNavigation = false,
-    this.longPressDuration = const Duration(milliseconds: 300),
+    this.feedback,
+    this.behavior = const KeyboardBehavior(),
     this.pressPopupBuilder,
     this.semanticLabelBuilder,
     this.tapRegionGroupId,
+    this.interaction = KeyboardInteraction.typing,
+    this.onKeySelected,
+    this.onGroupSelected,
+    this.marks,
   });
 
   /// The controller of the hosted keys.
   final LayeredKeyboardController controller;
 
-  /// How the keys look.
-  final KeyboardTheme theme;
+  /// How the keys look. Null picks [KeyboardTheme.forPlatform], as on
+  /// `LayeredKeyboard`.
+  final KeyboardTheme? theme;
 
-  /// The keyboard's own words in the language the keys show.
-  final KeyboardStrings strings;
+  /// The keyboard's own words in the language the keys show. Null takes
+  /// the surrounding input's strings, else English, as on
+  /// `LayeredKeyboard`.
+  final KeyboardStrings? strings;
 
   /// Maps each key icon to the selected icon pack's glyph, or null
   /// to draw the icon its keymap chose.
@@ -783,36 +794,19 @@ class LayeredKeyboardHost extends StatelessWidget {
   /// How much to scale the keys' text, icons and spacing.
   final double scaleFactor;
 
-  /// What responds to touches.
-  final KeyboardFeedback feedback;
+  /// What responds to touches. Null takes the surrounding input's
+  /// feedback, else the haptic default, as on `LayeredKeyboard`.
+  final KeyboardFeedback? feedback;
 
-  /// Whether a preview appears above a pressed character key.
-  final bool showPressPopups;
-
-  /// Whether keys show their corner hints.
-  final bool showKeyHints;
-
-  /// Whether keys show [KeyBinding.caption].
-  final bool showKeyCaptions;
-
-  /// How alternates popups arrange their options by default.
-  final AlternatePopupOrientation alternatePopupOrientation;
-
-  /// Whether sliding down on a key with alternates types its first alternate.
-  final bool enableAlternateSlide;
-
-  /// How far a finger must slide down, before scaling, before the
-  /// default alternate is shown. Null uses the built-in distance.
-  final double? alternateSlideThreshold;
-
-  /// Whether keys move when they are pressed and slid on.
-  final bool enableKeyPressAnimation;
-
-  /// Whether keys can take focus, for remotes and D-pads.
-  final bool enableFocusNavigation;
-
-  /// How long a key must be held to count as a long press.
-  final Duration longPressDuration;
+  /// What the hosted keys do: press previews, hints, captions,
+  /// alternates, focus and long-press timing.
+  ///
+  /// A null [KeyboardBehavior.showPressPopups] shows previews. The
+  /// fields that only the key area of `LayeredKeyboard` uses
+  /// ([KeyboardBehavior.isDimmedOnAlternatePopup],
+  /// [KeyboardBehavior.enableSpacebarTrackpad] and
+  /// [KeyboardBehavior.shapeHitPolicy]) do nothing here.
+  final KeyboardBehavior behavior;
 
   /// Replaces the default press preview.
   final PressPopupBuilder? pressPopupBuilder;
@@ -823,32 +817,68 @@ class LayeredKeyboardHost extends StatelessWidget {
   /// The [TapRegion] group of the popups; null joins that of text fields.
   final Object? tapRegionGroupId;
 
+  /// How the hosted keys respond to touches: typing, selecting or
+  /// display, as on `LayeredKeyboard`.
+  ///
+  /// A hand-laid key selects through its binding and bounds; pass
+  /// `LayeredKeyboardKey(slotId: …)` so marks, `showPressed` and the
+  /// selection name its slot. In display mode touches pass through
+  /// the hosted keys to the widgets behind them.
+  final KeyboardInteraction interaction;
+
+  /// Called with a selected key in [KeyboardInteraction.select].
+  final ValueChanged<KeySelection>? onKeySelected;
+
+  /// Called with a selected key group in [KeyboardInteraction.select]
+  /// when one of its members is long pressed.
+  final ValueChanged<KeyGroupSelection>? onGroupSelected;
+
+  /// The marks drawn on the hosted keys, by slot id.
+  final KeyMarks? marks;
+
   @override
-  Widget build(BuildContext context) => LayeredKeyboardScope(
-    controller: controller,
-    theme: theme.scaled(scaleFactor),
-    strings: strings,
-    iconResolver: iconResolver,
-    scaleFactor: scaleFactor,
-    feedback: feedback,
-    pressedKeys: controller.pressedKeys,
-    showPressPopups: showPressPopups,
-    showKeyHints: showKeyHints,
-    showKeyCaptions: showKeyCaptions,
-    alternatePopupOrientation: alternatePopupOrientation,
-    enableAlternateSlide: enableAlternateSlide,
-    alternateSlideThreshold: alternateSlideThreshold,
-    enableKeyPressAnimation: enableKeyPressAnimation,
-    enableFocusNavigation: enableFocusNavigation,
-    longPressDuration: longPressDuration,
-    pressPopupBuilder: pressPopupBuilder,
-    semanticLabelBuilder: semanticLabelBuilder,
-    child: PopupOverlayManager(
+  Widget build(BuildContext context) {
+    final inputScope = LayeredKeyboardInputScope.maybeOf(context);
+    final resolvedTheme =
+        theme ??
+        KeyboardTheme.forPlatform(
+          defaultTargetPlatform,
+          MediaQuery.platformBrightnessOf(context),
+        );
+    return LayeredKeyboardScope.internal(
       controller: controller,
-      pressPopupBuilder: pressPopupBuilder,
+      theme: resolvedTheme.scaled(scaleFactor),
+      strings: strings ?? inputScope?.strings ?? KeyboardStrings.english,
       iconResolver: iconResolver,
-      tapRegionGroupId: tapRegionGroupId,
-      child: child,
-    ),
-  );
+      scaleFactor: scaleFactor,
+      feedback:
+          feedback ?? inputScope?.feedback ?? const KeyboardHapticFeedback(),
+      pressedBindings: controller.pressedBindings,
+      pressedKeyIds: controller.pressedKeyIds,
+      interaction: interaction,
+      onKeySelected: onKeySelected,
+      onGroupSelected: onGroupSelected,
+      marks: marks,
+      showPressPopups: behavior.showPressPopups ?? true,
+      showKeyHints: behavior.showKeyHints,
+      showKeyCaptions: behavior.showKeyCaptions,
+      alternatePopupOrientation: behavior.alternatePopupOrientation,
+      enableAlternateSlide: behavior.enableAlternateSlide,
+      alternateSlideThreshold: behavior.alternateSlideThreshold,
+      enableKeyPressAnimation: behavior.enableKeyPressAnimation,
+      enableFocusNavigation: behavior.enableFocusNavigation,
+      longPressDuration: behavior.longPressDuration,
+      pressPopupBuilder: pressPopupBuilder,
+      semanticLabelBuilder: semanticLabelBuilder,
+      child: PopupOverlayManager(
+        controller: controller,
+        pressPopupBuilder: pressPopupBuilder,
+        iconResolver: iconResolver,
+        tapRegionGroupId: tapRegionGroupId,
+        child: interaction == KeyboardInteraction.display
+            ? IgnorePointer(child: child)
+            : child,
+      ),
+    );
+  }
 }

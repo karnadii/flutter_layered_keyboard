@@ -1,33 +1,29 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/panel_kit.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late TextEditingController text;
   late UndoHistoryController history;
   late FocusNode focus;
-  late TextInputHandler handler;
+  late TextEditingControllerTarget target;
   late LayeredKeyboardController keyboard;
 
   setUp(() {
     text = TextEditingController();
     history = UndoHistoryController();
     focus = FocusNode();
-    handler = TextInputHandler();
-    keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-      onKeyEvent: (event) => handler.applyAndCapitalize(
-        text,
-        keyboard,
-        event,
-        undoController: history,
-      ),
-    );
+    target = TextEditingControllerTarget(text, undoController: history);
+    keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+    keyboard.attachTarget(target);
   });
 
   tearDown(() {
     keyboard.dispose();
+    target.dispose();
     focus.dispose();
     history.dispose();
     text.dispose();
@@ -63,9 +59,9 @@ void main() {
                 const Spacer(),
                 LayeredKeyboard(
                   controller: keyboard,
-                  theme: theme ?? KeyboardThemes.materialLight,
+                  theme: theme ?? KeyboardTheme.materialLight,
                   toolbar: toolbar,
-                  bodyUnits: bodyUnits,
+                  sizing: KeyboardSizing.stretched(bodyUnits: bodyUnits),
                   panels: panels,
                 ),
               ],
@@ -130,9 +126,9 @@ void main() {
       bodyUnits: 6,
       toolbar: KeyboardToolbar(
         tabs: [
-          KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
+          KeyboardToolbarTab.keymap(UsEnKeymap.standard, label: 'ABC'),
           KeyboardToolbarTab.keymap(
-            DigitPadKeymap.defaultKeymap,
+            DigitPadKeymap.standard,
             icon: KeyboardIcons.calculator,
             semanticLabel: 'Digits',
           ),
@@ -143,7 +139,7 @@ void main() {
 
     await press(tester, 'Digits');
 
-    expect(keyboard.keymap, DigitPadKeymap.defaultKeymap);
+    expect(keyboard.keymap, DigitPadKeymap.standard);
     expect(isSelected(tester, 'Digits'), isTrue);
     expect(keyboardHeight(tester), height);
     expect(tester.takeException(), isNull);
@@ -170,7 +166,7 @@ void main() {
           KeyboardToolbarItem(
             semanticLabel: 'Off',
             label: 'Off',
-            enabled: false,
+            isEnabled: false,
             onPressed: () => recording += 100,
           ),
         ],
@@ -206,9 +202,9 @@ void main() {
     );
     // The field records history in 500 ms groups.
     await tester.pump(const Duration(seconds: 1));
-    keyboard.tapKey(KeyBinding.char('a'));
+    KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.character('a'));
     await tester.pump(const Duration(seconds: 1));
-    keyboard.tapKey(KeyBinding.char('b'));
+    KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.character('b'));
     await tester.pump(const Duration(seconds: 1));
     expect(text.text, 'ab');
 
@@ -245,9 +241,9 @@ void main() {
   });
 
   for (final (name, theme) in [
-    ('Gboard', KeyboardThemes.materialLight),
-    ('iOS', KeyboardThemes.iosLight),
-    ('Material', KeyboardThemes.materialLight),
+    ('Gboard', KeyboardTheme.materialLight),
+    ('iOS', KeyboardTheme.iosLight),
+    ('Material', KeyboardTheme.materialLight),
   ]) {
     for (final width in [390.0, 800.0]) {
       testWidgets('$name buttons are evenly spaced at width $width', (
@@ -295,7 +291,7 @@ void main() {
           KeyboardToolbarItem(
             semanticLabel: 'Off',
             label: 'Off',
-            enabled: false,
+            isEnabled: false,
             onPressed: () {},
           ),
         ],
@@ -346,7 +342,7 @@ void main() {
           .color;
 
   testWidgets('only a prominent button is filled at rest', (tester) async {
-    const theme = KeyboardThemes.materialLight;
+    const theme = KeyboardTheme.materialLight;
     Future<void> show({required bool isOn}) async {
       await pump(
         tester,
@@ -356,14 +352,14 @@ void main() {
             KeyboardToolbarItem(
               semanticLabel: 'Clipboard',
               icon: KeyboardIcons.undo,
-              selected: isOn,
+              isSelected: isOn,
               onPressed: () {},
             ),
             KeyboardToolbarItem(
               semanticLabel: 'Voice',
               icon: KeyboardIcons.mic,
               isProminent: true,
-              selected: isOn,
+              isSelected: isOn,
               onPressed: () {},
             ),
           ],
@@ -430,7 +426,7 @@ void main() {
         width: width,
         panels: {
           'clips': KeyboardPanel(
-            keepsToolbar: false,
+            showToolbar: false,
             builder: (context, panel) => Column(
               children: [
                 KeyboardPanelHeader(onBack: panel.close, title: 'Clipboard'),
@@ -452,7 +448,7 @@ void main() {
       final tab = tester.getRect(button('Letters'));
       final height = keyboardHeight(tester);
 
-      keyboard.openPanel('clips');
+      keyboard.panels.open('clips');
       await tester.pumpAndSettle();
 
       expect(tester.getRect(button('Back')).topLeft, tab.topLeft);
@@ -473,7 +469,7 @@ void main() {
       expect(keyboardHeight(tester), height);
 
       await press(tester, 'Back');
-      expect(keyboard.topPanelId, isNull);
+      expect(keyboard.panels.topPanelId, isNull);
     });
   }
 
@@ -507,7 +503,7 @@ void main() {
     expect(enabled(), isTrue);
 
     // The field's wish selects it and turns it off for touches.
-    keyboard.isFieldPrivate = true;
+    KeyboardRuntime.of(keyboard).isFieldPrivate = true;
     await tester.pumpAndSettle();
     expect(isSelected(tester, 'Private mode'), isTrue);
     expect(item.isProminent, isTrue);
@@ -518,7 +514,7 @@ void main() {
     expect(keyboard.isPrivate, isTrue);
     expect(focus.hasFocus, isTrue);
 
-    keyboard.isFieldPrivate = false;
+    KeyboardRuntime.of(keyboard).isFieldPrivate = false;
     await tester.pumpAndSettle();
     expect(isSelected(tester, 'Private mode'), isFalse);
     expect(enabled(), isTrue);
@@ -636,5 +632,156 @@ void main() {
 
     expect(keyboardHeight(tester), greaterThan(plain));
     expect(keyboardHeight(tester) - plain, lessThanOrEqualTo(48));
+  });
+
+  group('KeyboardBarButton hold, focus, metrics, and RTL header', () {
+    testWidgets(
+      'onHoldChanged fires false on disable, callback clear, and dispose, and '
+      'ignores other pointers',
+      (tester) async {
+        final events = <bool>[];
+        var enabled = true;
+        var hasHold = true;
+        var showButton = true;
+        late StateSetter setHostState;
+
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(400, 800)),
+              child: LayeredKeyboardOverlay(
+                controller: keyboard,
+                theme: KeyboardTheme.materialLight,
+                feedback: KeyboardFeedback.none,
+                child: StatefulBuilder(
+                  builder: (context, setState) {
+                    setHostState = setState;
+                    if (!showButton) return const SizedBox.shrink();
+                    return KeyboardBar(
+                      children: [
+                        KeyboardBarButton(
+                          semanticLabel: 'Hold',
+                          label: 'Hold',
+                          isEnabled: enabled,
+                          onPressed: () {},
+                          onHoldChanged: hasHold ? events.add : null,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final center = tester.getCenter(button('Hold'));
+        final g1 = await tester.startGesture(center, pointer: 1);
+        await tester.pump();
+        expect(events, [true]);
+
+        // Second pointer down/up must not interfere with the active hold.
+        final g2 = await tester.startGesture(center, pointer: 2);
+        await tester.pump();
+        await g2.up();
+        await tester.pump();
+        expect(events, [true]);
+
+        // Disabling while held releases the hold.
+        setHostState(() => enabled = false);
+        await tester.pump();
+        expect(events, [true, false]);
+
+        // Lifting the first pointer after disable does not emit a duplicate false.
+        await g1.up();
+        await tester.pump();
+        expect(events, [true, false]);
+
+        // Re-enable, hold again, then clear onHoldChanged -> calls old callback(false).
+        setHostState(() => enabled = true);
+        await tester.pump();
+        final g3 = await tester.startGesture(center, pointer: 3);
+        await tester.pump();
+        expect(events, [true, false, true]);
+        setHostState(() => hasHold = false);
+        await tester.pump();
+        expect(events, [true, false, true, false]);
+        await g3.up();
+        await tester.pump();
+
+        // Restore hold, hold again, then dispose -> calls onHoldChanged(false).
+        setHostState(() => hasHold = true);
+        await tester.pump();
+        final g4 = await tester.startGesture(center, pointer: 4);
+        await tester.pump();
+        expect(events, [true, false, true, false, true]);
+        setHostState(() => showButton = false);
+        await tester.pump();
+        expect(events, [true, false, true, false, true, false]);
+        await g4.up();
+        await tester.pump();
+      },
+    );
+
+    testWidgets('KeyboardBarMetrics compares by value', (tester) async {
+      late KeyboardBarMetrics first;
+      late KeyboardBarMetrics second;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 800)),
+            child: LayeredKeyboardOverlay(
+              controller: keyboard,
+              theme: KeyboardTheme.materialLight,
+              feedback: KeyboardFeedback.none,
+              child: Builder(
+                builder: (context) {
+                  final scope = LayeredKeyboardScope.of(context);
+                  first = KeyboardBarMetrics.of(scope);
+                  second = KeyboardBarMetrics.of(scope);
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(first, second);
+      expect(first.hashCode, second.hashCode);
+    });
+
+    testWidgets('KeyboardPanelHeader applies start padding in RTL', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 800)),
+            child: LayeredKeyboardOverlay(
+              controller: keyboard,
+              theme: KeyboardTheme.materialLight,
+              feedback: KeyboardFeedback.none,
+              child: SizedBox(
+                width: 300,
+                child: KeyboardPanelHeader(onBack: () {}, title: 'Panel'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final padding = tester.widget<Padding>(
+        find
+            .ancestor(of: find.text('Panel'), matching: find.byType(Padding))
+            .first,
+      );
+      final resolved = padding.padding.resolve(TextDirection.rtl);
+      expect(resolved.right, greaterThan(resolved.left));
+    });
   });
 }

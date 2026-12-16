@@ -10,17 +10,17 @@ import 'package:flutter/widgets.dart';
 /// host, and the angle a finger points at is unaffected by that clamping.
 ///
 /// Positions are in the same global coordinate space as [downPosition] and
-/// [hostRect].
+/// [popupRect].
 @immutable
 class RadialMenuGeometry {
   /// Computes the geometry of [itemCount] items around [downPosition].
   ///
-  /// [hostRect] is the space the items must stay in, [topInset] the safe-area
+  /// [popupRect] is the space the items must stay in, [topInset] the safe-area
   /// boundary inside it, and [itemSize] the width and height of one item.
   /// [margin] keeps the items off the host's edges.
   factory RadialMenuGeometry({
     required Offset downPosition,
-    required Rect hostRect,
+    required Rect popupRect,
     required double topInset,
     required int itemCount,
     required double sweepAngle,
@@ -30,7 +30,7 @@ class RadialMenuGeometry {
   }) {
     final arc = _resolveArc(
       downPosition: downPosition,
-      hostRect: hostRect,
+      popupRect: popupRect,
       topInset: topInset,
       sweepAngle: sweepAngle,
       radius: radius,
@@ -39,7 +39,7 @@ class RadialMenuGeometry {
     );
     return RadialMenuGeometry._(
       downPosition: downPosition,
-      hostRect: hostRect,
+      popupRect: popupRect,
       topInset: topInset,
       itemCount: itemCount,
       sweepAngle: sweepAngle,
@@ -53,7 +53,7 @@ class RadialMenuGeometry {
 
   const RadialMenuGeometry._({
     required this.downPosition,
-    required this.hostRect,
+    required this.popupRect,
     required this.topInset,
     required this.itemCount,
     required this.sweepAngle,
@@ -71,7 +71,7 @@ class RadialMenuGeometry {
   final Offset downPosition;
 
   /// The space the items stay in.
-  final Rect hostRect;
+  final Rect popupRect;
 
   /// The top safe-area boundary, in global coordinates.
   final double topInset;
@@ -100,7 +100,7 @@ class RadialMenuGeometry {
 
   static ({double startAngle, bool isFlipped}) _resolveArc({
     required Offset downPosition,
-    required Rect hostRect,
+    required Rect popupRect,
     required double topInset,
     required double sweepAngle,
     required double radius,
@@ -109,8 +109,8 @@ class RadialMenuGeometry {
   }) {
     final upwardStart = -math.pi / 2 - sweepAngle / 2;
     final needed = radius + itemSize / 2 + margin;
-    final above = downPosition.dy - math.max(hostRect.top, topInset) - margin;
-    final below = hostRect.bottom - downPosition.dy - margin;
+    final above = downPosition.dy - math.max(popupRect.top, topInset) - margin;
+    final below = popupRect.bottom - downPosition.dy - margin;
     if (above >= needed || above >= below) {
       return (startAngle: upwardStart, isFlipped: false);
     }
@@ -134,13 +134,13 @@ class RadialMenuGeometry {
     final centre = centerOf(index);
     final left = _clamp(
       centre.dx - itemSize / 2,
-      hostRect.left + margin,
-      hostRect.right - itemSize - margin,
+      popupRect.left + margin,
+      popupRect.right - itemSize - margin,
     );
     final top = _clamp(
       centre.dy - itemSize / 2,
-      math.max(hostRect.top, topInset) + margin,
-      hostRect.bottom - itemSize - margin,
+      math.max(popupRect.top, topInset) + margin,
+      popupRect.bottom - itemSize - margin,
     );
     return Rect.fromLTWH(left, top, itemSize, itemSize);
   }
@@ -180,7 +180,7 @@ class RadialMenuGeometry {
       identical(this, other) ||
       other is RadialMenuGeometry &&
           other.downPosition == downPosition &&
-          other.hostRect == hostRect &&
+          other.popupRect == popupRect &&
           other.topInset == topInset &&
           other.itemCount == itemCount &&
           other.sweepAngle == sweepAngle &&
@@ -193,7 +193,7 @@ class RadialMenuGeometry {
   @override
   int get hashCode => Object.hash(
     downPosition,
-    hostRect,
+    popupRect,
     topInset,
     itemCount,
     sweepAngle,

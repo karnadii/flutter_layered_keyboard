@@ -83,7 +83,7 @@ class _KnobAndSliderExampleState extends State<KnobAndSliderExample>
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
     if (!mounted || event.type != LayeredKeyboardEventType.keyTap) return;
-    if (event.effectiveAction case CustomAction(id: 'scatter')) {
+    if (event.effectiveAction case NamedCustomAction(id: 'scatter')) {
       setState(() {
         _seeds = _seedSwarm();
         _log('scatter');
@@ -259,7 +259,11 @@ class _KnobAndSliderExampleState extends State<KnobAndSliderExample>
             ),
           ),
         ),
-        LayeredKeyboard(controller: _controller, theme: theme, bodyUnits: 5.1),
+        LayeredKeyboard(
+          controller: _controller,
+          theme: theme,
+          sizing: const KeyboardSizing.stretched(bodyUnits: 5.1),
+        ),
       ],
     );
   }
@@ -418,52 +422,48 @@ class _FireflyPainter extends CustomPainter {
 }
 
 const _keys = {
-  KeyId('scatter'): KeyBinding(
+  'scatter': KeyBinding(
     action: KeyboardAction.custom('scatter'),
     semanticLabel: 'Scatter fireflies',
   ),
 };
 
-final _keymap = KeyboardKeymap(
+final _keymap = Keymap(
   name: 'knob-and-slider',
   defaultLayerName: 'base',
-  layouts: const {
-    'knob-and-slider': KeyboardLayout(
+  layouts: const [
+    KeyboardLayout(
       'knob-and-slider',
       ColumnNode([
         LayoutChild.flex(
           RowNode([
-            LayoutChild.flex(RegionSlot('hue', isKeySized: true), 1),
-            LayoutChild.flex(RegionSlot('saturation', isKeySized: true), 1),
-            LayoutChild.flex(RegionSlot('brightness', isKeySized: true), 1),
+            LayoutChild.flex(SensorSlot('hue', isKeySized: true), 1),
+            LayoutChild.flex(SensorSlot('saturation', isKeySized: true), 1),
+            LayoutChild.flex(SensorSlot('brightness', isKeySized: true), 1),
           ]),
           2,
         ),
         LayoutChild.flex(
           RowNode([
             // Same width as a knob above, and the same gap after it.
-            LayoutChild.flex(RegionSlot('swarm', isKeySized: true), 1),
+            LayoutChild.flex(SensorSlot('swarm', isKeySized: true), 1),
             LayoutChild.flex(
               ColumnNode([
-                LayoutChild.flex(RegionSlot('speed', isKeySized: true), 1),
-                LayoutChild.flex(RegionSlot('glow', isKeySized: true), 1),
+                LayoutChild.flex(SensorSlot('speed', isKeySized: true), 1),
+                LayoutChild.flex(SensorSlot('glow', isKeySized: true), 1),
               ]),
               2,
             ),
           ]),
           2,
         ),
-        LayoutChild.flex(RegionSlot('spread', isKeySized: true), 1.1),
+        LayoutChild.flex(SensorSlot('spread', isKeySized: true), 1.1),
       ]),
     ),
-  },
-  layers: const {
-    'base': KeyboardLayer(
-      name: 'base',
-      layoutId: 'knob-and-slider',
-      bindings: _keys,
-    ),
-  },
+  ],
+  layers: const [
+    KeyboardLayer(name: 'base', layoutId: 'knob-and-slider', bindings: _keys),
+  ],
   sensors: const {
     'hue': KnobSensor(
       steps: 36,
@@ -485,7 +485,7 @@ final _keymap = KeyboardKeymap(
     ),
     'swarm': RotaryEncoderSensor(
       detentsPerTurn: 24,
-      pressKey: KeyId('scatter'),
+      pressKeyId: 'scatter',
       label: 'SWARM',
       semanticLabel: 'Firefly count encoder',
     ),

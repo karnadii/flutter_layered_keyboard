@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 void main() {
   group('momentary layer stacking (controller)', () {
@@ -8,7 +9,7 @@ void main() {
       'two equal-but-distinct keys with same layer name both must release',
       () {
         final controller = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
         );
         addTearDown(controller.dispose);
 
@@ -27,30 +28,28 @@ void main() {
         expect(identical(keyA, keyB), isFalse);
         expect(keyA, equals(keyB));
 
-        controller.pressKey(keyA);
+        KeyboardRuntime.of(controller).pressBinding(keyA);
         expect(controller.currentLayerName, 'symbols');
-        expect(controller.heldMomentaryKeys.length, 1);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys.length, 1);
 
-        controller.pressKey(keyB);
+        KeyboardRuntime.of(controller).pressBinding(keyB);
         expect(controller.currentLayerName, 'symbols');
-        expect(controller.heldMomentaryKeys.length, 2);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys.length, 2);
 
         // Releasing one must keep the layer active.
-        controller.releaseKey(keyA);
+        KeyboardRuntime.of(controller).releaseBinding(keyA);
         expect(controller.currentLayerName, 'symbols');
-        expect(controller.heldMomentaryKeys.length, 1);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys.length, 1);
 
         // Both releases return to default.
-        controller.releaseKey(keyB);
+        KeyboardRuntime.of(controller).releaseBinding(keyB);
         expect(controller.currentLayerName, 'default');
-        expect(controller.heldMomentaryKeys, isEmpty);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       },
     );
 
     test('out-of-order release reverts to remaining top', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
 
       const symKey = KeyBinding(
@@ -62,17 +61,17 @@ void main() {
         label: '=\\<',
       );
 
-      controller.pressKey(symKey);
+      KeyboardRuntime.of(controller).pressBinding(symKey);
       expect(controller.currentLayerName, 'symbols');
 
-      controller.pressKey(altKey);
+      KeyboardRuntime.of(controller).pressBinding(altKey);
       expect(controller.currentLayerName, 'symbolsAlt');
 
       // Release the bottom (out of order) — top stays.
-      controller.releaseKey(symKey);
+      KeyboardRuntime.of(controller).releaseBinding(symKey);
       expect(controller.currentLayerName, 'symbolsAlt');
 
-      controller.releaseKey(altKey);
+      KeyboardRuntime.of(controller).releaseBinding(altKey);
       expect(controller.currentLayerName, 'default');
     });
   });
@@ -82,7 +81,7 @@ void main() {
       'long-press shift enters caps lock, char keeps caps, next tap clears',
       () async {
         final controller = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
           // Short duration keeps the test fast but still exercises the
           // real timer path.
           shiftLongPressDuration: const Duration(milliseconds: 50),
@@ -95,43 +94,41 @@ void main() {
           label: 'a',
         );
 
-        controller.pressKey(shiftKey);
+        KeyboardRuntime.of(controller).pressBinding(shiftKey);
         await Future<void>.delayed(const Duration(milliseconds: 120));
         expect(controller.isCapsLocked, isTrue);
 
         // A long-press release is keyUp only; it consumes the flag so the
         // next distinct tap toggles caps off rather than being swallowed.
-        controller.releaseKey(shiftKey);
+        KeyboardRuntime.of(controller).releaseBinding(shiftKey);
         expect(controller.isCapsLocked, isTrue);
 
         // Typing a character must not clear caps lock.
-        controller.tapKey(charKey);
+        KeyboardRuntime.of(controller).tapBinding(charKey);
         expect(controller.isCapsLocked, isTrue);
 
         // Next distinct shift tap clears caps.
-        controller.tapKey(shiftKey);
+        KeyboardRuntime.of(controller).tapBinding(shiftKey);
         expect(controller.isCapsLocked, isFalse);
         expect(controller.isShifted, isFalse);
       },
     );
 
     test('rapid shift double-tap toggles caps lock', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
 
       const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isShifted, isTrue);
 
       // Immediate second tap is within shiftDoubleTapTimeout (300ms).
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isCapsLocked, isTrue);
       expect(controller.isShifted, isFalse);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isCapsLocked, isFalse);
       expect(controller.isShifted, isFalse);
     });
@@ -140,7 +137,7 @@ void main() {
       'hold shift via pressKey then tap char keeps caps (caps path)',
       () async {
         final controller = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
           shiftLongPressDuration: const Duration(milliseconds: 50),
         );
         addTearDown(controller.dispose);
@@ -151,14 +148,16 @@ void main() {
           label: 'b',
         );
 
-        controller.pressKey(shiftKey);
+        KeyboardRuntime.of(controller).pressBinding(shiftKey);
         await Future<void>.delayed(const Duration(milliseconds: 120));
-        controller.releaseKey(shiftKey); // release consumes the long-press flag
+        KeyboardRuntime.of(
+          controller,
+        ).releaseBinding(shiftKey); // release consumes the long-press flag
         expect(controller.isCapsLocked, isTrue);
 
         final events = <LayeredKeyboardEvent>[];
         controller.addKeyEventListener(events.add);
-        controller.tapKey(charKey);
+        KeyboardRuntime.of(controller).tapBinding(charKey);
         expect(events.last.character, 'B');
         expect(controller.isCapsLocked, isTrue);
       },
@@ -171,7 +170,7 @@ void main() {
       List<LayeredKeyboardEvent> events,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(controller.dispose);
@@ -181,7 +180,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),
@@ -241,7 +240,7 @@ void main() {
         find.byType(LayeredKeyboardScope).first,
       );
       // Pressed state is a listenable.
-      expect(scope.pressedKeys!.value, isEmpty);
+      expect(scope.pressedBindings!.value, isEmpty);
 
       expect(controller.currentLayerName, 'default');
     });
@@ -252,11 +251,11 @@ void main() {
         'finger tap', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'plain-key',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('a'),
@@ -264,7 +263,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
         onKeyEvent: events.add,
       );
@@ -275,7 +274,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),
@@ -306,7 +305,7 @@ void main() {
       );
       expect(keyUps, hasLength(1), reason: 'no duplicate keyUp');
       expect(keyTaps, hasLength(1), reason: 'the first finger completed a tap');
-      expect((keyTaps.single.key.action as CharacterAction).value, 'a');
+      expect((keyTaps.single.binding.action as CharacterAction).character, 'a');
     });
   });
 
@@ -315,11 +314,11 @@ void main() {
         'first finger tap', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'space-no-trackpad',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.space(),
@@ -327,7 +326,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
         onKeyEvent: events.add,
       );
@@ -338,8 +337,10 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
-              enableSpacebarTrackpad: false,
+              behavior: const KeyboardBehavior(
+                showPressPopups: false,
+                enableSpacebarTrackpad: false,
+              ),
             ),
           ),
         ),
@@ -361,7 +362,7 @@ void main() {
             .where(
               (e) =>
                   e.type == LayeredKeyboardEventType.keyTap &&
-                  e.key.action is SpaceAction,
+                  e.binding.action is SpaceAction,
             )
             .toList(),
         hasLength(1),
@@ -382,11 +383,11 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'space-multi',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.space(),
@@ -394,7 +395,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
         onKeyEvent: events.add,
       );
@@ -405,7 +406,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),
@@ -436,14 +437,14 @@ void main() {
       expect(
         taps.where(
           (e) =>
-              e.key.action is ArrowLeftAction ||
-              e.key.action is ArrowRightAction,
+              e.binding.action is ArrowLeftAction ||
+              e.binding.action is ArrowRightAction,
         ),
         isEmpty,
         reason: 'no arrow jump from an 8 px total move',
       );
       expect(
-        taps.where((e) => e.key.action is SpaceAction),
+        taps.where((e) => e.binding.action is SpaceAction),
         isEmpty,
         reason: 'no phantom space tap from a multi-touch key',
       );
@@ -465,11 +466,11 @@ void main() {
       (tester) async {
         final events = <LayeredKeyboardEvent>[];
         final controller = LayeredKeyboardController(
-          keymap: KeyboardKeymap(
+          keymap: Keymap(
             name: 'shared',
             defaultLayerName: 'default',
-            layers: {
-              'default': KeyboardLayer.rows('default', [
+            layers: [
+              KeyboardLayer.rows('default', [
                 [
                   const KeyBinding(
                     action: KeyboardAction.character('a'),
@@ -477,7 +478,7 @@ void main() {
                   ),
                 ],
               ]),
-            },
+            ],
           ),
           onKeyEvent: events.add,
         );
@@ -492,14 +493,14 @@ void main() {
                     child: LayeredKeyboard(
                       controller: controller,
                       feedback: KeyboardFeedback.none,
-                      showPressPopups: false,
+                      behavior: const KeyboardBehavior(showPressPopups: false),
                     ),
                   ),
                   Expanded(
                     child: LayeredKeyboard(
                       controller: controller,
                       feedback: KeyboardFeedback.none,
-                      showPressPopups: false,
+                      behavior: const KeyboardBehavior(showPressPopups: false),
                     ),
                   ),
                 ],
@@ -537,17 +538,17 @@ void main() {
     );
     const one = KeyBinding(action: KeyboardAction.character('1'), label: '1');
 
-    KeyboardKeymap keymap() => KeyboardKeymap(
+    Keymap keymap() => Keymap(
       name: 'shared-hold',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [momentary],
         ]),
-        'symbols': KeyboardLayer.rows('symbols', [
+        KeyboardLayer.rows('symbols', [
           [one],
         ]),
-      },
+      ],
     );
 
     Widget twoKeyboards(
@@ -563,7 +564,7 @@ void main() {
                   key: const ValueKey('vk-a'),
                   controller: first,
                   feedback: KeyboardFeedback.none,
-                  showPressPopups: false,
+                  behavior: const KeyboardBehavior(showPressPopups: false),
                 ),
               ),
               Expanded(
@@ -571,7 +572,7 @@ void main() {
                   key: const ValueKey('vk-b'),
                   controller: second,
                   feedback: KeyboardFeedback.none,
-                  showPressPopups: false,
+                  behavior: const KeyboardBehavior(showPressPopups: false),
                 ),
               ),
             ],
@@ -611,7 +612,7 @@ void main() {
                     key: const ValueKey('vk-b'),
                     controller: controller,
                     feedback: KeyboardFeedback.none,
-                    showPressPopups: false,
+                    behavior: const KeyboardBehavior(showPressPopups: false),
                   ),
                 ),
               ],
@@ -623,7 +624,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(controller.currentLayerName, 'default');
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       expect(find.text('?123'), findsOneWidget);
       expect(find.text('1'), findsNothing);
       final stateAfter = tester.state<State<LayeredKeyboard>>(
@@ -651,14 +652,14 @@ void main() {
           tester.getCenter(find.text('?123').first),
         );
         await tester.pump(const Duration(milliseconds: 16));
-        expect(controller.heldMomentaryKeys, hasLength(1));
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys, hasLength(1));
 
         await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
         expect(controller.currentLayerName, 'default');
-        expect(controller.heldMomentaryKeys, isEmpty);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
 
         await gesture.up();
         await tester.pumpAndSettle();
@@ -694,9 +695,9 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(old.currentLayerName, 'default');
-      expect(old.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(old).heldMomentaryKeys, isEmpty);
       expect(replacement.currentLayerName, 'default');
-      expect(replacement.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(replacement).heldMomentaryKeys, isEmpty);
       expect(
         oldEvents.where((e) => e.type == LayeredKeyboardEventType.keyUp),
         hasLength(1),

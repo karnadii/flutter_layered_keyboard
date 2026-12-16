@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:flutter_layered_keyboard_haptics/flutter_layered_keyboard_haptics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,8 +19,20 @@ import 'letters_keymap.dart';
 import 'math_example.dart';
 import 'pointing_stick_example.dart';
 import 'radial_menu_example.dart';
+import 'hexagon_example.dart';
+import 'kle_import_example.dart';
+import 'ergo_example.dart';
 import 'touchpad_example.dart';
 import 'tv_example.dart';
+import 'caps_behavior_example.dart';
+import 'free_form_geometry_example.dart';
+import 'key_groups_example.dart';
+import 'panels_persistence_example.dart';
+import 'tap_dance_example.dart';
+import 'virtual_keyboard_example.dart';
+import 'editor/keymap_editor_page.dart';
+import 'tester/keyboard_tester_page.dart';
+import 'xy_pad_example.dart';
 import 'devices_example.dart';
 
 void main() {
@@ -165,6 +178,11 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       builder: (_) => const HhkbExample(),
     ),
     _ShowcasePage(
+      label: 'Virtual keyboard',
+      icon: Icons.keyboard_alt_outlined,
+      builder: (_) => const VirtualKeyboardExample(),
+    ),
+    _ShowcasePage(
       label: 'Knob and Slider',
       icon: Icons.tune,
       builder: (_) => const KnobAndSliderExample(),
@@ -175,9 +193,64 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       builder: (_) => const RadialMenuExample(),
     ),
     _ShowcasePage(
+      label: 'Hexagons',
+      icon: Icons.hexagon_outlined,
+      builder: (_) => const HexagonExample(),
+    ),
+    _ShowcasePage(
+      label: 'Import KLE',
+      icon: Icons.content_paste_outlined,
+      builder: (_) => const KleImportExample(),
+    ),
+    _ShowcasePage(
+      label: 'Import Ergogen',
+      icon: Icons.keyboard_outlined,
+      builder: (_) => const ErgoImportExample(),
+    ),
+    _ShowcasePage(
       label: 'PC typing',
       icon: Icons.computer,
       builder: (_) => const HostTypingExample(),
+    ),
+    _ShowcasePage(
+      label: 'XY pad',
+      icon: Icons.straighten,
+      builder: (_) => const XyPadExample(),
+    ),
+    _ShowcasePage(
+      label: 'Caps behaviour',
+      icon: Icons.keyboard_capslock,
+      builder: (_) => const CapsBehaviorExample(),
+    ),
+    _ShowcasePage(
+      label: 'Free-form geometry',
+      icon: Icons.category_outlined,
+      builder: (_) => const FreeFormGeometryExample(),
+    ),
+    _ShowcasePage(
+      label: 'Key groups',
+      icon: Icons.group_work_outlined,
+      builder: (_) => const KeyGroupsExample(),
+    ),
+    _ShowcasePage(
+      label: 'Tap dance and mod-morph',
+      icon: Icons.touch_app_outlined,
+      builder: (_) => const TapDanceExample(),
+    ),
+    _ShowcasePage(
+      label: 'Panels and persistence',
+      icon: Icons.apps_outlined,
+      builder: (_) => const PanelsPersistenceExample(),
+    ),
+    _ShowcasePage(
+      label: 'Tester',
+      icon: Icons.check_circle_outline,
+      builder: (_) => const KeyboardTesterPage(),
+    ),
+    _ShowcasePage(
+      label: 'Editor',
+      icon: Icons.edit_outlined,
+      builder: (_) => const KeymapEditorPage(),
     ),
   ];
 
@@ -323,6 +396,22 @@ class _TypingTabState extends State<_TypingTab> {
       onLanguageSelected: (language) {
         setState(() => _selectedLanguageId = language.id);
         _setPointingStick(_isStickAKey ? null : _stickPlacement, _stickSize);
+        // Re-attach after the rebuild when either language carries
+        // stages, so the new language's are the ones appended. (Languages
+        // without stages need no re-attach, and skipping it keeps the
+        // capitalization the keymap switch settled.)
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final current = _languages.byId(_selectedLanguageId);
+          final probe = current?.createInputStages() ?? const [];
+          final currentHasStages = probe.isNotEmpty;
+          for (final stage in probe) {
+            stage.dispose();
+          }
+          if (!_hasLanguageStages && !currentHasStages) return;
+          _attachment.detach();
+          _attachTextTarget();
+        });
       },
     ),
     ...AppearancePanel.panels(
@@ -372,7 +461,7 @@ class _TypingTabState extends State<_TypingTab> {
 
   /// The selected language's letters keymap and rows, when it has its
   /// own layout.
-  KeyboardKeymap? get _languageKeymap => _selectedLanguageId == 'en'
+  Keymap? get _languageKeymap => _selectedLanguageId == 'en'
       ? null
       : _languages.byId(_selectedLanguageId)?.textKeymap;
 
@@ -397,14 +486,19 @@ class _TypingTabState extends State<_TypingTab> {
   }
 
   late final TextEditingControllerTarget _suggestionTarget =
-      TextEditingControllerTarget(_textController, focusNode: _textFocusNode);
-  late TextInputHandler _handler;
+      TextEditingControllerTarget(
+        _textController,
+        focusNode: _textFocusNode,
+        undoController: _undoController,
+      );
+  late InputComposer _composer;
+  late KeyboardTextAttachment _attachment;
   late final LayeredKeyboardController _keyboardController;
 
   /// The letters keymap, with a stick when [_stickPlacement] has one.
   ///
   /// It is kept because the toolbar compares keymaps to find its selected tab.
-  late KeyboardKeymap _lettersKeymap = lettersKeymap(
+  late Keymap _lettersKeymap = lettersKeymap(
     baseKeymap: _languageKeymap,
     letterRows: _languageRows,
   );
@@ -423,7 +517,7 @@ class _TypingTabState extends State<_TypingTab> {
       // The stick-as-a-key layout has no number-row variant composed in
       // this example, so choosing it turns the number row off.
       _numberRow = false;
-      _lettersKeymap = UsEnKeymap.withPointingStickKey();
+      _lettersKeymap = lettersKeymap(stickKey: true);
       _keyboardController.keymap = _lettersKeymap;
     });
   }
@@ -453,7 +547,7 @@ class _TypingTabState extends State<_TypingTab> {
         stickSize: size,
         menu: _menuPlacement,
         menuOwnKey: _menuOwnKey,
-        numberRow: _numberRow,
+        hasNumberRow: _numberRow,
         baseKeymap: _languageKeymap,
         letterRows: _languageRows,
       );
@@ -505,23 +599,53 @@ class _TypingTabState extends State<_TypingTab> {
   @override
   void initState() {
     super.initState();
-    _handler = TextInputHandler(
+    _composer = InputComposer(
       enableDoubleSpacePeriod: _doubleSpacePeriod,
-      clipboard: _clipboardController,
+      clipboardHistory: _clipboardController,
     );
     _keyboardController = LayeredKeyboardController(
       keymap: _lettersKeymap,
-      returnToDefaultLayerOnSpace: _autoReturnOnSpace,
+      shouldReturnToDefaultLayerOnSpace: _autoReturnOnSpace,
       onKeyEvent: _handleKeyEvent,
     );
+    _attachTextTarget();
     _syncShift();
   }
 
-  void _syncShift() => _handler.syncAutoCapitalization(
-    _keyboardController,
-    _textController.value,
-    textCapitalization: _capitalization,
-  );
+  /// Whether the attached language brought typing stages.
+  bool _hasLanguageStages = false;
+
+  /// Attaches the text field through the composer, with the selected
+  /// language's typing stages (Korean's Hangul stage, say) after the
+  /// composer's own.
+  void _attachTextTarget() {
+    final language = _languages.byId(_selectedLanguageId);
+    final probe = language?.createInputStages() ?? const [];
+    _hasLanguageStages = probe.isNotEmpty;
+    for (final stage in probe) {
+      stage.dispose();
+    }
+    _attachment = _keyboardController.attachTarget(
+      _suggestionTarget,
+      composer: _composer,
+      capitalization: _capitalization,
+      language: language,
+    );
+  }
+
+  void _syncShift() {
+    if (_capitalization == TextCapitalization.none ||
+        _keyboardController.isCapsLocked) {
+      return;
+    }
+    _keyboardController.setShift(
+      InputComposer.shouldCapitalize(
+        _textController.value,
+        textCapitalization: _capitalization,
+      ),
+      isAutomatic: true,
+    );
+  }
 
   void _handleKeyEvent(LayeredKeyboardEvent event) {
     // The footer's hide button dismisses; this host has no system
@@ -531,14 +655,6 @@ class _TypingTabState extends State<_TypingTab> {
       setState(() => _keyboardVisible = false);
       return;
     }
-    _handler.applyAndCapitalize(
-      _textController,
-      _keyboardController,
-      event,
-      textCapitalization: _capitalization,
-      undoController: _undoController,
-      focusNode: _textFocusNode,
-    );
     if (event.type == LayeredKeyboardEventType.keyTap ||
         event.type == LayeredKeyboardEventType.keyRepeat) {
       setState(() {
@@ -551,7 +667,8 @@ class _TypingTabState extends State<_TypingTab> {
 
   @override
   void dispose() {
-    _handler.dispose();
+    _attachment.detach();
+    _composer.dispose();
     _emojiController.dispose();
     _clipboardController.dispose();
     _keyboardController.dispose();
@@ -569,19 +686,19 @@ class _TypingTabState extends State<_TypingTab> {
         switch (_themeKey) {
           'Material Auto' =>
             brightness == Brightness.dark
-                ? KeyboardThemes.materialDark
-                : KeyboardThemes.materialLight,
-          'iOS Light' => KeyboardThemes.iosLight,
-          'iOS Dark' => KeyboardThemes.iosDark,
-          'Material Light' => KeyboardThemes.materialLight,
-          'Material Dark' => KeyboardThemes.materialDark,
-          'Windows Light' => KeyboardThemes.windowsLight,
-          'Windows Dark' => KeyboardThemes.windowsDark,
+                ? KeyboardTheme.materialDark
+                : KeyboardTheme.materialLight,
+          'iOS Light' => KeyboardTheme.iosLight,
+          'iOS Dark' => KeyboardTheme.iosDark,
+          'Material Light' => KeyboardTheme.materialLight,
+          'Material Dark' => KeyboardTheme.materialDark,
+          'Windows Light' => KeyboardTheme.windowsLight,
+          'Windows Dark' => KeyboardTheme.windowsDark,
           'Dynamic Seed' => KeyboardTheme.fromSeed(
             seedColor: _seedColor,
             brightness: brightness,
           ),
-          'App Colors' => KeyboardThemes.material(
+          'App Colors' => KeyboardTheme.fromMaterialColors(
             KeyboardMaterialColors(
               primary: scheme.primary,
               onPrimary: scheme.onPrimary,
@@ -619,7 +736,7 @@ class _TypingTabState extends State<_TypingTab> {
             semanticLabel: 'Menu',
             icon: KeyboardIcons.gridView,
             fill: 1,
-            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+            action: KeyboardAction.openPanel(KeyboardPanelIds.menu),
           ),
         ],
         items: [
@@ -627,24 +744,24 @@ class _TypingTabState extends State<_TypingTab> {
             semanticLabel: 'Undo',
             icon: KeyboardIcons.undo,
             action: const KeyboardAction.undo(),
-            enabled: history.canUndo,
+            isEnabled: history.canUndo,
           ),
           KeyboardToolbarItem(
             semanticLabel: 'Redo',
             icon: KeyboardIcons.redo,
             action: const KeyboardAction.redo(),
-            enabled: history.canRedo,
+            isEnabled: history.canRedo,
           ),
           const KeyboardToolbarItem(
             semanticLabel: 'Clipboard',
             icon: KeyboardIcons.assignment,
-            action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
+            action: KeyboardAction.openPanel(KeyboardPanelIds.clipboard),
           ),
           KeyboardToolbarItem.privateMode(_keyboardController),
           const KeyboardToolbarItem(
             semanticLabel: 'Text editing',
             icon: KeyboardIcons.textFields,
-            action: KeyboardAction.openPanel(TextEditingPanel.defaultPanelId),
+            action: KeyboardAction.openPanel(KeyboardPanelIds.textEditing),
           ),
         ],
       ),
@@ -823,6 +940,8 @@ class _TypingTabState extends State<_TypingTab> {
                           ? TextCapitalization.sentences
                           : TextCapitalization.none;
                     });
+                    _attachment.detach();
+                    _attachTextTarget();
                     _syncShift();
                   },
                 ),
@@ -831,11 +950,13 @@ class _TypingTabState extends State<_TypingTab> {
                 ) {
                   setState(() {
                     _doubleSpacePeriod = v;
-                    _handler.dispose();
-                    _handler = TextInputHandler(
+                    _attachment.detach();
+                    _composer.dispose();
+                    _composer = InputComposer(
                       enableDoubleSpacePeriod: v,
-                      clipboard: _clipboardController,
+                      clipboardHistory: _clipboardController,
                     );
+                    _attachTextTarget();
                   });
                 }),
                 _switchTile('Space returns to letters', _autoReturnOnSpace, (
@@ -843,7 +964,7 @@ class _TypingTabState extends State<_TypingTab> {
                 ) {
                   setState(() {
                     _autoReturnOnSpace = v;
-                    _keyboardController.returnToDefaultLayerOnSpace = v;
+                    _keyboardController.shouldReturnToDefaultLayerOnSpace = v;
                   });
                 }),
                 _sectionTitle('Gestures'),
@@ -1040,18 +1161,20 @@ class _TypingTabState extends State<_TypingTab> {
                 _languages.byId(_selectedLanguageId)?.nativeName ??
                 _languages.byId(_selectedLanguageId)?.name,
             // Shorter keymaps keep this height, and 5-row ones grow.
-            bodyUnits: 4,
+            sizing: const KeyboardSizing.stretched(bodyUnits: 4),
             toolbar: _buildToolbar(),
             panels: _buildPanels(),
             suggestionProvider: _suggestionProvider,
             suggestionTarget: _suggestionTarget,
-            showKeyHints: _showKeyHints,
-            alternatePopupOrientation: _verticalAlternates
-                ? AlternatePopupOrientation.vertical
-                : AlternatePopupOrientation.horizontal,
-            enableAlternateSlide: _alternateSlide,
-            enableSpacebarTrackpad: _spacebarTrackpad,
-            enableKeyPressAnimation: _pressAnimation,
+            behavior: KeyboardBehavior(
+              showKeyHints: _showKeyHints,
+              alternatePopupOrientation: _verticalAlternates
+                  ? AlternatePopupOrientation.vertical
+                  : AlternatePopupOrientation.horizontal,
+              enableAlternateSlide: _alternateSlide,
+              enableSpacebarTrackpad: _spacebarTrackpad,
+              enableKeyPressAnimation: _pressAnimation,
+            ),
             feedback: _feedback,
             footer: KeyboardFooter.forPlatform(defaultTargetPlatform),
           )

@@ -19,14 +19,14 @@ void main() {
         KeyAlternate(action: KeyboardAction.character('è'), label: 'è'),
       ],
     );
-    final keymap = KeyboardKeymap(
+    final keymap = Keymap(
       name: 'rtl',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [owner],
         ]),
-      },
+      ],
     );
     final controller = LayeredKeyboardController(
       keymap: keymap,
@@ -44,7 +44,7 @@ void main() {
           body: LayeredKeyboard(
             controller: controller,
             feedback: KeyboardFeedback.none,
-            showPressPopups: false,
+            behavior: const KeyboardBehavior(showPressPopups: false),
           ),
         ),
       ),
@@ -67,7 +67,7 @@ void main() {
         .toList();
     expect(taps, hasLength(1));
     expect(
-      (taps.single.alternate!.action as CharacterAction).value,
+      (taps.single.alternate!.action as CharacterAction).character,
       'è',
       reason: 'the visible alternate_1 must be the one selected',
     );
@@ -97,14 +97,14 @@ void main() {
       label: 'e',
       alternates: alternates,
     );
-    final keymap = KeyboardKeymap(
+    final keymap = Keymap(
       name: 'rtl-multirow',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [owner],
         ]),
-      },
+      ],
     );
     final events = <LayeredKeyboardEvent>[];
     final controller = LayeredKeyboardController(
@@ -120,7 +120,7 @@ void main() {
           body: LayeredKeyboard(
             controller: controller,
             feedback: KeyboardFeedback.none,
-            showPressPopups: false,
+            behavior: const KeyboardBehavior(showPressPopups: false),
           ),
         ),
       ),

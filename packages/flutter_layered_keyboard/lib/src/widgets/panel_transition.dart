@@ -82,7 +82,10 @@ class _PanelTransitionState extends State<PanelTransition>
     _disposePicture();
     _picture = picture;
     _oldHeight = box.size.height;
-    final motion = LayeredKeyboardScope.maybeOf(context)?.theme.effectiveMotion;
+    final motion = context
+        .getInheritedWidgetOfExactType<LayeredKeyboardScope>()
+        ?.theme
+        .effectiveMotion;
     _animation
       ..duration =
           (_isClosing

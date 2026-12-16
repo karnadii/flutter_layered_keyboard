@@ -5,8 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 Finder _key(bool Function(KeyboardAction action) test) =>
     find.byWidgetPredicate(
-      (widget) =>
-          widget is LayeredKeyboardKey && test(widget.definition.action),
+      (widget) => widget is LayeredKeyboardKey && test(widget.binding.action),
     );
 
 Finder _letter(String letter) =>

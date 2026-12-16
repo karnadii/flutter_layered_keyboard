@@ -369,11 +369,11 @@ class _BootScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final hasReducedMotion = MediaQuery.disableAnimationsOf(context);
     return Center(
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: reducedMotion
+        duration: hasReducedMotion
             ? Duration.zero
             : const Duration(milliseconds: 500),
         curve: const _SteppedCurve(6),
@@ -808,7 +808,7 @@ class _OverlayPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final hasReducedMotion = MediaQuery.disableAnimationsOf(context);
     return Positioned.fill(
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -817,7 +817,7 @@ class _OverlayPanel extends StatelessWidget {
         child: Center(
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
-            duration: reducedMotion
+            duration: hasReducedMotion
                 ? Duration.zero
                 : const Duration(milliseconds: 160),
             curve: const _SteppedCurve(4),

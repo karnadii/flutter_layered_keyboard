@@ -11,12 +11,14 @@ void main() {
     action: KeyboardAction.character('γ'),
     label: 'γ',
     semanticLabel: 'gamma',
-    caption: 'gam',
+    legends: {KeyLegendPosition.bottomCenter: KeyLegend('gam')},
   );
   const plain = KeyBinding(action: KeyboardAction.character('x'), label: 'x');
 
   bool captionShown(WidgetTester tester) =>
-      tester.renderObject<RenderKeyFace>(find.byType(KeyFace)).captionRect !=
+      tester
+          .renderObject<RenderKeyFace>(find.byType(KeyFace))
+          .legendRect(KeyLegendPosition.bottomCenter) !=
       null;
 
   testWidgets('a caption sits under the label without moving it', (
@@ -53,7 +55,7 @@ void main() {
         style: const TextStyle(height: 1.43),
         child: LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           feedback: KeyboardFeedback.none,
         ),
       ),
@@ -76,14 +78,20 @@ void main() {
   testWidgets('a caption without room is hidden', (tester) async {
     await pumpRows(tester, const [
       [gamma],
-    ], theme: KeyboardThemes.materialLight.copyWith(keyHeight: 34));
+    ], theme: KeyboardTheme.materialLight.copyWith(keyHeight: 34));
     expect(captionShown(tester), isFalse);
   });
 
   testWidgets('a caption wider than its key is hidden', (tester) async {
     await pumpRows(tester, [
       [
-        gamma.copyWith(caption: 'a very long name that cannot fit'),
+        gamma.copyWith(
+          legends: const {
+            KeyLegendPosition.bottomCenter: KeyLegend(
+              'a very long name that cannot fit',
+            ),
+          },
+        ),
         for (var i = 0; i < 6; i++) plain,
       ],
     ]);
@@ -100,13 +108,15 @@ void main() {
     expect(text.textScaler!.scale(10), 12);
   });
 
-  testWidgets('captions use the theme and can be turned off', (tester) async {
+  testWidgets('captions use the theme and printed legends always show', (
+    tester,
+  ) async {
     await pumpRows(
       tester,
       const [
         [gamma],
       ],
-      theme: KeyboardThemes.materialLight.copyWith(
+      theme: KeyboardTheme.materialLight.copyWith(
         captionColor: const Color(0xFF102030),
         captionFontSize: 8,
       ),
@@ -125,12 +135,13 @@ void main() {
       tester,
       LayeredKeyboard(
         controller: controller,
-        showKeyCaptions: false,
+        behavior: const KeyboardBehavior(showKeyCaptions: false),
         feedback: KeyboardFeedback.none,
       ),
     );
 
-    expect(find.text('gam'), findsNothing);
+    // A printed legend always shows; the flag only hides generated ones.
+    expect(find.text('gam'), findsOneWidget);
   });
 
   testWidgets('a caption is not part of the key semantics', (tester) async {

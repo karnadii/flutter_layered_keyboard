@@ -7,19 +7,19 @@ const _q = KeyBinding(action: KeyboardAction.character('q'), label: 'q');
 const _w = KeyBinding(action: KeyboardAction.character('w'), label: 'w');
 const _x = KeyBinding(action: KeyboardAction.character('x'), label: 'x');
 
-KeyboardKeymap _keymap([
+Keymap _keymap([
   List<List<KeyBinding>> rows = const [
     [_q, _w],
   ],
-]) => KeyboardKeymap(
+]) => Keymap(
   name: 'focus',
   defaultLayerName: 'default',
-  layers: {'default': KeyboardLayer.rows('default', rows)},
+  layers: [KeyboardLayer.rows('default', rows)],
 );
 
 /// What happened, as `type:label` strings.
 List<String> _log(List<LayeredKeyboardEvent> events) =>
-    events.map((event) => '${event.type.name}:${event.key.label}').toList();
+    events.map((event) => '${event.type.name}:${event.binding.label}').toList();
 
 void main() {
   /// Hosts [controller]'s keyboard under a `ValueListenableBuilder` of its
@@ -41,7 +41,7 @@ void main() {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ValueListenableBuilder<Set<KeyBinding>>(
-                    valueListenable: controller.pressedKeys,
+                    valueListenable: controller.pressedBindings,
                     builder: (context, pressed, _) => Text(
                       'down:${pressed.map((key) => key.label).join(',')}',
                     ),
@@ -63,7 +63,7 @@ void main() {
     await tester.pump();
   }
 
-  LayeredKeyboardController controllerFor(KeyboardKeymap keymap) {
+  LayeredKeyboardController controllerFor(Keymap keymap) {
     final controller = LayeredKeyboardController(keymap: keymap);
     addTearDown(controller.dispose);
     return controller;
@@ -71,9 +71,9 @@ void main() {
 
   Widget keyboard(LayeredKeyboardController controller) => LayeredKeyboard(
     controller: controller,
-    enableFocusNavigation: true,
+    behavior: const KeyboardBehavior(enableFocusNavigation: true),
     feedback: KeyboardFeedback.none,
-    theme: KeyboardThemes.materialLight,
+    theme: KeyboardTheme.materialLight,
   );
 
   group('select key press ownership', () {
@@ -93,11 +93,11 @@ void main() {
 
         await tester.sendKeyDownEvent(select);
         await tester.pump();
-        expect(controller.pressedKeys.value, {_q});
+        expect(controller.pressedBindings.value, {_q});
 
         await tester.sendKeyUpEvent(select);
         await tester.pumpAndSettle();
-        expect(controller.pressedKeys.value, isEmpty);
+        expect(controller.pressedBindings.value, isEmpty);
         expect(_log(events), ['keyDown:q', 'keyTap:q', 'keyUp:q']);
       });
     }
@@ -113,21 +113,23 @@ void main() {
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(controller.pressedKeys.value, {_q});
+      expect(controller.pressedBindings.value, {_q});
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
 
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
       expect(_log(events), [
         'keyDown:q',
         'keyUp:q',
       ], reason: 'w must not type without being pressed');
     });
 
-    testWidgets('a repeat after moving focus repeats nothing', (tester) async {
+    testWidgets('a repeat after moving focus shouldRepeat nothing', (
+      tester,
+    ) async {
       final controller = controllerFor(_keymap());
       final events = <LayeredKeyboardEvent>[];
       controller.addKeyEventListener(events.add);
@@ -152,7 +154,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('repeating a held select key repeats its own key', (
+    testWidgets('repeating a held select key shouldRepeat its own key', (
       tester,
     ) async {
       final controller = controllerFor(_keymap());
@@ -185,7 +187,7 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
 
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
       expect(_log(events), ['keyDown:q', 'keyUp:q']);
     });
 
@@ -205,7 +207,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('down:'), findsOneWidget);
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
       expect(
         events.where((event) => event.type == LayeredKeyboardEventType.keyUp),
         hasLength(1),
@@ -228,12 +230,12 @@ void main() {
       ]);
       await tester.pumpAndSettle();
 
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
       expect(
         events.where(
           (event) =>
               event.type == LayeredKeyboardEventType.keyTap &&
-              identical(event.key, _x),
+              identical(event.binding, _x),
         ),
         isEmpty,
         reason: 'x was never pressed',
@@ -253,12 +255,12 @@ void main() {
       await focus(tester, find.text('q'));
       await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(first.pressedKeys.value, {_q});
+      expect(first.pressedBindings.value, {_q});
 
       await pumpHost(tester, second, keyboard(second));
 
-      expect(first.pressedKeys.value, isEmpty);
-      expect(second.pressedKeys.value, isEmpty);
+      expect(first.pressedBindings.value, isEmpty);
+      expect(second.pressedBindings.value, isEmpty);
       expect(
         firstEvents.where(
           (event) => event.type == LayeredKeyboardEventType.keyUp,
@@ -274,17 +276,17 @@ void main() {
     ) async {
       final layerKey = KeyBinding.layerMomentary('symbols', label: '?123');
       final controller = controllerFor(
-        KeyboardKeymap(
+        Keymap(
           name: 'layers',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [layerKey],
             ]),
-            'symbols': KeyboardLayer.rows('symbols', [
+            KeyboardLayer.rows('symbols', [
               [_x],
             ]),
-          },
+          ],
         ),
       );
       await pumpHost(tester, controller, keyboard(controller));
@@ -299,7 +301,7 @@ void main() {
         'default',
         reason: 'the held layer is let go when its key is replaced',
       );
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
 
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
@@ -326,11 +328,11 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
       await tester.pump(const Duration(milliseconds: 80));
       expect(controller.isCapsLocked, isTrue);
-      expect(controller.pressedKeys.value, {shift});
+      expect(controller.pressedBindings.value, {shift});
 
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
     });
   });
 }

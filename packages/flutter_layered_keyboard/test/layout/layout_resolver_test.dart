@@ -5,15 +5,14 @@ import 'package:flutter_layered_keyboard/src/layout/key_geometry.dart';
 import 'package:flutter_layered_keyboard/src/layout/keyboard_layout.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_node.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';
-import 'package:flutter_layered_keyboard/src/models/key_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _a = KeyId('a');
-const _b = KeyId('b');
-const _c = KeyId('c');
-const _d = KeyId('d');
+const _a = 'a';
+const _b = 'b';
+const _c = 'c';
+const _d = 'd';
 
-Map<KeyId, KeyGeometry> _resolve(
+Map<String, KeyGeometry> _resolve(
   LayoutNode root, {
   double width = 400,
   double unitHeight = 50,

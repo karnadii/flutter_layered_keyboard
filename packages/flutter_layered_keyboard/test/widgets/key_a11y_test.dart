@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_layered_keyboard/src/widgets/layered_keyboard_key.dart'
     as vk;
@@ -15,7 +16,7 @@ import 'keyboard_harness.dart';
 /// haptics.
 void main() {
   const fixedTheme = KeyboardTheme(
-    backgroundColor: Color(0xFFFFFFFF),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
     keyColor: Color(0xFFE0E0E0),
     keyPressedColor: Color(0xFFC0C0C0),
     actionKeyColor: Color(0xFFD0D0D0),
@@ -36,9 +37,7 @@ void main() {
       node.flagsCollection.isToggled.value == 1;
 
   Future<LayeredKeyboardController> pumpKeyboard(WidgetTester tester) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(
@@ -46,7 +45,7 @@ void main() {
           body: LayeredKeyboard(
             controller: controller,
             theme: fixedTheme,
-            showPressPopups: false,
+            behavior: const KeyboardBehavior(showPressPopups: false),
             feedback: KeyboardFeedback.none,
           ),
         ),
@@ -59,7 +58,7 @@ void main() {
   Widget pumpSingleKey(
     WidgetTester tester, {
     required LayeredKeyboardController controller,
-    required KeyBinding definition,
+    required KeyBinding binding,
     KeySemanticLabelBuilder? semanticLabelBuilder,
     bool enableHapticFeedback = false,
     bool enableSpacebarTrackpad = true,
@@ -68,7 +67,7 @@ void main() {
     addTearDown(pressed.dispose);
     return MaterialApp(
       home: Scaffold(
-        body: LayeredKeyboardScope(
+        body: LayeredKeyboardScope.internal(
           controller: controller,
           theme: fixedTheme,
           feedback: enableHapticFeedback
@@ -77,7 +76,7 @@ void main() {
           showPressPopups: false,
           enableFocusNavigation: false,
           scaleFactor: 1.0,
-          pressedKeys: pressed,
+          pressedBindings: pressed,
           semanticLabelBuilder: semanticLabelBuilder,
           enableSpacebarTrackpad: enableSpacebarTrackpad,
           child: Center(
@@ -86,10 +85,7 @@ void main() {
               height: 80,
               child: Row(
                 children: [
-                  vk.LayeredKeyboardKey(
-                    definition: definition,
-                    theme: fixedTheme,
-                  ),
+                  vk.LayeredKeyboardKey(binding: binding, theme: fixedTheme),
                 ],
               ),
             ),
@@ -115,7 +111,9 @@ void main() {
       final handle = tester.ensureSemantics();
 
       expect(find.semantics.byLabel('a'), findsOneWidget);
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       expect(controller.isShifted, isTrue, reason: 'shift state in controller');
       expect(find.text('A'), findsWidgets, reason: 'visual label updated');
@@ -127,11 +125,9 @@ void main() {
     testWidgets('semanticLabelBuilder overrides resolved labels', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
-      const definition = KeyBinding(
+      const binding = KeyBinding(
         action: KeyboardAction.character('a'),
         label: 'a',
       );
@@ -139,7 +135,7 @@ void main() {
         pumpSingleKey(
           tester,
           controller: controller,
-          definition: definition,
+          binding: binding,
           semanticLabelBuilder:
               (key, {required isShifted, required isCapsLocked}) =>
                   'LOCALIZED:${key.action.defaultSemanticLabel}:$isShifted',
@@ -149,12 +145,70 @@ void main() {
       final handle = tester.ensureSemantics();
 
       expect(find.semantics.byLabel('LOCALIZED:a:false'), findsOneWidget);
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       expect(find.semantics.byLabel('LOCALIZED:a:true'), findsOneWidget);
 
       handle.dispose();
     });
+
+    testWidgets(
+      'semanticLabelBuilder takes precedence over EnterAction and behavior fallbacks',
+      (tester) async {
+        final controller = LayeredKeyboardController(
+          keymap: UsEnKeymap.standard,
+        );
+        addTearDown(controller.dispose);
+        const enterBinding = KeyBinding(
+          action: KeyboardAction.enter(),
+          label: '↵',
+        );
+        final pressed = ValueNotifier<Set<KeyBinding>>(const <KeyBinding>{});
+        addTearDown(pressed.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: LayeredKeyboardScope.internal(
+                controller: controller,
+                theme: fixedTheme,
+                feedback: KeyboardFeedback.none,
+                showPressPopups: false,
+                enableFocusNavigation: false,
+                scaleFactor: 1.0,
+                pressedBindings: pressed,
+                textInputAction: TextInputAction.search,
+                semanticLabelBuilder:
+                    (key, {required isShifted, required isCapsLocked}) =>
+                        'Custom Submit',
+                child: const Center(
+                  child: SizedBox(
+                    width: 200,
+                    height: 80,
+                    child: Row(
+                      children: [
+                        vk.LayeredKeyboardKey(
+                          binding: enterBinding,
+                          theme: fixedTheme,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final handle = tester.ensureSemantics();
+
+        expect(find.semantics.byLabel('Custom Submit'), findsOneWidget);
+        expect(find.semantics.byLabel('Search'), findsNothing);
+
+        handle.dispose();
+      },
+    );
   });
 
   group('Toggle semantics', () {
@@ -174,7 +228,9 @@ void main() {
       );
       expect(isToggled(shiftNode), isFalse);
 
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       shiftNode = findShiftNode();
       expect(hasToggledState(shiftNode), isTrue);
@@ -190,7 +246,7 @@ void main() {
 
   group('Shift and Caps Lock visuals', () {
     Finder findShiftKey() => find.byWidgetPredicate(
-      (w) => w is LayeredKeyboardKey && w.definition.action is ShiftAction,
+      (w) => w is LayeredKeyboardKey && w.binding.action is ShiftAction,
     );
 
     Color shiftBackgroundColor(WidgetTester tester) {
@@ -222,13 +278,17 @@ void main() {
       final offPainter = shiftPainter(tester);
       expect(shiftBackgroundColor(tester), fixedTheme.actionKeyColor);
 
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       final shiftedPainter = shiftPainter(tester);
       expect(shiftBackgroundColor(tester), fixedTheme.actionKeyActiveColor);
       expect(shiftedPainter.shouldRepaint(offPainter), isTrue);
 
-      controller.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pumpAndSettle();
       final capsPainter = shiftPainter(tester);
       expect(shiftBackgroundColor(tester), fixedTheme.actionKeyActiveColor);
@@ -236,14 +296,14 @@ void main() {
     });
   });
 
-  KeyboardKeymap oneKeyKeymap(KeyBinding definition) => KeyboardKeymap(
+  Keymap oneKeyKeymap(KeyBinding binding) => Keymap(
     name: 'single',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
-        [definition],
+    layers: [
+      KeyboardLayer.rows('default', [
+        [binding],
       ]),
-    },
+    ],
   );
 
   group('Semantic tap lifecycle', () {
@@ -268,7 +328,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: fixedTheme,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: feedback,
             ),
           ),
@@ -301,14 +361,14 @@ void main() {
         label: '⇄',
       );
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'momentary',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [momentaryKey],
             ]),
-            'symbols': KeyboardLayer.rows('symbols', [
+            KeyboardLayer.rows('symbols', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('1'),
@@ -316,7 +376,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
         onKeyEvent: events.add,
       );
@@ -327,7 +387,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: fixedTheme,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: KeyboardFeedback.none,
             ),
           ),
@@ -344,24 +404,24 @@ void main() {
         LayeredKeyboardEventType.keyTap,
         LayeredKeyboardEventType.keyUp,
       ], reason: 'events=$events');
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       expect(controller.currentLayerName, 'default');
       handle.dispose();
     });
   });
 
   group('Focused key lifecycle', () {
-    KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
+    Keymap twoLayerKeymap() => Keymap(
       name: 'focus',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [const KeyBinding(action: KeyboardAction.character('a'), label: 'a')],
         ]),
-        'symbols': KeyboardLayer.rows('symbols', [
+        KeyboardLayer.rows('symbols', [
           [const KeyBinding(action: KeyboardAction.character('1'), label: '1')],
         ]),
-      },
+      ],
     );
 
     Future<LayeredKeyboardController> pumpFocusable(WidgetTester tester) async {
@@ -373,8 +433,10 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: fixedTheme,
-              enableFocusNavigation: true,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(
+                enableFocusNavigation: true,
+                showPressPopups: false,
+              ),
               feedback: KeyboardFeedback.none,
             ),
           ),
@@ -383,7 +445,7 @@ void main() {
       return controller;
     }
 
-    testWidgets('layer switch replaces the stale focused definition', (
+    testWidgets('layer switch replaces the stale focused binding', (
       tester,
     ) async {
       final controller = await pumpFocusable(tester);
@@ -396,7 +458,7 @@ void main() {
 
       Focus.of(tester.element(find.text('a').first)).requestFocus();
       await tester.pump();
-      expect(controller.focusedKey, same(oldDefinition));
+      expect(controller.focusedBinding, same(oldDefinition));
 
       controller.switchLayer('symbols');
       await tester.pumpAndSettle();
@@ -407,40 +469,42 @@ void main() {
           .first;
 
       expect(
-        identical(controller.focusedKey, oldDefinition),
+        identical(controller.focusedBinding, oldDefinition),
         isFalse,
-        reason: 'focus must not stay on the previous layer definition',
+        reason: 'focus must not stay on the previous layer binding',
       );
       expect(
-        controller.focusedKey,
+        controller.focusedBinding,
         anyOf(isNull, same(newDefinition)),
-        reason: 'focusedKey=${controller.focusedKey}',
+        reason: 'focusedBinding=${controller.focusedBinding}',
       );
     });
 
-    testWidgets('disposing a focused key clears focusedKey', (tester) async {
+    testWidgets('disposing a focused key clears focusedBinding', (
+      tester,
+    ) async {
       final controller = await pumpFocusable(tester);
       await tester.pumpAndSettle();
       Focus.of(tester.element(find.text('a').first)).requestFocus();
       await tester.pump();
-      expect(controller.focusedKey, isNotNull);
+      expect(controller.focusedBinding, isNotNull);
 
       await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
       await tester.pumpAndSettle();
-      expect(controller.focusedKey, isNull);
+      expect(controller.focusedBinding, isNull);
     });
 
-    testWidgets('ordinary unfocus clears focusedKey', (tester) async {
+    testWidgets('ordinary unfocus clears focusedBinding', (tester) async {
       final controller = await pumpFocusable(tester);
       await tester.pumpAndSettle();
       final focusNode = Focus.of(tester.element(find.text('a').first));
       focusNode.requestFocus();
       await tester.pump();
-      expect(controller.focusedKey, isNotNull);
+      expect(controller.focusedBinding, isNotNull);
 
       focusNode.unfocus();
       await tester.pumpAndSettle();
-      expect(controller.focusedKey, isNull);
+      expect(controller.focusedBinding, isNull);
     });
   });
 
@@ -497,14 +561,14 @@ void main() {
       return calls;
     }
 
-    KeyboardKeymap singleKeyKeymap(KeyBinding definition) => KeyboardKeymap(
+    Keymap singleKeyKeymap(KeyBinding binding) => Keymap(
       name: 'single',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
-          [definition],
+      layers: [
+        KeyboardLayer.rows('default', [
+          [binding],
         ]),
-      },
+      ],
     );
 
     Future<void> pumpSingleKeyKeyboard(
@@ -517,7 +581,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: fixedTheme,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: hapticConfig,
             ),
           ),
@@ -588,7 +652,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(controller.dispose);
@@ -598,7 +662,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: fixedTheme,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: KeyboardFeedback.none,
             ),
           ),
@@ -611,7 +675,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AlternatePopup), findsOneWidget);
 
-      final target = UsEnKeymap.defaultKeymap
+      final target = UsEnKeymap.standard
           .layerFor('default')
           .bindings
           .values

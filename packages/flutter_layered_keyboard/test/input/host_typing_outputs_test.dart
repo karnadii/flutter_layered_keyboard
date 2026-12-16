@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../devices/fake_device_output.dart';
 import 'input_harness.dart';
 
 /// A US host that turns key edges back into the text they type.
@@ -13,27 +15,26 @@ class _Host {
   /// The letters and symbols typed so far, with other keys by name.
   String text = '';
 
-  void handle(EmulatedDeviceEvent event) {
-    if (event is! EmulatedKeyEvent) return;
-    if (!event.isPressed) {
-      _held.remove(event.key);
+  void handle(PhysicalKeyboardKey key, bool isPressed) {
+    if (!isPressed) {
+      _held.remove(key);
       return;
     }
-    _held.add(event.key);
-    if (event.key == PhysicalKeyboardKey.shiftLeft) return;
-    if (event.key == PhysicalKeyboardKey.capsLock) {
+    _held.add(key);
+    if (key == PhysicalKeyboardKey.shiftLeft) return;
+    if (key == PhysicalKeyboardKey.capsLock) {
       _isCapsLocked = !_isCapsLocked;
       return;
     }
-    text += _characterOf(event.key);
+    text += _characterOf(key);
   }
 
   String _characterOf(PhysicalKeyboardKey key) {
     final isShifted = _held.contains(PhysicalKeyboardKey.shiftLeft);
     for (var code = 0x20; code < 0x7F; code++) {
       final character = String.fromCharCode(code);
-      if (HostKeyboardLayout.us.strokeFor(character) !=
-          HostKeyStroke(key, isShifted: isShifted)) {
+      if (TargetKeyboardLayout.us.strokeFor(character) !=
+          TargetKeyStroke(key, isShifted: isShifted)) {
         continue;
       }
       if (!_isCapsLocked) return character;
@@ -45,32 +46,27 @@ class _Host {
 }
 
 void main() {
-  late FakeEmulationScheduler scheduler;
-  late EmulatedDevices devices;
+  late FakeDeviceOutput fakeOutput;
   late _Host host;
   late DateTime now;
 
   setUp(() {
     now = DateTime(2026);
-    scheduler = FakeEmulationScheduler();
     host = _Host();
-    devices = EmulatedDevices(
-      keyboard: const EmulatedKeyboardConfig(hostLayout: HostKeyboardLayout.us),
-      clock: scheduler,
-      scheduler: scheduler,
-    )..addEventListener(host.handle);
+    fakeOutput = FakeDeviceOutput(targetLayout: TargetKeyboardLayout.us)
+      ..keyListeners.add(host.handle);
   });
 
-  tearDown(() => devices.dispose());
+  tearDown(() => fakeOutput.dispose());
 
   Future<(LayeredKeyboardController, TextEditingController)> pumpKeyboard(
     WidgetTester tester,
     KeyboardOutput output, {
-    KeyboardKeymap? keymap,
+    Keymap? keymap,
   }) async {
     final controller = LayeredKeyboardController(
-      keymap: keymap ?? UsEnKeymap.defaultKeymap,
-      devices: devices,
+      keymap: keymap ?? UsEnKeymap.standard,
+      deviceOutput: fakeOutput,
       output: output,
       clock: () => now,
     );
@@ -94,7 +90,6 @@ void main() {
   Future<void> wait(WidgetTester tester, [int milliseconds = 50]) async {
     final duration = Duration(milliseconds: milliseconds);
     now = now.add(duration);
-    scheduler.advance(duration);
     await tester.pump(duration);
   }
 
@@ -107,16 +102,16 @@ void main() {
 
   Finder shift() => actionKey<ShiftAction>();
 
-  KeyboardKeymap keymapOf(
+  Keymap keymapOf(
     List<KeyBinding> base, {
     List<KeyBinding> other = const [KeyBinding(action: KeyboardAction.noop())],
-  }) => KeyboardKeymap(
+  }) => Keymap(
     name: 'test',
     defaultLayerName: 'base',
-    layers: {
-      'base': KeyboardLayer.rows('base', [base]),
-      'other': KeyboardLayer.rows('other', [other]),
-    },
+    layers: [
+      KeyboardLayer.rows('base', [base]),
+      KeyboardLayer.rows('other', [other]),
+    ],
   );
 
   /// Expects [expected] wherever [output] types.
@@ -126,9 +121,9 @@ void main() {
     String expected,
   ) {
     final typesInField = output != KeyboardOutput.emulatedDevices;
-    final typesOnHost = output != KeyboardOutput.textInput;
+    final typesOnTarget = output != KeyboardOutput.textInput;
     expect(text.text, typesInField ? expected : '', reason: 'in the field');
-    expect(host.text, typesOnHost ? expected : '', reason: 'on the host');
+    expect(host.text, typesOnTarget ? expected : '', reason: 'on the host');
   }
 
   for (final output in KeyboardOutput.values) {
@@ -249,14 +244,16 @@ void main() {
           keymap: keymapOf(
             const [KeyBinding(action: KeyboardAction.layerSticky('other'))],
             other: const [
-              KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.f1)),
+              KeyBinding(
+                action: KeyboardAction.deviceKey(PhysicalKeyboardKey.f1),
+              ),
             ],
           ),
         );
 
         await type(tester, [
           actionKey<LayerStickyAction>(),
-          actionKey<KeyAction>(),
+          actionKey<DeviceKeyAction>(),
         ]);
 
         expect(controller.currentLayerName, 'base');
@@ -271,7 +268,7 @@ void main() {
             other: const [KeyBinding(action: KeyboardAction.space())],
           ),
         );
-        controller.returnToDefaultLayerOnSpace = true;
+        controller.shouldReturnToDefaultLayerOnSpace = true;
 
         await type(tester, [
           actionKey<LayerToAction>(),
@@ -375,7 +372,7 @@ void main() {
 
     testWidgets('a host that already has it is left alone', (tester) async {
       final (_, text) = await pumpKeyboard(tester, output);
-      devices.keyboard.setHostLeds(const KeyboardLeds(isCapsLock: true));
+      fakeOutput.setTargetLeds(const KeyboardLeds(isCapsLock: true));
       host._isCapsLocked = true;
 
       await type(tester, [shift(), shift(), charKey('q')]);
@@ -389,7 +386,7 @@ void main() {
   ) async {
     final (controller, text) = await pumpKeyboard(tester, KeyboardOutput.both);
 
-    controller.tapKeyForOutput(
+    KeyboardRuntime.of(controller).tapBindingForOutput(
       const KeyBinding(
         action: KeyboardAction.macroSequence([
           KeyboardAction.character('a'),

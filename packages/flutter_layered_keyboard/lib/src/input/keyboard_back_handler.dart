@@ -36,6 +36,7 @@ class _KeyboardBackHandlerState extends State<KeyboardBackHandler>
   bool _childCanHandlePop = false;
   final _GestureBlocker _blocker = _GestureBlocker();
   ModalRoute<Object?>? _blockedRoute;
+  bool _handlingBackGesture = false;
 
   @override
   void initState() {
@@ -68,6 +69,7 @@ class _KeyboardBackHandlerState extends State<KeyboardBackHandler>
   void dispose() {
     widget.isVisible.removeListener(_announce);
     WidgetsBinding.instance.removeObserver(this);
+    _handlingBackGesture = false;
     _unblock();
     _blocker.dispose();
     super.dispose();
@@ -99,7 +101,12 @@ class _KeyboardBackHandlerState extends State<KeyboardBackHandler>
 
   @override
   bool handleStartBackGesture(PredictiveBackEvent backEvent) {
-    if (!widget.isVisible.value) return false;
+    _unblock();
+    if (!widget.isVisible.value) {
+      _handlingBackGesture = false;
+      return false;
+    }
+    _handlingBackGesture = true;
     // The page's own gesture handler is asked next. A pop entry that refuses
     // makes it decline, for the length of this gesture only.
     final focused = FocusManager.instance.primaryFocus?.context;
@@ -111,12 +118,19 @@ class _KeyboardBackHandlerState extends State<KeyboardBackHandler>
 
   @override
   void handleCommitBackGesture() {
+    final wasHandling = _handlingBackGesture;
+    _handlingBackGesture = false;
     _unblock();
-    widget.onBack();
+    if (wasHandling && widget.isVisible.value) {
+      widget.onBack();
+    }
   }
 
   @override
-  void handleCancelBackGesture() => _unblock();
+  void handleCancelBackGesture() {
+    _handlingBackGesture = false;
+    _unblock();
+  }
 
   void _unblock() {
     _blockedRoute?.unregisterPopEntry(_blocker);

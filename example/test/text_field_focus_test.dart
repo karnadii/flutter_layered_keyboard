@@ -48,8 +48,7 @@ void main() {
     expect(field(tester).widget.focusNode.hasFocus, isFalse, reason: 'unfocus');
 
     final qKey = find.byWidgetPredicate(
-      (widget) =>
-          widget is LayeredKeyboardKey && widget.definition.label == 'q',
+      (widget) => widget is LayeredKeyboardKey && widget.binding.label == 'q',
     );
     await tester.tap(qKey, kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();
@@ -74,7 +73,7 @@ void main() {
       find.byType(LayeredKeyboard),
     );
     for (var i = 0; i < 12; i++) {
-      keyboard.controller.tapKey(const KeyBinding.enter());
+      keyboard.controller.tapBinding(const KeyBinding.enter());
       await tester.pump();
     }
     await tester.pumpAndSettle();

@@ -28,39 +28,33 @@ void main() {
         TextInputType.streetAddress,
         TextInputType.none,
       ]) {
-        expect(
-          resolver(configuration(inputType: type)),
-          UsEnKeymap.defaultKeymap,
-        );
+        expect(resolver(configuration(inputType: type)), UsEnKeymap.standard);
       }
     });
 
     test('a resolver slot can give ordinary fields a number row', () {
-      final withNumberRow = UsEnKeymap.withNumberRow();
+      final withNumberRow = UsEnKeymap.build(hasNumberRow: true);
       final resolver = DefaultKeymapResolver(text: withNumberRow);
 
       expect(resolver(configuration()), same(withNumberRow));
       // Other field kinds keep their built-in keymaps.
       expect(
         resolver(configuration(inputType: TextInputType.emailAddress)),
-        EmailKeymap.defaultKeymap,
+        EmailKeymap.standard,
       );
     });
 
     test('email, social and web fields get field-aware keymaps', () {
       expect(
         resolver(configuration(inputType: TextInputType.emailAddress)),
-        EmailKeymap.defaultKeymap,
+        EmailKeymap.standard,
       );
       expect(
         resolver(configuration(inputType: TextInputType.twitter)),
-        EmailKeymap.defaultKeymap,
+        EmailKeymap.standard,
       );
       for (final type in [TextInputType.url, TextInputType.webSearch]) {
-        expect(
-          resolver(configuration(inputType: type)),
-          UrlKeymap.defaultKeymap,
-        );
+        expect(resolver(configuration(inputType: type)), UrlKeymap.standard);
       }
     });
 
@@ -69,7 +63,7 @@ void main() {
       // Gboard show; the digit pad is for codes and numeric passwords.
       expect(
         resolver(configuration(inputType: TextInputType.number)),
-        NumericKeymap.decimalKeymap,
+        NumericKeymap.decimal,
       );
       expect(
         resolver(
@@ -80,7 +74,7 @@ void main() {
             ),
           ),
         ),
-        NumericKeymap.decimalKeymap,
+        NumericKeymap.decimal,
       );
       expect(
         resolver(
@@ -88,7 +82,7 @@ void main() {
             inputType: const TextInputType.numberWithOptions(decimal: true),
           ),
         ),
-        NumericKeymap.decimalKeymap,
+        NumericKeymap.decimal,
       );
       expect(
         resolver(
@@ -96,43 +90,43 @@ void main() {
             inputType: const TextInputType.numberWithOptions(signed: true),
           ),
         ),
-        NumericKeymap.signedKeymap,
+        NumericKeymap.signed,
       );
     });
 
     test('phone and datetime get their own pads', () {
       expect(
         resolver(configuration(inputType: TextInputType.phone)),
-        PhoneKeymap.defaultKeymap,
+        PhoneKeymap.standard,
       );
       expect(
         resolver(configuration(inputType: TextInputType.datetime)),
-        DateTimeKeymap.defaultKeymap,
+        DateTimeKeymap.standard,
       );
     });
 
     test('password signals keep a stable keymap', () {
       expect(
         resolver(configuration(obscureText: true)),
-        PasswordKeymap.defaultKeymap,
+        PasswordKeymap.standard,
       );
       expect(
         resolver(configuration(inputType: TextInputType.visiblePassword)),
-        PasswordKeymap.defaultKeymap,
+        PasswordKeymap.standard,
       );
       expect(
         resolver(configuration(hints: [AutofillHints.password])),
-        PasswordKeymap.defaultKeymap,
+        PasswordKeymap.standard,
       );
       expect(
         resolver(configuration(hints: [AutofillHints.newPassword])),
-        PasswordKeymap.defaultKeymap,
+        PasswordKeymap.standard,
       );
       expect(
         resolver(
           configuration(inputType: TextInputType.number, obscureText: true),
         ),
-        DigitPadKeymap.defaultKeymap,
+        DigitPadKeymap.standard,
       );
     });
 
@@ -144,7 +138,7 @@ void main() {
             hints: [AutofillHints.oneTimeCode],
           ),
         ),
-        DigitPadKeymap.defaultKeymap,
+        DigitPadKeymap.standard,
       );
       expect(
         resolver(
@@ -153,7 +147,7 @@ void main() {
             hints: [AutofillHints.oneTimeCode],
           ),
         ),
-        UsEnKeymap.defaultKeymap,
+        UsEnKeymap.standard,
       );
       expect(
         resolver(
@@ -164,7 +158,7 @@ void main() {
             hints: ['emailOTPCode'],
           ),
         ),
-        UsEnKeymap.defaultKeymap,
+        UsEnKeymap.standard,
       );
     });
 
@@ -174,33 +168,33 @@ void main() {
     });
 
     test('slots can be replaced', () {
-      final replaced = DefaultKeymapResolver(text: PhoneKeymap.defaultKeymap);
+      final replaced = DefaultKeymapResolver(text: PhoneKeymap.standard);
       expect(
         replaced(configuration(inputType: TextInputType.text)),
-        PhoneKeymap.defaultKeymap,
+        PhoneKeymap.standard,
       );
       // A set digit-pad slot still wins for plain unsigned numbers.
       final plainNumeric = DefaultKeymapResolver(
-        digitPad: PhoneKeymap.defaultKeymap,
+        digitPad: PhoneKeymap.standard,
       );
       expect(
         plainNumeric(configuration(inputType: TextInputType.number)),
-        PhoneKeymap.defaultKeymap,
+        PhoneKeymap.standard,
       );
     });
   });
 
   group('built-in keymaps', () {
-    final keymaps = <String, KeyboardKeymap>{
-      'letters': UsEnKeymap.defaultKeymap,
-      'email': EmailKeymap.defaultKeymap,
-      'url': UrlKeymap.defaultKeymap,
-      'password': PasswordKeymap.defaultKeymap,
-      'digit pad': DigitPadKeymap.defaultKeymap,
-      'phone': PhoneKeymap.defaultKeymap,
-      'date time': DateTimeKeymap.defaultKeymap,
-      'decimal': NumericKeymap.decimalKeymap,
-      'signed': NumericKeymap.signedKeymap,
+    final keymaps = <String, Keymap>{
+      'letters': UsEnKeymap.standard,
+      'email': EmailKeymap.standard,
+      'url': UrlKeymap.standard,
+      'password': PasswordKeymap.standard,
+      'digit pad': DigitPadKeymap.standard,
+      'phone': PhoneKeymap.standard,
+      'date time': DateTimeKeymap.standard,
+      'decimal': NumericKeymap.decimal,
+      'signed': NumericKeymap.signed,
     };
 
     test('names are unique', () {
@@ -215,13 +209,13 @@ void main() {
       () {
         for (final entry in keymaps.entries) {
           final keymap = entry.value;
-          for (final layer in keymap.layers.values) {
+          for (final layer in keymap.layers) {
             final keys = layer.bindings.values.toList();
             for (final key in keys) {
               final action = key.action;
               if (action is LayerToAction) {
                 expect(
-                  keymap.layers.containsKey(action.layerName),
+                  keymap.layer(action.layerName) != null,
                   isTrue,
                   reason: '${entry.key}: ${layer.name} -> ${action.layerName}',
                 );
@@ -247,7 +241,7 @@ void main() {
 
     test('layer keys are action-toned and Enter carries primary', () {
       for (final entry in keymaps.entries) {
-        for (final layer in entry.value.layers.values) {
+        for (final layer in entry.value.layers) {
           for (final key in layer.bindings.values) {
             if (key.action is LayerToAction) {
               // Main layer keys are layer-toned; secondary ones are
@@ -271,32 +265,34 @@ void main() {
     });
 
     test('the numbers bottom strip shares one tone per category', () {
-      final numbers = UsEnKeymap.defaultKeymap.layers['numbers']!;
-      KeyBinding byId(String id) => numbers.bindings[KeyId(id)]!;
+      final numbers = UsEnKeymap.standard.layer('numbers')!;
+      KeyBinding byId(String id) => numbers.bindings[id]!;
       // Strip punctuation is action-toned, like the operator strip.
       expect(byId('numbers.bottom:=').effectiveRole, KeyRole.action);
       expect(byId('numbers.bottom:.').effectiveRole, KeyRole.action);
       expect(byId('numbers.comma').effectiveRole, KeyRole.action);
-      // The big digit stays character-toned; the main layer key is a
-      // pill, the secondary one action-toned and square.
+      // The big digit stays character-toned; the main layer key is a layer
+      // key, the secondary one action-toned.
       expect(byId('numbers.0').effectiveRole, KeyRole.character);
       expect(byId('numbers.symbols').effectiveRole, KeyRole.action);
       expect(byId('numbers.abc').effectiveRole, KeyRole.layer);
     });
 
     test('email and URL offer the same domain endings', () {
-      List<String> domainsOf(KeyboardKeymap keymap) {
-        final period = keymap.layers['default']!.bindings.values.singleWhere(
-          (key) => key.label == '.',
-        );
+      List<String> domainsOf(Keymap keymap) {
+        final period = keymap
+            .layer('default')!
+            .bindings
+            .values
+            .singleWhere((key) => key.label == '.');
         return [
           for (final alternate in period.alternates)
-            (alternate.action as CharacterAction).value,
+            (alternate.action as CharacterAction).character,
         ];
       }
 
-      final emailDomains = domainsOf(EmailKeymap.defaultKeymap);
-      expect(domainsOf(UrlKeymap.defaultKeymap), emailDomains);
+      final emailDomains = domainsOf(EmailKeymap.standard);
+      expect(domainsOf(UrlKeymap.standard), emailDomains);
       expect(
         emailDomains,
         containsAll([
@@ -313,35 +309,34 @@ void main() {
     });
 
     test('field punctuation is held on the replaced keys', () {
-      final emailAt = EmailKeymap
-          .defaultKeymap
-          .layers['default']!
+      final emailAt = EmailKeymap.standard
+          .layer('default')!
           .bindings
           .values
           .singleWhere((key) => key.label == '@');
       expect([
-        for (final a in emailAt.alternates) (a.action as CharacterAction).value,
+        for (final a in emailAt.alternates)
+          (a.action as CharacterAction).character,
       ], contains('#'));
 
-      final urlSlash = UrlKeymap
-          .defaultKeymap
-          .layers['default']!
+      final urlSlash = UrlKeymap.standard
+          .layer('default')!
           .bindings
           .values
           .singleWhere((key) => key.label == '/');
       expect([
         for (final a in urlSlash.alternates)
-          (a.action as CharacterAction).value,
+          (a.action as CharacterAction).character,
       ], contains(','));
     });
 
     test('derived layers keep the letter frame', () {
       for (final keymap in [
-        EmailKeymap.defaultKeymap,
-        UrlKeymap.defaultKeymap,
-        PasswordKeymap.defaultKeymap,
+        EmailKeymap.standard,
+        UrlKeymap.standard,
+        PasswordKeymap.standard,
       ]) {
-        final layer = keymap.layers[keymap.defaultLayerName]!;
+        final layer = keymap.layer(keymap.defaultLayerName)!;
         final rows = keymap.layoutFor(layer.layoutId)!.root as ColumnNode;
         final lastRow = (rows.children.last.node as RowNode).children;
         expect(lastRow.length, 5);

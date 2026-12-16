@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -105,9 +106,9 @@ void main() {
     final keyboardController = tester
         .widget<LayeredKeyboard>(keyboard)
         .controller;
-    keyboardController.tapKey(
-      const KeyBinding(action: KeyboardAction.selectAll()),
-    );
+    KeyboardRuntime.of(
+      keyboardController,
+    ).tapBinding(const KeyBinding(action: KeyboardAction.selectAll()));
     await tester.pumpAndSettle();
 
     expect(seen, isNotEmpty);

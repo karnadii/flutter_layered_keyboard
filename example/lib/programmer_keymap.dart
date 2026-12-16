@@ -24,19 +24,14 @@ abstract final class ProgrammerKeymap {
   static const String adjustLayerName = 'adjust';
 
   /// The programmer keymap.
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Programmer ZMK',
     defaultLayerName: baseLayerName,
-    layers: {
-      baseLayerName: _base,
-      lowerLayerName: _lower,
-      raiseLayerName: _raise,
-      adjustLayerName: _adjust,
-    },
+    layers: [_base, _lower, _raise, _adjust],
     conditionalLayers: [
       const ConditionalLayer(
-        ifLayers: {lowerLayerName, raiseLayerName},
-        thenLayer: adjustLayerName,
+        ifLayerNames: {lowerLayerName, raiseLayerName},
+        thenLayerName: adjustLayerName,
       ),
     ],
   );
@@ -160,7 +155,7 @@ abstract final class ProgrammerKeymap {
             hold: KeyboardAction.layerMomentary(raiseLayerName),
           ),
           label: '',
-          hintLabel: 'NAV',
+          legends: {KeyLegendPosition.topRight: KeyLegend('NAV')},
 
           role: KeyRole.space,
           semanticLabel: 'Space, hold for navigation layer',
@@ -172,7 +167,6 @@ abstract final class ProgrammerKeymap {
         label: '/',
         shiftedLabel: '?',
         shiftedAction: KeyboardAction.character('?'),
-        hintLabel: '?',
       ),
       const RowSpan(
         KeyBinding(
@@ -192,70 +186,60 @@ abstract final class ProgrammerKeymap {
         label: '1',
         shiftedLabel: '!',
         shiftedAction: KeyboardAction.character('!'),
-        hintLabel: '!',
       ),
       const KeyBinding(
         action: KeyboardAction.character('2'),
         label: '2',
         shiftedLabel: '@',
         shiftedAction: KeyboardAction.character('@'),
-        hintLabel: '@',
       ),
       const KeyBinding(
         action: KeyboardAction.character('3'),
         label: '3',
         shiftedLabel: '#',
         shiftedAction: KeyboardAction.character('#'),
-        hintLabel: '#',
       ),
       const KeyBinding(
         action: KeyboardAction.character('4'),
         label: '4',
         shiftedLabel: '\$',
         shiftedAction: KeyboardAction.character('\$'),
-        hintLabel: '\$',
       ),
       const KeyBinding(
         action: KeyboardAction.character('5'),
         label: '5',
         shiftedLabel: '%',
         shiftedAction: KeyboardAction.character('%'),
-        hintLabel: '%',
       ),
       const KeyBinding(
         action: KeyboardAction.character('6'),
         label: '6',
         shiftedLabel: '^',
         shiftedAction: KeyboardAction.character('^'),
-        hintLabel: '^',
       ),
       const KeyBinding(
         action: KeyboardAction.character('7'),
         label: '7',
         shiftedLabel: '&',
         shiftedAction: KeyboardAction.character('&'),
-        hintLabel: '&',
       ),
       const KeyBinding(
         action: KeyboardAction.character('8'),
         label: '8',
         shiftedLabel: '*',
         shiftedAction: KeyboardAction.character('*'),
-        hintLabel: '*',
       ),
       const KeyBinding(
         action: KeyboardAction.character('9'),
         label: '9',
         shiftedLabel: '(',
         shiftedAction: KeyboardAction.character('('),
-        hintLabel: '(',
       ),
       const KeyBinding(
         action: KeyboardAction.character('0'),
         label: '0',
         shiftedLabel: ')',
         shiftedAction: KeyboardAction.character(')'),
-        hintLabel: ')',
       ),
     ],
     [
@@ -264,70 +248,60 @@ abstract final class ProgrammerKeymap {
         label: '-',
         shiftedLabel: '_',
         shiftedAction: KeyboardAction.character('_'),
-        hintLabel: '_',
       ),
       const KeyBinding(
         action: KeyboardAction.character('='),
         label: '=',
         shiftedLabel: '+',
         shiftedAction: KeyboardAction.character('+'),
-        hintLabel: '+',
       ),
       const KeyBinding(
         action: KeyboardAction.character('['),
         label: '[',
         shiftedLabel: '{',
         shiftedAction: KeyboardAction.character('{'),
-        hintLabel: '{',
       ),
       const KeyBinding(
         action: KeyboardAction.character(']'),
         label: ']',
         shiftedLabel: '}',
         shiftedAction: KeyboardAction.character('}'),
-        hintLabel: '}',
       ),
       const KeyBinding(
         action: KeyboardAction.character('\\'),
         label: '\\',
         shiftedLabel: '|',
         shiftedAction: KeyboardAction.character('|'),
-        hintLabel: '|',
       ),
       const KeyBinding(
         action: KeyboardAction.character(';'),
         label: ';',
         shiftedLabel: ':',
         shiftedAction: KeyboardAction.character(':'),
-        hintLabel: ':',
       ),
       const KeyBinding(
         action: KeyboardAction.character('\''),
         label: '\'',
         shiftedLabel: '"',
         shiftedAction: KeyboardAction.character('"'),
-        hintLabel: '"',
       ),
       const KeyBinding(
         action: KeyboardAction.character('`'),
         label: '`',
         shiftedLabel: '~',
         shiftedAction: KeyboardAction.character('~'),
-        hintLabel: '~',
       ),
       const KeyBinding(
         action: KeyboardAction.character(','),
         label: ',',
         shiftedLabel: '<',
         shiftedAction: KeyboardAction.character('<'),
-        hintLabel: '<',
       ),
       const KeyBinding(
         action: KeyboardAction.character('.'),
         label: '.',
         shiftedLabel: '>',
         shiftedAction: KeyboardAction.character('>'),
-        hintLabel: '>',
       ),
     ],
     [
@@ -376,7 +350,7 @@ abstract final class ProgrammerKeymap {
           hold: KeyboardAction.modifier(ModifierType.ctrl),
         ),
         label: '⇥',
-        hintLabel: 'Ctrl',
+        legends: {KeyLegendPosition.topRight: KeyLegend('Ctrl')},
         role: KeyRole.action,
         semanticLabel: 'Tab, hold for Control',
       ),

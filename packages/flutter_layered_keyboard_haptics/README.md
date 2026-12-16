@@ -17,7 +17,7 @@ vibrates also there, and a strength setting says how hard.
 ## Install
 
 ```sh
-flutter pub add flutter_layered_keyboard_haptics:^0.1.0-dev.1
+flutter pub add flutter_layered_keyboard_haptics:^0.1.0-dev.2
 ```
 
 It publishes `KeyboardVibrationFeedback`, a `KeyboardFeedback` for the
@@ -47,11 +47,11 @@ feedback it is passed as; combine it with the core's click with
 
 | Mode | Android | iOS |
 | --- | --- | --- |
-| `followSystem` (default) | The system's key effects (`KEYBOARD_PRESS`, `SEGMENT_TICK` and their older forms), so the phone's touch vibration setting governs. `strength` is ignored. | Feedback generators at `strength` as intensity. |
+| `followSystem` (default) | The system's key effects (`KEYBOARD_PRESS`, `SEGMENT_TICK` and their older forms), so the phone's touch vibration setting governs. Positive `strength` uses the system intensity; zero is silent. | Feedback generators at `strength` as intensity. |
 | `always` | Vibration pulses of its own, also where touch vibration is off. | The same as `followSystem`: iOS has no public way around its own switch. |
 | `off` | Nothing. | Nothing. |
 
-`strength` is 0 to 1. A key press is a short full pulse, a detent or a
+`strength` is 0 to 1; zero is silent in every mode. A key press is a short full pulse, a detent or a
 cursor move a lighter tick, and a long press, a modifier, a gesture or a
 deleted word a longer one; a release gets nothing. Detents answer at most
 once per 30 ms, as in the core. Where a phone has no amplitude control,
@@ -68,7 +68,9 @@ choice, rather than deciding for them.
 
 For a settings page, `VibrationCapabilities.load()` reports whether the
 phone has a motor, whether its strength can be set, and whether touch
-vibration is on (null where the platform does not say):
+vibration is on (null where the platform does not say). On iOS the
+flags reflect whether the hardware supports haptics; the touch setting is
+unknown:
 
 ```dart
 final capabilities = await VibrationCapabilities.load();

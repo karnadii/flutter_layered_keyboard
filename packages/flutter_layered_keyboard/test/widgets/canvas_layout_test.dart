@@ -2,17 +2,17 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-KeyboardKeymap _keymap(String name, KeyboardLayout layout) => KeyboardKeymap(
+Keymap _keymap(String name, KeyboardLayout layout) => Keymap(
   name: name,
   defaultLayerName: 'default',
-  layouts: {layout.id: layout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: [layout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: layout.id,
-      bindings: {for (final id in layout.keyIds) id: KeyBinding.char(id.value)},
+      bindings: {for (final id in layout.keyIds) id: KeyBinding.character(id)},
     ),
-  },
+  ],
 );
 
 class _Harness {
@@ -27,7 +27,7 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester,
-  KeyboardKeymap keymap, {
+  Keymap keymap, {
   KeyShapeHitPolicy policy = KeyShapeHitPolicy.nearest,
   double width = 400,
   double? height,
@@ -46,10 +46,10 @@ Future<_Harness> _pump(
             width: width,
             child: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
-              shapeHitPolicy: policy,
-              height: height,
+              behavior: KeyboardBehavior(shapeHitPolicy: policy),
+              sizing: KeyboardSizing.stretched(height: height),
               keyBuilder: keyBuilder,
             ),
           ),
@@ -63,14 +63,13 @@ Future<_Harness> _pump(
 
 Rect _cell(WidgetTester tester, String label) => tester.getRect(
   find.byWidgetPredicate(
-    (widget) =>
-        widget is LayeredKeyboardKey && widget.definition.label == label,
+    (widget) => widget is LayeredKeyboardKey && widget.binding.label == label,
   ),
 );
 
 List<String> _labels(WidgetTester tester) => tester
     .widgetList<LayeredKeyboardKey>(find.byType(LayeredKeyboardKey))
-    .map((key) => key.definition.label!)
+    .map((key) => key.binding.label!)
     .toList();
 
 const _gamepad = KeyboardLayout(
@@ -80,49 +79,49 @@ const _gamepad = KeyboardLayout(
     height: 6,
     children: [
       // D-pad cluster on the left.
-      PlacedChild(KeySlot(KeyId('up')), x: 1, y: 1, width: 1, height: 1),
-      PlacedChild(KeySlot(KeyId('left')), x: 0, y: 2, width: 1, height: 1),
-      PlacedChild(KeySlot(KeyId('right')), x: 2, y: 2, width: 1, height: 1),
-      PlacedChild(KeySlot(KeyId('down')), x: 1, y: 3, width: 1, height: 1),
+      CanvasChild(KeySlot('up'), x: 1, y: 1, width: 1, height: 1),
+      CanvasChild(KeySlot('left'), x: 0, y: 2, width: 1, height: 1),
+      CanvasChild(KeySlot('right'), x: 2, y: 2, width: 1, height: 1),
+      CanvasChild(KeySlot('down'), x: 1, y: 3, width: 1, height: 1),
       // Start and Select between the clusters.
-      PlacedChild(
-        KeySlot(KeyId('select'), shape: KeyShape.stadium()),
+      CanvasChild(
+        KeySlot('select', shape: KeyShape.stadium()),
         x: 3.5,
         y: 2,
         width: 1,
         height: 0.75,
       ),
-      PlacedChild(
-        KeySlot(KeyId('start'), shape: KeyShape.stadium()),
+      CanvasChild(
+        KeySlot('start', shape: KeyShape.stadium()),
         x: 3.5,
         y: 3.25,
         width: 1,
         height: 0.75,
       ),
       // Face buttons in a diamond on the right.
-      PlacedChild(
-        KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
+      CanvasChild(
+        KeySlot('y', shape: KeyShape.ellipse()),
         x: 6,
         y: 1,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
+      CanvasChild(
+        KeySlot('x', shape: KeyShape.ellipse()),
         x: 5,
         y: 2,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('b'), shape: KeyShape.ellipse()),
+      CanvasChild(
+        KeySlot('b', shape: KeyShape.ellipse()),
         x: 7,
         y: 2,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
-        KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
+      CanvasChild(
+        KeySlot('a', shape: KeyShape.ellipse()),
         x: 6,
         y: 3,
         width: 1,
@@ -169,23 +168,17 @@ void main() {
         height: 1,
         children: [
           // Listed first, so it paints below.
-          PlacedChild(
-            KeySlot(KeyId('under')),
-            x: 0.5,
-            y: 0,
-            width: 1,
-            height: 1,
-          ),
+          CanvasChild(KeySlot('under'), x: 0.5, y: 0, width: 1, height: 1),
           // Listed last, so it paints on top.
-          PlacedChild(KeySlot(KeyId('over')), x: 0, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('over'), x: 0, y: 0, width: 1, height: 1),
         ],
       ),
     );
     final harness = await _pump(
       tester,
       _keymap('overlap', layout),
-      keyBuilder: (context, definition, child) => CustomPaint(
-        painter: _PaintRecorder(definition.label!, painted),
+      keyBuilder: (context, binding, child) => CustomPaint(
+        painter: _PaintRecorder(binding.label!, painted),
         child: child,
       ),
     );
@@ -231,14 +224,14 @@ void main() {
         width: 2,
         height: 1,
         children: [
-          PlacedChild(
-            KeySlot(KeyId('circle'), shape: KeyShape.ellipse()),
+          CanvasChild(
+            KeySlot('circle', shape: KeyShape.ellipse()),
             x: 0,
             y: 0,
             width: 1,
             height: 1,
           ),
-          PlacedChild(KeySlot(KeyId('plain')), x: 1, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('plain'), x: 1, y: 0, width: 1, height: 1),
         ],
       ),
     );
@@ -272,8 +265,8 @@ void main() {
         width: 4,
         height: 1,
         children: [
-          PlacedChild(KeySlot(KeyId('a')), x: 0, y: 0, width: 1, height: 1),
-          PlacedChild(KeySlot(KeyId('b')), x: 3, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('b'), x: 3, y: 0, width: 1, height: 1),
         ],
       ),
     );
@@ -299,13 +292,7 @@ void main() {
             width: 2,
             height: 1,
             children: [
-              PlacedChild(
-                KeySlot(KeyId('canvas')),
-                x: 0,
-                y: 0,
-                width: 2,
-                height: 1,
-              ),
+              CanvasChild(KeySlot('canvas'), x: 0, y: 0, width: 2, height: 1),
             ],
           ),
           1,
@@ -315,7 +302,7 @@ void main() {
             id: 'ops',
             axis: Axis.horizontal,
             visibleUnits: 2,
-            children: [KeySlot(KeyId('strip-a')), KeySlot(KeyId('strip-b'))],
+            children: [KeySlot('strip-a'), KeySlot('strip-b')],
           ),
           1,
         ),

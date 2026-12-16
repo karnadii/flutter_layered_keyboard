@@ -11,7 +11,7 @@ import 'keyboard_action.dart';
 /// labels in every mode.
 @internal
 bool isUppercaseableAlternate(KeyboardAction action) =>
-    action is CharacterAction && action.value.length == 1;
+    action is CharacterAction && action.character.length == 1;
 
 /// Resolves the visible label of [alternate].
 ///
@@ -64,11 +64,11 @@ enum AlternatePopupOrientation {
 /// One choice offered by a long press on a key.
 ///
 /// ```dart
-/// KeyBinding.char(
+/// KeyBinding.character(
 ///   'u',
 ///   alternates: [
-///     KeyAlternate.char('7'),
-///     KeyAlternate.char('ü'),
+///     KeyAlternate.character('7'),
+///     KeyAlternate.character('ü'),
 ///   ],
 /// )
 /// ```
@@ -84,7 +84,7 @@ class KeyAlternate {
   });
 
   /// Creates a choice that types a character.
-  KeyAlternate.char(
+  KeyAlternate.character(
     String value, {
     String? label,
     this.semanticLabel,

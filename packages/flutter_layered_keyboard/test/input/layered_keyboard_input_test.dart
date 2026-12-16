@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/input/keyboard_back_handler.dart';
 import 'package:flutter_layered_keyboard/src/input/keyboard_switch_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -100,7 +101,7 @@ void main() {
 
       await press(tester, actionKey<EnterAction>());
 
-      expect(shownKeymap(tester), NumericKeymap.decimalKeymap);
+      expect(shownKeymap(tester), NumericKeymap.decimal);
       expect(changes, isEmpty);
     });
 
@@ -111,7 +112,9 @@ void main() {
       await focusField(tester);
       final node = FocusManager.instance.primaryFocus;
 
-      LayeredKeyboardInput.of(tester.element(find.byType(TextField))).hide();
+      LayeredKeyboardInput.of(
+        tester.element(find.byType(TextField)),
+      ).hideKeyboard();
       await tester.pumpAndSettle();
       expect(keyboard, findsNothing);
       expect(FocusManager.instance.primaryFocus, node);
@@ -239,7 +242,7 @@ void main() {
         inputApp(
           body: TextField(controller: text),
           onKey: (event, details) => switch (event.effectiveAction) {
-            CharacterAction(value: 'q') => true,
+            CharacterAction(character: 'q') => true,
             _ => false,
           },
         ),
@@ -332,13 +335,13 @@ void main() {
       await tester.pumpWidget(
         inputApp(
           body: LayeredKeyboardInputOptions(
-            keymap: DigitPadKeymap.defaultKeymap,
+            keymap: DigitPadKeymap.standard,
             child: const TextField(),
           ),
         ),
       );
       await focusField(tester);
-      expect(shownKeymap(tester), DigitPadKeymap.defaultKeymap);
+      expect(shownKeymap(tester), DigitPadKeymap.standard);
     });
 
     testWidgets('a password has no press previews', (tester) async {
@@ -355,8 +358,8 @@ void main() {
         ),
       );
       await focusField(tester);
-      bool previews() =>
-          tester.widget<LayeredKeyboard>(keyboard).showPressPopups;
+      bool? previews() =>
+          tester.widget<LayeredKeyboard>(keyboard).behavior.showPressPopups;
       expect(previews(), isTrue);
 
       update(() => obscure = true);
@@ -418,7 +421,7 @@ void main() {
     testWidgets('disabled leaves fields to the device', (tester) async {
       final platform = recordPlatformTextInput(tester);
       await tester.pumpWidget(
-        inputApp(enabled: false, body: const TextField()),
+        inputApp(isEnabled: false, body: const TextField()),
       );
 
       await focusField(tester);
@@ -438,7 +441,7 @@ void main() {
       text.selection = const TextSelection.collapsed(offset: 2);
 
       platform.clear();
-      await tester.pumpWidget(inputApp(enabled: false, body: field));
+      await tester.pumpWidget(inputApp(isEnabled: false, body: field));
       await tester.pumpAndSettle();
       expect(platform, contains('client:text'));
       expect(keyboard, findsNothing);
@@ -474,7 +477,7 @@ void main() {
         ..devicePixelRatio = 1;
       await tester.pumpWidget(
         inputApp(
-          enabled: false,
+          isEnabled: false,
           onEnabledChanged: asked.add,
           body: ListView(
             children: const [
@@ -631,6 +634,291 @@ void main() {
       expect(keyboard, findsNothing);
       expect(find.byType(TextField), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets(
+      'predictive back commit ignores unclaimed gestures and hidden keyboard',
+      (tester) async {
+        final isVisible = ValueNotifier<bool>(false);
+        addTearDown(isVisible.dispose);
+        var backCalls = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => KeyboardBackHandler(
+              isVisible: isVisible,
+              onBack: () => backCalls++,
+              child: child!,
+            ),
+            home: const Scaffold(body: TextField()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        Future<void> gesture(String method) =>
+            tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+              SystemChannels.backGesture.name,
+              SystemChannels.backGesture.codec.encodeMethodCall(
+                MethodCall(method, <String, Object?>{
+                  'touchOffset': <double>[5, 300],
+                  'progress': 0.0,
+                  'swipeEdge': 0,
+                }),
+              ),
+              (_) {},
+            );
+
+        // Handler did not claim start because keyboard is hidden.
+        await gesture('startBackGesture');
+        await gesture('commitBackGesture');
+        await tester.pump();
+        expect(backCalls, 0);
+
+        // Keyboard hides between start and commit.
+        isVisible.value = true;
+        await tester.pump();
+        await gesture('startBackGesture');
+        isVisible.value = false;
+        await tester.pump();
+        await gesture('commitBackGesture');
+        await tester.pump();
+        expect(backCalls, 0);
+
+        // Two consecutive starts without cancel/commit do not leak a blocker.
+        final navigator = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: navigator,
+            builder: (context, child) => KeyboardBackHandler(
+              isVisible: isVisible,
+              onBack: () => backCalls++,
+              child: child!,
+            ),
+            home: const Scaffold(body: Text('home')),
+          ),
+        );
+        navigator.currentState!
+            .push(
+              MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: TextField()),
+              ),
+            )
+            .ignore();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(TextField));
+        await tester.pumpAndSettle();
+        isVisible.value = true;
+        await tester.pump();
+
+        await gesture('startBackGesture');
+        await gesture('startBackGesture');
+        await gesture('cancelBackGesture');
+        await tester.pump();
+
+        isVisible.value = false;
+        await tester.pump();
+        expect(await navigator.currentState!.maybePop(), isTrue);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+  });
+
+  group('without copying the builder', () {
+    testWidgets('theme, obscured previews, Enter action and feedback come from '
+        'the input', (tester) async {
+      final feedback = _RecordingFeedback();
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => LayeredKeyboardInput(
+            theme: KeyboardTheme.materialDark,
+            feedback: feedback,
+            child: child!,
+          ),
+          home: const Scaffold(
+            body: TextField(
+              obscureText: true,
+              textInputAction: TextInputAction.search,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      expect(keyboard, findsOneWidget);
+      final keyboardWidget = tester.widget<LayeredKeyboard>(keyboard);
+      expect(keyboardWidget.theme, KeyboardTheme.materialDark);
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope),
+      );
+      expect(
+        scope.theme.board.backgroundColor,
+        KeyboardTheme.materialDark.board.backgroundColor,
+      );
+      expect(scope.showPressPopups, isFalse);
+      expect(scope.textInputAction, TextInputAction.search);
+
+      final gesture = await tester.startGesture(tester.getCenter(charKey('a')));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(LayeredKeyboardWidgetKeys.pressPopup), findsNothing);
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(feedback.pressed, greaterThan(0));
+      expect(feedback.events.any((event) => event.isObscured), isTrue);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a custom builder still gets field values from the scope', (
+      tester,
+    ) async {
+      final feedback = _RecordingFeedback();
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => LayeredKeyboardInput(
+            feedback: feedback,
+            keyboardBuilder: (context, details) => LayeredKeyboard(
+              controller: details.controller,
+              theme: KeyboardTheme.materialDark,
+            ),
+            child: child!,
+          ),
+          home: const Scaffold(
+            body: TextField(
+              obscureText: true,
+              textInputAction: TextInputAction.search,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope),
+      );
+      expect(scope.showPressPopups, isFalse);
+      expect(scope.textInputAction, TextInputAction.search);
+
+      await tester.tap(charKey('a'));
+      await tester.pumpAndSettle();
+      expect(feedback.pressed, greaterThan(0));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('explicit press popups win over an obscured field', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => LayeredKeyboardInput(
+            behavior: const KeyboardBehavior(showPressPopups: true),
+            child: child!,
+          ),
+          home: const Scaffold(body: TextField(obscureText: true)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope),
+      );
+      expect(scope.showPressPopups, isTrue);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the input language chooses keymap and words', (tester) async {
+      final french = KeyboardLanguage.builtIns.firstWhere(
+        (language) => language.id == 'fr',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) =>
+              LayeredKeyboardInput(language: french, child: child!),
+          home: const Scaffold(body: TextField()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      expect(shownKeymap(tester), FrenchKeymap.standard);
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope),
+      );
+      expect(scope.strings, french.strings);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+      'changing the input language updates the active keymap without refocusing',
+      (tester) async {
+        final english = KeyboardLanguage.builtIns.firstWhere(
+          (language) => language.id == 'en',
+        );
+        final french = KeyboardLanguage.builtIns.firstWhere(
+          (language) => language.id == 'fr',
+        );
+        var currentLanguage = english;
+        late StateSetter update;
+
+        await tester.pumpWidget(
+          StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return MaterialApp(
+                builder: (context, child) => LayeredKeyboardInput(
+                  language: currentLanguage,
+                  child: child!,
+                ),
+                home: const Scaffold(body: TextField()),
+              );
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(TextField));
+        await tester.pumpAndSettle();
+        expect(shownKeymap(tester), UsEnKeymap.standard);
+
+        update(() => currentLanguage = french);
+        await tester.pumpAndSettle();
+
+        expect(shownKeymap(tester), FrenchKeymap.standard);
+        final scope = tester.widget<LayeredKeyboardScope>(
+          find.byType(LayeredKeyboardScope),
+        );
+        expect(scope.strings, french.strings);
+      },
+    );
+
+    testWidgets('options language chooses keymap and words for its field', (
+      tester,
+    ) async {
+      final french = KeyboardLanguage.builtIns.firstWhere(
+        (language) => language.id == 'fr',
+      );
+      await tester.pumpWidget(
+        inputApp(
+          body: LayeredKeyboardInputOptions(
+            language: french,
+            child: const TextField(),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      expect(shownKeymap(tester), FrenchKeymap.standard);
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope),
+      );
+      expect(scope.strings, french.strings);
+      await tester.pumpAndSettle();
+    });
   });
 
   testWidgets('removing the input gives the device keyboard back', (

@@ -2,28 +2,30 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../devices/fake_device_output.dart';
+
 const _layout = KeyboardLayout(
   'sensors',
-  RowNode([LayoutChild.flex(RegionSlot('pad'), 1)]),
+  RowNode([LayoutChild.flex(SensorSlot('pad'), 1)]),
 );
 
-KeyboardKeymap _keymap(
+Keymap _keymap(
   KeyboardSensor sensor,
   SensorBinding binding, {
-  Map<KeyId, KeyBinding> bindings = const {},
-}) => KeyboardKeymap(
+  Map<String, KeyBinding> bindings = const {},
+}) => Keymap(
   name: 'sensors',
   defaultLayerName: 'default',
-  layouts: const {'sensors': _layout},
+  layouts: const [_layout],
   sensors: {'pad': sensor},
-  layers: {
-    'default': KeyboardLayer(
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: 'sensors',
       bindings: bindings,
       sensorBindings: {'pad': binding},
     ),
-  },
+  ],
 );
 
 Matcher _stateError(String message) => throwsA(
@@ -37,12 +39,12 @@ Matcher _stateError(String message) => throwsA(
 void _accepts(
   KeyboardSensor sensor,
   SensorBinding binding, [
-  EmulatedDevices? devices,
+  FakeDeviceOutput? output,
 ]) {
-  if (devices != null) addTearDown(devices.dispose);
+  if (output != null) addTearDown(output.dispose);
   final controller = LayeredKeyboardController(
     keymap: _keymap(sensor, binding),
-    devices: devices,
+    deviceOutput: output,
   );
   addTearDown(controller.dispose);
 }
@@ -51,13 +53,13 @@ void _rejects(
   KeyboardSensor sensor,
   SensorBinding binding,
   Matcher matcher, [
-  EmulatedDevices? devices,
+  FakeDeviceOutput? output,
 ]) {
-  if (devices != null) addTearDown(devices.dispose);
+  if (output != null) addTearDown(output.dispose);
   expect(
     () => LayeredKeyboardController(
       keymap: _keymap(sensor, binding),
-      devices: devices,
+      deviceOutput: output,
     ),
     matcher,
   );
@@ -81,7 +83,7 @@ void main() {
         const JoystickSensor(),
         const MotionBinding.leftStick(),
         gamepad,
-        EmulatedDevices(),
+        FakeDeviceOutput(),
       );
       _rejects(const DPadSensor(), const DirectionBinding.hat(), gamepad);
       _rejects(
@@ -96,25 +98,24 @@ void main() {
         const JoystickSensor(),
         const MotionBinding.axes(x: AuxiliaryAxis.twist),
         _stateError('twist'),
-        EmulatedDevices(gamepad: const EmulatedGamepadConfig()),
+        FakeDeviceOutput(hasGamepad: true),
       );
       for (final sensor in const [TriggerSensor(), KnobSensor()]) {
         _rejects(
           sensor,
           const MotionBinding.axis(AuxiliaryAxis.dial),
           _stateError('dial'),
-          EmulatedDevices(gamepad: const EmulatedGamepadConfig()),
+          FakeDeviceOutput(hasGamepad: true),
         );
       }
       _accepts(
         const JoystickSensor(),
         const MotionBinding.axes(x: AuxiliaryAxis.twist),
-        EmulatedDevices(
-          gamepad: const EmulatedGamepadConfig(
-            auxiliaryAxes: {
-              AuxiliaryAxis.twist: AuxiliaryAxisConfig(isBipolar: true),
-            },
-          ),
+        FakeDeviceOutput(
+          hasGamepad: true,
+          auxiliaryAxes: {
+            AuxiliaryAxis.twist: (min: -1.0, max: 1.0, restingValue: 0.0),
+          },
         ),
       );
     });
@@ -127,21 +128,19 @@ void main() {
         horizontal,
         scroll,
         _stateError('horizontal'),
-        EmulatedDevices(mouse: const EmulatedMouseConfig()),
+        FakeDeviceOutput(mouseButtons: 3),
       );
       _accepts(
         horizontal,
         scroll,
-        EmulatedDevices(
-          mouse: const EmulatedMouseConfig(hasHorizontalWheel: true),
-        ),
+        FakeDeviceOutput(mouseButtons: 3, hasHorizontalWheel: true),
       );
       for (final sensor in const [JoystickSensor(), PointingStickSensor()]) {
         _rejects(sensor, const MotionBinding.mouse(), _stateError('mouse'));
         _accepts(
           sensor,
           const MotionBinding.mouse(),
-          EmulatedDevices(mouse: const EmulatedMouseConfig()),
+          FakeDeviceOutput(mouseButtons: 3),
         );
       }
     });
@@ -173,9 +172,7 @@ void main() {
       _accepts(
         const TouchpadSensor(),
         const TouchpadBinding(motion: TouchpadMotion.multiTouch),
-        EmulatedDevices(
-          touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
-        ),
+        FakeDeviceOutput(hasTouchpad: true),
       );
     });
 
@@ -186,16 +183,16 @@ void main() {
           threeFingerUp: KeyboardAction.gamepadButton(GamepadButton.south),
         ),
         _stateError('gamepad'),
-        EmulatedDevices(mouse: const EmulatedMouseConfig()),
+        FakeDeviceOutput(mouseButtons: 3),
       );
     });
 
     test('a new keymap is validated like the first', () {
-      final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
-      addTearDown(devices.dispose);
+      final output = FakeDeviceOutput(mouseButtons: 3);
+      addTearDown(output.dispose);
       final controller = LayeredKeyboardController(
         keymap: _keymap(const TouchpadSensor(), const TouchpadBinding()),
-        devices: devices,
+        deviceOutput: output,
       );
       addTearDown(controller.dispose);
       expect(

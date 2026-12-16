@@ -1,15 +1,14 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../input/text_target.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
+import 'input_stage.dart';
 
 /// Composes Hangul jamo into syllables in the target's composing range.
 ///
-/// The stage runs before the word stage, and only while the default
-/// word composer is in charge: a host that plugs in its own word
-/// composer keeps full ownership of input methods. It works
+/// The Korean built-in language carries one as its input stage, and a
+/// host can add one to an `InputComposer`'s stages itself. It works
 /// from the composing text itself, so it needs no dictionary: jamo
 /// from the Korean keymap compose by the Unicode syllable rules
 /// (initial + medial + final, compound medials and finals, and the
@@ -19,31 +18,33 @@ import '../models/layered_keyboard_event.dart';
 /// Everything else delegates to the default composing behavior: a
 /// Latin word already composing keeps extending, and any other action
 /// commits the composed text and lets the pipeline go on.
-@internal
-class HangulStage {
+final class HangulStage implements InputStage {
   /// Creates a stage with nothing being composed.
   HangulStage();
 
   TextRange? _active;
   TextEditingValue? _expected;
 
-  /// Forgets the composed syllable, as when the word ends.
+  @override
   void reset() {
     _active = null;
     _expected = null;
   }
+
+  @override
+  void dispose() => reset();
 
   /// Runs [event] through Hangul composition on [target].
   ///
   /// Returns true when the event is done: a jamo was composed, or a
   /// Backspace decomposed the syllable. A non-jamo event commits any
   /// composed text and returns false, so the pipeline types it after.
-  @internal
+  @override
   bool handle(LayeredKeyboardEvent event, TextTarget target) {
     final value = target.value;
     if (_expected != null && value != _expected) reset();
     final composing = value.composing;
-    final hasComposing = composing.isValid && !composing.isCollapsed;
+    final hasComposing = _hasComposingIn(value);
     final atEnd =
         hasComposing &&
         value.selection.isValid &&
@@ -55,7 +56,7 @@ class HangulStage {
     final action = event.effectiveAction;
 
     if (action is CharacterAction) {
-      final char = event.character ?? action.value;
+      final char = event.character ?? action.character;
       if (_isJamo(char)) {
         return _typeJamo(
           target,
@@ -123,7 +124,7 @@ class HangulStage {
     if (hasComposing) target.finishComposing();
     target.setComposing(char);
     final after = target.value;
-    _active = after.composing.isValid && !after.composing.isCollapsed
+    _active = _hasComposingIn(after)
         ? TextRange(start: after.composing.start, end: after.composing.end)
         : null;
     _expected = after;
@@ -161,12 +162,12 @@ class HangulStage {
 
   /// The default composing behavior, for words that are not Hangul:
   /// extend the composing range, shorten it on Backspace, and commit
-  /// it for anything else. Copied from the pipeline's default word
-  /// composer so this stage can sit in front of it.
+  /// it for anything else. Copied from the pipeline's default stage so
+  /// this stage can take its place.
   bool _extendComposing(LayeredKeyboardEvent event, TextTarget target) {
     final value = target.value;
     final composing = value.composing;
-    if (!composing.isValid || composing.isCollapsed) return false;
+    if (!_hasComposingIn(value)) return false;
     final selection = value.selection;
     final atEnd =
         selection.isValid &&
@@ -181,7 +182,7 @@ class HangulStage {
         return false;
       }
       final typed = action is CharacterAction
-          ? (event.character ?? action.value)
+          ? (event.character ?? action.character)
           : (action as MacroAction).value;
       target.setComposing('$word$typed');
       reset();
@@ -300,6 +301,14 @@ class HangulStage {
     return (0, _initialIndex[_finalChars[finalIndex]]!);
   }
 
+  static bool _hasComposingIn(TextEditingValue value) {
+    final composing = value.composing;
+    return composing.isValid &&
+        !composing.isCollapsed &&
+        composing.start <= composing.end &&
+        composing.end <= value.text.length;
+  }
+
   static bool _isJamo(String char) =>
       char.runes.length == 1 &&
       (_initialIndex.containsKey(char) || _vowelIndex.containsKey(char));
@@ -405,10 +414,10 @@ class HangulStage {
   static const Map<(int, int), int> _compoundMedial = {
     (8, 0): 9,
     (8, 1): 10,
-    (8, 11): 11,
+    (8, 20): 11,
     (13, 4): 14,
     (13, 5): 15,
-    (13, 16): 16,
+    (13, 20): 16,
     (18, 20): 19,
   };
 
@@ -449,7 +458,7 @@ class HangulStage {
     10: (8, 6),
     11: (8, 7),
     12: (8, 9),
-    13: (8, 15),
+    13: (8, 16),
     14: (8, 17),
     15: (8, 18),
     18: (17, 9),

@@ -1,4 +1,5 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,9 +8,7 @@ import 'input_harness.dart';
 void main() {
   group('the switch', () {
     test('isPrivate is the user switch or the field wish', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       var notifications = 0;
       controller.addListener(() => notifications++);
@@ -25,12 +24,12 @@ void main() {
 
       // The same value again is no change, and hears nothing.
       controller.isPrivateModeOn = true;
-      controller.isFieldPrivate = false;
+      KeyboardRuntime.of(controller).isFieldPrivate = false;
       expect(notifications, 1);
 
       // The field's part changes too, even while the switch keeps
       // isPrivate true, so listeners that show it hear it.
-      controller.isFieldPrivate = true;
+      KeyboardRuntime.of(controller).isFieldPrivate = true;
       expect(controller.isPrivate, isTrue);
       expect(notifications, 2);
 
@@ -38,7 +37,7 @@ void main() {
       expect(controller.isPrivate, isTrue);
       expect(notifications, 3);
 
-      controller.isFieldPrivate = false;
+      KeyboardRuntime.of(controller).isFieldPrivate = false;
       expect(controller.isPrivate, isFalse);
       expect(notifications, 4);
     });
@@ -179,9 +178,7 @@ void main() {
   testWidgets('removing the keyboard clears the wish of its field', (
     tester,
   ) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
 
     // The listener stays when the keyboard goes, as a settings page could.

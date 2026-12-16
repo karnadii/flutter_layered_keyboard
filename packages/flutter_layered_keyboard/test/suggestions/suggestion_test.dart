@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/composer/composer_rules.dart';
+import 'package:flutter_layered_keyboard/src/suggestions/suggestion_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -101,6 +102,46 @@ void main() {
       expect(
         SuggestionQuery.wordRange(value),
         const TextRange(start: 1, end: 4),
+      );
+    });
+
+    test('wordRange and forValue handle non-BMP letters and digits', () {
+      const letters = 'hello \u{10400}\u{10401}';
+      const lettersValue = TextEditingValue(
+        text: letters,
+        selection: TextSelection.collapsed(offset: letters.length),
+      );
+      expect(
+        SuggestionQuery.wordRange(lettersValue),
+        const TextRange(start: 6, end: 10),
+      );
+      expect(
+        SuggestionQuery.forValue(lettersValue)!.word,
+        '\u{10400}\u{10401}',
+      );
+
+      const mixed = 'a\u{10400}\u{1D7CE}b';
+      const mixedValue = TextEditingValue(
+        text: mixed,
+        selection: TextSelection.collapsed(offset: mixed.length),
+      );
+      expect(
+        SuggestionQuery.wordRange(mixedValue),
+        const TextRange(start: 0, end: mixed.length),
+      );
+      expect(SuggestionQuery.forValue(mixedValue)!.word, mixed);
+    });
+
+    test('wordRange ignores a reversed composing range', () {
+      const value = TextEditingValue(
+        text: 'hello',
+        selection: TextSelection.collapsed(offset: 5),
+        composing: TextRange(start: 3, end: 1),
+      );
+
+      expect(
+        SuggestionQuery.wordRange(value),
+        const TextRange(start: 0, end: 5),
       );
     });
 
@@ -236,4 +277,83 @@ void main() {
       );
     });
   });
+
+  group('SuggestionSession', () {
+    test(
+      'sync throw from suggest clears stale suggestions and reports error',
+      () async {
+        final errors = <FlutterErrorDetails>[];
+        final previousOnError = FlutterError.onError;
+        FlutterError.onError = errors.add;
+        addTearDown(() => FlutterError.onError = previousOnError);
+
+        var shouldThrow = false;
+        final provider = _ThrowingSuggestionProvider(
+          onSuggest: (query) {
+            if (shouldThrow) throw StateError('sync boom');
+            return Future.value(const [Suggestion('hello')]);
+          },
+        );
+        final session = SuggestionSession(provider);
+        addTearDown(session.dispose);
+
+        session.update(
+          const SuggestionQuery(word: 'he', textBeforeCursor: 'he'),
+        );
+        await pumpEventQueue();
+        expect(session.suggestions, const [Suggestion('hello')]);
+
+        var notifications = 0;
+        session.addListener(() => notifications++);
+        shouldThrow = true;
+        session.update(
+          const SuggestionQuery(word: 'hel', textBeforeCursor: 'hel'),
+        );
+
+        expect(session.suggestions, isEmpty);
+        expect(notifications, 1);
+        expect(errors, hasLength(1));
+      },
+    );
+
+    test('methods after dispose are no-ops and do not notify', () async {
+      final learned = <String>[];
+      final provider = _ThrowingSuggestionProvider(
+        onSuggest: (_) => Future.value(const [Suggestion('hello')]),
+        onLearn: learned.add,
+      );
+      final session = SuggestionSession(provider);
+
+      session.update(const SuggestionQuery(word: 'he', textBeforeCursor: 'he'));
+      await pumpEventQueue();
+      expect(session.suggestions, const [Suggestion('hello')]);
+
+      var notifications = 0;
+      session.addListener(() => notifications++);
+      session.dispose();
+
+      expect(session.dismiss, returnsNormally);
+      expect(() => session.update(null), returnsNormally);
+      expect(() => session.setProvider(null), returnsNormally);
+      expect(() => session.learn('hello'), returnsNormally);
+      expect(notifications, 0);
+      expect(learned, isEmpty);
+    });
+  });
+}
+
+class _ThrowingSuggestionProvider implements SuggestionProvider {
+  _ThrowingSuggestionProvider({required this.onSuggest, this.onLearn});
+
+  final Future<List<Suggestion>> Function(SuggestionQuery query) onSuggest;
+  final void Function(String committed)? onLearn;
+
+  @override
+  Future<List<Suggestion>> suggest(
+    SuggestionQuery query,
+    SuggestionCancellation cancel,
+  ) => onSuggest(query);
+
+  @override
+  void learn(String committed) => onLearn?.call(committed);
 }

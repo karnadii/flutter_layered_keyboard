@@ -7,6 +7,7 @@ import 'package:flutter_layered_keyboard/src/popup/popup_container.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_geometry.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_overlay_manager.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 /// Accessibility and motion of the popups.
 ///
@@ -16,7 +17,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// control the text scaler / disableAnimations flags.
 void main() {
   const theme = KeyboardTheme(
-    backgroundColor: Color(0xFFFFFFFF),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
     keyColor: Color(0xFFE0E0E0),
     keyPressedColor: Color(0xFFC0C0C0),
     textColor: Color(0xFF000000),
@@ -138,7 +139,7 @@ void main() {
       tester,
     ) async {
       const themed = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -264,11 +265,11 @@ void main() {
         focus: const KeyboardFocusTheme(highlightColor: Color(0xFF222222)),
       );
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'focus-highlight',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('e'),
@@ -282,7 +283,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -292,9 +293,11 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: themed,
-              enableFocusNavigation: true,
+              behavior: const KeyboardBehavior(
+                enableFocusNavigation: true,
+                showPressPopups: false,
+              ),
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
             ),
           ),
         ),
@@ -335,11 +338,11 @@ void main() {
         focus: const KeyboardFocusTheme(highlightColor: Color(0xFF222222)),
       );
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'pointer-focus',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('e'),
@@ -353,7 +356,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -363,9 +366,11 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: themed,
-              enableFocusNavigation: focusable,
+              behavior: KeyboardBehavior(
+                enableFocusNavigation: focusable,
+                showPressPopups: false,
+              ),
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
             ),
           ),
         ),
@@ -400,11 +405,11 @@ void main() {
   group('uppercase labels follow the inserted text', () {
     testWidgets('character corner hint uppercases after shift', (tester) async {
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'hint-character',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('e'),
@@ -418,7 +423,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -428,7 +433,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
 
       expect(controller.isUpperCase, isTrue);
@@ -474,11 +481,11 @@ void main() {
       tester,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'hint',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('e'),
@@ -492,7 +499,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -502,7 +509,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
 
       expect(find.text('gmail.com'), findsOneWidget);
@@ -564,7 +573,7 @@ void main() {
       'KeyboardPopupTheme.textStyle font size is honored by the label',
       (tester) async {
         const themed = KeyboardTheme(
-          backgroundColor: Color(0xFFFFFFFF),
+          board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
           keyColor: Color(0xFFE0E0E0),
           keyPressedColor: Color(0xFFC0C0C0),
           textColor: Color(0xFF000000),
@@ -599,9 +608,7 @@ void main() {
   group('overlay lifecycle and dim balance', () {
     testWidgets('replacing a large alternate popup with a one-item popup '
         'releases dim', (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -634,7 +641,7 @@ void main() {
         isUpperCase: false,
       );
       await tester.pumpAndSettle();
-      expect(controller.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(controller).shouldDim, isTrue);
 
       manager.showAlternatePopup(
         owner: owner,
@@ -650,7 +657,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
       expect(find.byType(AlternatePopup), findsOneWidget);
     });
 
@@ -659,7 +666,7 @@ void main() {
     ) async {
       final taps = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: taps.add,
       );
       addTearDown(controller.dispose);
@@ -708,11 +715,11 @@ void main() {
     ) async {
       final taps = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'semantic',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('e'),
@@ -730,7 +737,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
         onKeyEvent: taps.add,
       );
@@ -741,7 +748,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),
@@ -770,11 +777,11 @@ void main() {
   ) async {
     final selected = <int>[];
     final controller = LayeredKeyboardController(
-      keymap: KeyboardKeymap(
+      keymap: Keymap(
         name: 'barrier',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layers: [
+          KeyboardLayer.rows('default', [
             [
               const KeyBinding(
                 action: KeyboardAction.character('e'),
@@ -792,7 +799,7 @@ void main() {
               ),
             ],
           ]),
-        },
+        ],
       ),
     );
     addTearDown(controller.dispose);
@@ -929,7 +936,7 @@ void main() {
     ) async {
       final taps = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
           if (event.type == LayeredKeyboardEventType.keyTap) taps.add(event);
         },
@@ -974,7 +981,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(taps, hasLength(1));
-      expect(taps.single.key, alternateOwner);
+      expect(taps.single.binding, alternateOwner);
       expect(taps.single.alternate, alternateOwner.alternates[1]);
       expect(find.byType(AlternatePopup), findsNothing);
     });
@@ -989,7 +996,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(taps, hasLength(1));
-      expect(taps.single.key, alternateOwner);
+      expect(taps.single.binding, alternateOwner);
       expect(taps.single.alternate, alternateOwner.alternates[1]);
       expect(find.byType(AlternatePopup), findsNothing);
       handle.dispose();
@@ -1013,7 +1020,7 @@ void main() {
       final selected = <int>[];
       final taps = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
           if (event.type == LayeredKeyboardEventType.keyTap) taps.add(event);
         },
@@ -1074,7 +1081,7 @@ void main() {
       'chooses the popup highlight color',
       (tester) async {
         const themed = KeyboardTheme(
-          backgroundColor: Color(0xFFFFFFFF),
+          board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
           keyColor: Color(0xFFE0E0E0),
           keyPressedColor: Color(0xFFC0C0C0),
           textColor: Color(0xFF000000),

@@ -1,0 +1,15 @@
+## 0.1.0-dev.1
+
+Targets `flutter_layered_keyboard` `^0.6.0-dev.1`.
+
+- Initial release: the emulated device models that used to ship inside
+  `flutter_layered_keyboard` — `EmulatedDevices` with its `EmulatedInputSource`
+  (which implements the core's `DeviceOutput`), `EmulatedKeyboard`,
+  `EmulatedMouse`, `EmulatedGamepad` and `EmulatedTouchpad` with their
+  configs and states, `EmulatedDeviceEvent` and its subclasses, and the
+  `EmulationClock`/`EmulationScheduler`/`EmulationTimer` time types with
+  `FakeEmulationScheduler` in `testing.dart`.
+- Guarded re-entrant `EmulatedDevices.dispose()`, post-dispose `setTargetLeds` /
+  `setRumble` / `stopRumble` calls, and non-finite inputs and config values.
+- Documented `moveMouse` logical-pixel units and the `CustomAction`
+  (`isDeviceAction: true`) boundary on `EmulatedInputSource`.

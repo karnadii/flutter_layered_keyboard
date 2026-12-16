@@ -5,23 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('rows name slots by position, gaps included', () {
     final rows = buildRowsLayout('letters', [
-      [KeyBinding.char('a'), const RowGap(flex: 0.5), KeyBinding.char('b')],
-      [KeyBinding.char('c')],
+      [
+        KeyBinding.character('a'),
+        const RowGap(flex: 0.5),
+        KeyBinding.character('b'),
+      ],
+      [KeyBinding.character('c')],
     ]);
 
-    expect(rows.layout.keyIds.map((id) => id.value), [
+    expect(rows.layout.keyIds.map((id) => id), [
       'auto:0:0',
       'auto:0:2',
       'auto:1:0',
     ]);
-    expect(
-      rows.bindings[const KeyId('auto:0:0')]!.action,
-      isA<CharacterAction>(),
-    );
-    expect(
-      rows.bindings[const KeyId('auto:1:0')]!.action,
-      isA<CharacterAction>(),
-    );
+    expect(rows.bindings['auto:0:0']!.action, isA<CharacterAction>());
+    expect(rows.bindings['auto:1:0']!.action, isA<CharacterAction>());
   });
 
   test('a repeated binding id keeps both keys', () {
@@ -29,21 +27,21 @@ void main() {
     const right = KeyBinding.shift();
 
     final rows = buildRowsLayout('letters', [
-      [left, KeyBinding.char('a'), right],
+      [left, KeyBinding.character('a'), right],
     ]);
 
-    final ids = rows.bindings.values.map((key) => key.id).toList();
-    expect(ids, [const KeyId('shift'), null, const KeyId('shift')]);
+    final ids = rows.bindings.values.map((key) => key.fallThroughId).toList();
+    expect(ids, ['shift', null, 'shift']);
   });
 
   test('a row is as tall as its tallest child', () {
     const column = ColumnNode([
-      LayoutChild.flex(KeySlot(KeyId('a')), 1),
-      LayoutChild.flex(KeySlot(KeyId('b')), 1),
+      LayoutChild.flex(KeySlot('a'), 1),
+      LayoutChild.flex(KeySlot('b'), 1),
     ]);
     const row = RowNode([
       LayoutChild.flex(column, 1),
-      LayoutChild.flex(KeySlot(KeyId('c')), 1),
+      LayoutChild.flex(KeySlot('c'), 1),
     ]);
 
     expect(row.intrinsicUnits, 2);
@@ -74,12 +72,12 @@ void main() {
     const first = KeyBinding(
       action: KeyboardAction.character('a'),
       label: 'a',
-      id: KeyId('letter'),
+      fallThroughId: 'letter',
     );
     const second = KeyBinding(
       action: KeyboardAction.character('b'),
       label: 'b',
-      id: KeyId('letter'),
+      fallThroughId: 'letter',
     );
     const plain = KeyBinding(action: KeyboardAction.character('c'), label: 'c');
 
@@ -88,15 +86,15 @@ void main() {
       [plain],
     ]);
 
-    expect(rows.layout.keyIds.map((id) => id.value), [
+    expect(rows.layout.keyIds.map((id) => id), [
       'auto:0:0',
       'auto:0:1',
       'auto:0:2',
       'auto:1:0',
     ]);
-    expect(rows.bindings[const KeyId('auto:0:0')], first);
-    expect(rows.bindings[const KeyId('auto:0:2')], second);
-    expect(rows.bindings[const KeyId('auto:1:0')], plain);
+    expect(rows.bindings['auto:0:0'], first);
+    expect(rows.bindings['auto:0:2'], second);
+    expect(rows.bindings['auto:1:0'], plain);
     expect(rows.bindings, hasLength(4));
 
     final firstRow = rows.layout.root as ColumnNode;

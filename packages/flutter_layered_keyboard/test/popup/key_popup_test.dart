@@ -22,7 +22,7 @@ void main() {
       wrap(
         KeyPopup(
           label: 'A',
-          theme: KeyboardThemes.materialLight.copyWith(
+          theme: KeyboardTheme.materialLight.copyWith(
             popup: const KeyboardPopupTheme(
               borderRadius: BorderRadius.all(Radius.circular(4)),
             ),
@@ -46,7 +46,7 @@ void main() {
       wrap(
         KeyPopup(
           label: 'A',
-          theme: KeyboardThemes.materialLight.copyWith(
+          theme: KeyboardTheme.materialLight.copyWith(
             popup: const KeyboardPopupTheme(),
           ),
           keyGlobalOffset: offset,
@@ -76,7 +76,7 @@ void main() {
       wrap(
         const KeyPopup(
           label: 'A',
-          theme: KeyboardThemes.windowsLight,
+          theme: KeyboardTheme.windowsLight,
           keyGlobalOffset: offset,
           keySize: size,
         ),

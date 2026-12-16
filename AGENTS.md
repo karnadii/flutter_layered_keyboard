@@ -6,10 +6,10 @@ archives via `.pubignore`.
 
 ## Branches
 
-- `main` carries published versions. Work for the next release lands on
-  the `dev` branch first (currently 0.6.0-dev.1 for the core package);
-  versions in `dev` are the next unreleased ones, so never tag or
-  publish from `main` versions without checking `dev`.
+- `main` carries published versions (`0.6.0-dev.1` for the core package and
+  `0.1.0-dev.*` for the companion packages). Work for the next release lands on
+  the `dev` branch first; versions in `dev` are the next unreleased ones,
+  so never tag or publish from `main` versions without checking `dev`.
 - `dev` may stay local for a while; push it only when asked.
 
 ## Requirements
@@ -33,6 +33,34 @@ flutter test
 dart doc --dry-run
 dart pub publish --dry-run
 
+cd ../flutter_layered_keyboard_panels
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
+dart pub publish --dry-run
+
+cd ../flutter_layered_keyboard_devices
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
+dart pub publish --dry-run
+
+cd ../flutter_layered_keyboard_kle
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
+dart pub publish --dry-run
+
+cd ../flutter_layered_keyboard_ergo
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
+dart pub publish --dry-run
+
 cd ../../example
 flutter pub get
 flutter analyze --fatal-infos
@@ -49,61 +77,143 @@ Golden images live in `packages/flutter_layered_keyboard/test/goldens/`. After a
 `flutter test --update-goldens test/widgets/layered_keyboard_golden_test.dart` from the core package directory
 and look at the new images before committing them.
 
+## Package boundary
+
+- The core (`flutter_layered_keyboard`) holds the engine, its seams and
+  the minimum defaults: keymaps and layers, the controller and runtime,
+  the text pipeline, sensors and their bindings, the device vocabulary
+  and `DeviceOutput`, themes, popups and the widgets. Anything a host
+  can replace wholesale — a catalog, a settings screen, a history, a
+  device model — goes in a companion package instead.
+- Companion packages use only the core's public libraries
+  (`flutter_layered_keyboard.dart`, `panel_kit.dart` and
+  `sensor_kit.dart`), never `src/` imports or `@internal` members.
+- The host wires the rest: text state, suggestions, fonts,
+  persistence, services and OS integration. The core has no plugins,
+  large data or account-backed features.
+- Companion packages:
+  - `flutter_layered_keyboard_panels`: the built-in panels (emoji and
+    its search, clipboard, text editing, menu, language and
+    appearance), built on `panel_kit.dart`.
+  - `flutter_layered_keyboard_devices`: the stateful emulated device
+    models (keyboard, mouse, gamepad, touchpad) behind the core's
+    `DeviceOutput`.
+  - `flutter_layered_keyboard_haptics`: vibration feedback through
+    platform channels, published separately under its own tag.
+  - `flutter_layered_keyboard_kle`: import of
+    keyboard-layout-editor.com (KLE) layouts — parsing, `toLayout`
+    (fitted canvas, stepped-key polygons) and `toLayer` bindings.
+  - `flutter_layered_keyboard_ergo`: Ergogen-style placement in
+    millimetres — the typed `ErgoConfig` model and `points`-section
+    YAML parsing, resolved points and a fitted-canvas `toLayout`,
+    plus curved rows along a `Path` (`ErgoPathZone`).
+
 ## Architecture
 
-- `packages/flutter_layered_keyboard/lib/flutter_layered_keyboard.dart`: the only public library. Anything it does
-  not export is private to the package.
-- `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`KeyboardKeymap`, `KeyboardLayer`,
-  `KeyBinding`, `KeyId`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
-  `ConditionalLayer`, `KeyboardLanguage` and its registry), the sensors (`KeyboardSensor`) with what layers make them
-  do (`SensorBinding`), `LayeredKeyboardEvent` and `SensorEvent`.
+- `packages/flutter_layered_keyboard/lib/flutter_layered_keyboard.dart`: the main
+  public library. Anything it does not export is private to the package.
+  `packages/flutter_layered_keyboard/lib/panel_kit.dart` is the second public
+  library, for panel packages: the bar, key motion and `StoredListSync`.
+  `packages/flutter_layered_keyboard/lib/sensor_kit.dart` is the third public
+  library, for packages that implement sensors: `SensorEngine`,
+  `SensorEngineContext`, the contacts, visuals and painters of a sensor,
+  and the pure engines of `devices/engines/`.
+- `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`Keymap` in `keymap.dart`, `KeyboardLayer`,
+  `KeyBinding`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
+  `ConditionalLayer`, `KeyboardLanguage` (with `KeyboardLanguage.builtIns`) and its registry), the sensors (`KeyboardSensor`) with what layers make them
+  do (`SensorBinding`), `LayeredKeyboardEvent` and `SensorEvent`, and the
+  tester/editor vocabulary (`KeyboardInteraction` and `KeySelection` in
+  `keyboard_interaction.dart`/`key_selection.dart`, `KeyMark` and `KeyMarks`
+  in `key_mark.dart`).
 - `packages/flutter_layered_keyboard/lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
-  modifiers, events) and `TextInputHandler` (events to text).
-- `packages/flutter_layered_keyboard/lib/src/composer/`: `InputComposer`, the pipeline from key events to a
+  modifiers, events, `panels`, `attachTarget`), `KeyboardPanelController` (the panel stack) and
+  `KeyboardRuntime` (not exported: the working state widgets, gestures and sensor engines use;
+  reached with `KeyboardRuntime.of(controller)` from inside the package).
+- `packages/flutter_layered_keyboard/lib/src/composer/`: `InputComposer`, the only pipeline from key events to a
   `TextTarget`: macro expansion, the multi-tap stage (`MultiTapStage`), the
-  word stage (`WordComposer`), the double-space period and the
+  typing stages (`InputStage`, `HangulStage`), the double-space period and the
   auto-capitalization hint.
-- `packages/flutter_layered_keyboard/lib/src/devices/`: the emulated input devices (`EmulatedDevices`, its
-  `EmulatedInputSource`s, and the keyboard, mouse, gamepad and touchpad
-  models), their events, `ConsumerKeys` and `SystemKeys` with the label
-  table, the clock and scheduler with the test fake, and the pure engines in
-  `engines/`.
-- `packages/flutter_layered_keyboard/lib/src/widgets/`: `LayeredKeyboard`, the layout-driven key area
+- `packages/flutter_layered_keyboard/lib/src/devices/`: the device
+  vocabulary (`MouseButton`, `GamepadButton`, `GamepadAxis`, `AuxiliaryAxis`,
+  `DPadDirection`, `HatSwitchPosition`, `ConsumerKeys` and `SystemKeys` with
+  the `EmulatedKeyLabel` table, `KeyboardLeds`, `TargetKeyboardLayout` and
+  `TargetKeyStroke`), the `DeviceOutput` interface a controller sends device
+  actions to, and the pure engines in `engines/` that sensors use. The
+  stateful device models live in `flutter_layered_keyboard_devices`.
+- `packages/flutter_layered_keyboard/lib/src/widgets/`: `LayeredKeyboard` (with
+  `KeyboardSizing` and `KeyboardBehavior` in `keyboard_options.dart`), the
+  layout-driven key area
   (`KeyboardBody`), `LayeredKeyboardKey`, the key gesture handler, key face
   layout, scope, toolbar and footer. `keyboard_bar.dart` has the sizes and
   the button that the toolbar, suggestion strip and panel headers share.
 - `packages/flutter_layered_keyboard/lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
-  `FloatingRegion`, `KeyGeometry`, `SliderGeometry`), its resolver,
-  rows-to-layout conversion and the geometry cache.
-- `packages/flutter_layered_keyboard/lib/src/language/`: `LanguagePanel`, the picker a long press of the spacebar opens.
+  `FloatingSensor`, `KeyGeometry`, `SensorGeometry`, `SliderGeometry`), its resolver
+  (including rotated canvas children), rows-to-layout conversion and the geometry cache.
+  `key_shape.dart` holds the key shapes (polygons space along their outline, so their
+  keycap is the whole cell and `KeyGeometry` carries the inset and corner radius);
+  `tessellations.dart` builds triangle, hexagon and rhombus canvases of polygon keys;
+  `key_group.dart` holds the internal resolved key group geometry
+  (`KeyGroupGeometry`, not exported, with
+  roll and chord touch resolution), the `KeyGroups`
+  presets and the slice and plate outline construction behind `KeyGroupNode`.
+- `packages/flutter_layered_keyboard_panels/`: the built-in panels (emoji and
+  its search, clipboard, text editing, menu, language and appearance),
+  built only on the core's public libraries. The language picker a long
+  press of the spacebar opens is one of them; register it to get the gesture.
+- `packages/flutter_layered_keyboard_devices/`: the emulated device models
+  (`EmulatedDevices` and its `EmulatedInputSource`s, which implement the
+  core's `DeviceOutput`, the keyboard, mouse, gamepad and touchpad models
+  with their configs and states, their events, and the emulation clock and
+  scheduler with `FakeEmulationScheduler` in its `testing.dart`), built only
+  on the core's public libraries.
+- `packages/flutter_layered_keyboard_kle/`: KLE import (`KleLayout.parse`
+  with KLE's cursor, rotation and legend-alignment semantics,
+  `KleKey`, `KleMetadata`, `KleFormatException`), built only on the
+  core's public libraries. `toLayout` bakes rotations and pivots into
+  a fitted canvas and shapes stepped keys by their rectangle union;
+  `toLayer` supplies default bindings a host can override.
+- `packages/flutter_layered_keyboard_ergo/`: Ergogen-style placement
+  (`ErgoConfig.parseYaml` for the `points` section — dotted keys,
+  `$unset`, `$extends`, units/variables expressions — and the typed
+  model of `ErgoZone`/`ErgoColumn`/`ErgoKey`/`ErgoAnchor` behind it,
+  `ErgoFormatException`/`ErgoUnsupportedException`), built only on
+  the core's public libraries plus `yaml`. `resolve()` places points
+  in millimetres with Ergogen's semantics; `ErgoResult.toLayout`
+  converts them to a fitted canvas in units, like the KLE import's.
+  `ErgoPathZone` places keys along a `Path` the same way.
+- `packages/flutter_layered_keyboard/lib/src/behaviors/`: `KeyBehavior` and
+  its context facade, the behaviour presses the runtime hosts, and the
+  built-in `TapDanceBehavior` and `ModMorphBehavior`, which import only
+  public types (`dart:`, `package:flutter/...`, and relative imports of
+  files the main library exports; a test in `test/behaviors/` checks it).
 - `packages/flutter_layered_keyboard/lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
-  which installs a `TextInputControl`, publishes the focused target, turns key
-  events into edits on the focused client, and handles back.
+  which installs a `TextInputControl`, publishes the focused target and the
+  field's values for the keyboard it builds, turns key events into edits on
+  the focused client, and handles back.
 - `packages/flutter_layered_keyboard/lib/src/popup/`: the press preview, the alternates popup, their geometry, the
-  overlay manager and `LayeredKeyboardHost`.
+  overlay manager and `LayeredKeyboardOverlay`.
 - `packages/flutter_layered_keyboard/lib/src/gestures/`: the key press owner and session, which bind pointers to
-  keys across layer and layout changes, key repeat, spacebar trackpad and
+  keys across layer and layout changes, coordinate key group roll and chord
+  touches between members, key repeat, spacebar trackpad and
   Backspace swipe state, free of widgets and side effects. `sensor_engines/`
-  has the behaviour of each sensor (`SensorEngine`) and their host, which the
-  controller owns.
-- `packages/flutter_layered_keyboard/lib/src/theme/`: `KeyboardTheme`, its sub-themes and the presets.
+  has the behaviour of each sensor (`SensorEngine`, public through
+  `sensor_kit.dart`, working through its `SensorEngineContext` facade and
+  never the runtime) and their host, which the controller owns.
+- `packages/flutter_layered_keyboard/lib/src/theme/`: `KeyboardTheme` (with the preset themes as its static members), its sub-themes, and `KeyStyle` (the per-key style merged over the theme).
 - `packages/flutter_layered_keyboard_haptics/`: the haptics companion
   plugin. `KeyboardVibrationFeedback` and `VibrationCapabilities`, with
   Kotlin and Swift behind one method channel. Published separately
   under its own tag (`flutter_layered_keyboard_haptics-v...`).
 - `packages/flutter_layered_keyboard/lib/src/feedback/`: `KeyboardFeedback` and its events, the haptic default,
   `SystemSoundFeedback` and `KeyboardFeedbackSettings`.
-- `packages/flutter_layered_keyboard/lib/src/clipboard/`: `ClipboardPanelController` and `ClipboardEntry`, the
-  clipboard panel that shows them, and the internal system-clipboard reads
-  and writes that cut, copy and paste share.
-- `packages/flutter_layered_keyboard/lib/src/text_editing/`: `TextEditingPanel`, the panel of cursor keys,
-  selection, select all, copy, paste and delete-word.
-- `packages/flutter_layered_keyboard/lib/src/menu/`: `MenuPanel`, the list of panels the keyboard can open
-  and actions it can do, some of them placeholders until they exist.
+- `packages/flutter_layered_keyboard/lib/src/clipboard/`: the `ClipboardHistory`
+  a host's history implements, and the internal system-clipboard reads
+  and writes that cut, copy and paste share. The clipboard panel and its
+  controller live in `flutter_layered_keyboard_panels`.
 - `packages/flutter_layered_keyboard/lib/src/storage/`: `KeyboardDataStore` and `InMemoryKeyboardDataStore`,
-  the stores a host implements to keep small lists between runs, and the
-  `@internal` `StoredListSync` that loads one list once and saves it after
-  every change, one write at a time.
+  the stores a host implements to keep small lists between runs, and
+  `StoredListSync` (exported only from `panel_kit.dart`) that loads one
+  list once and saves it after every change, one write at a time.
 - `packages/flutter_layered_keyboard/lib/src/keymaps/`: built-in keymaps.
 - `packages/flutter_layered_keyboard/lib/src/icons/`: `KeyboardIcons`, glyphs of Material Symbols in the
   rounded style, from `material_symbols_icons` (the main library also
@@ -114,8 +224,8 @@ and look at the new images before committing them.
 
 - Keymap data and themes are `@immutable`. Mutable state belongs to
   `LayeredKeyboardController` or widget state.
-- The controller holds no text. It reports events; the host or
-  `TextInputHandler` edits text.
+- The controller holds no text. It reports events; the host, an attached
+  target or `LayeredKeyboardInput` (through `InputComposer`) edits text.
 - Every `keyDown` gets exactly one release, also when the key's widget is
   removed mid-press by a layer or keymap change.
 - Keys resolve on pointer events so that fast, overlapping touches are not lost.
@@ -124,7 +234,7 @@ and look at the new images before committing them.
   in right-to-left apps.
 - A hint or caption never moves or resizes the label. Only a slide down does,
   and every motion of a key is paint, never layout.
-- A floating region cuts the keycaps around it. It never moves a key or its
+- A floating sensor cuts the keycaps around it. It never moves a key or its
   touch area.
 - A keymap's sensors are hardware, the same on every layer. What one does is in
   the layers' `sensorBindings`, and an engine asks for it at each step, never
@@ -152,6 +262,17 @@ and look at the new images before committing them.
   suggestions, fonts, persistence, services and OS integration belong to the
   host or a companion package — no plugins, large data or account-backed
   features in the core (see the README's "What you wire yourself").
+- Every sealed family a host plugs its own behaviour into has one
+  documented `Custom…` escape hatch at the family's root (`CustomSensor`,
+  `CustomSensorBinding`, `CustomSensorEvent`, `CustomAction`,
+  `CustomKeyShape`), and a custom extension can do through the public
+  libraries everything the built-in ones of its kind do. Sub-families of
+  those roots (`ValueSensor`, `MotionBinding`), options of built-in
+  sensors (`TouchpadZoom`), the layout tree (`LayoutNode`) and the devices
+  package's events are closed on purpose: replace the whole sensor or
+  binding instead.
+- The worked extension examples in `example/lib/extensions/` import only
+  public libraries.
 
 ## API and Documentation Style
 
@@ -159,7 +280,8 @@ and look at the new images before committing them.
   (`public_member_api_docs`, `comment_references`).
 - Mark members that exist only for the package's own widgets `@internal`.
 - Booleans start with `is`, `show`, `enable` or a verb that reads as a question.
-  Members holding a layer name end in `LayerName`.
+  Members holding the name of another layer end in `LayerName`; a layer's
+  own name is `name`.
 - Comments explain why, not history. Do not reference reviews, tickets or
   earlier behavior.
 

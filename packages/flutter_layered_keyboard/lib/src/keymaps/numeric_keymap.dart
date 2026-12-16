@@ -2,10 +2,9 @@ import '../icons/keyboard_icons.dart';
 import '../layout/key_shape.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
-import '../models/key_id.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import 'dial_pad.dart';
 
@@ -18,15 +17,15 @@ import 'dial_pad.dart';
 /// the phone and date pads use; the general pad keeps calculator order.
 ///
 /// The default keymap resolver routes numeric fields to
-/// [decimalKeymap], [signedKeymap] and the digit pad, never to
-/// [defaultKeymap]: the general pad is an opt-in calculator-style
+/// [decimal], [signed] and the digit pad, never to
+/// [standard]: the general pad is an opt-in calculator-style
 /// layout for hosts that place it themselves.
 abstract final class NumericKeymap {
   /// The calculator-order numeric pad. Opt-in; see [NumericKeymap].
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Numeric',
     defaultLayerName: 'default',
-    layers: {'default': _defaultLayer},
+    layers: [_defaultLayer],
   );
 
   static final KeyboardLayer _defaultLayer =
@@ -131,17 +130,17 @@ abstract final class NumericKeymap {
       );
 
   /// A 4×4 pad for decimal numbers with aligned columns and `.` / `,` keys.
-  static final KeyboardKeymap decimalKeymap = KeyboardKeymap(
+  static final Keymap decimal = Keymap(
     name: 'Decimal',
     defaultLayerName: 'default',
-    layers: {'default': _decimalLayer},
+    layers: [_decimalLayer],
   );
 
   /// A 4×4 pad for signed numbers with `-` and `+` action keys.
-  static final KeyboardKeymap signedKeymap = KeyboardKeymap(
+  static final Keymap signed = Keymap(
     name: 'Signed',
     defaultLayerName: 'default',
-    layers: {'default': _signedLayer},
+    layers: [_signedLayer],
   );
 
   static const KeyBinding _enter = KeyBinding.enter();
@@ -151,7 +150,7 @@ abstract final class NumericKeymap {
     icon: KeyboardIcons.spaceBar,
     role: KeyRole.action,
     semanticLabel: 'Space',
-    id: KeyId('space'),
+    fallThroughId: 'space',
   );
 
   static final KeyboardLayer _decimalLayer = dialPadLayer(

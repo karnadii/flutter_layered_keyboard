@@ -27,11 +27,14 @@ class TextEditingControllerTarget with TextTargetEditing {
   /// handler; without it the action does nothing. [focusNode] is the field's
   /// node: an edit or action through this target requests focus on it first
   /// when it is not focused, so the cursor shows where the edit lands.
+  /// [undoController] is the history [undo] and [redo] go through; without
+  /// it they do nothing, as a plain controller has no history of its own.
   TextEditingControllerTarget(
     this.controller, {
     this.hints = const TextTargetHints(),
     this.onAction,
     this.focusNode,
+    this.undoController,
   }) {
     controller.addListener(_onControllerChanged);
     _changes = StreamController<TextEditingValue>.broadcast();
@@ -51,6 +54,30 @@ class TextEditingControllerTarget with TextTargetEditing {
   /// Null never requests focus, as for a panel's own box, whose caret is
   /// drawn by the panel while the field behind it keeps focus.
   final FocusNode? focusNode;
+
+  /// The undo history [undo] and [redo] go through, or null for none.
+  ///
+  /// Give it the same `UndoHistoryController` the field was given, when the
+  /// field has one.
+  final UndoHistoryController? undoController;
+
+  /// Undoes the last edit through [undoController], focusing first.
+  ///
+  /// Does nothing without one.
+  void undo() {
+    if (_disposed) return;
+    _requestFocus();
+    undoController?.undo();
+  }
+
+  /// Redoes the last undone edit through [undoController], focusing first.
+  ///
+  /// Does nothing without one.
+  void redo() {
+    if (_disposed) return;
+    _requestFocus();
+    undoController?.redo();
+  }
 
   /// Requests [focusNode] when it is neither focused nor unable to take it.
   void _requestFocus() {

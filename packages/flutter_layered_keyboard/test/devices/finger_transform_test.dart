@@ -53,6 +53,13 @@ void main() {
       expect(fingers.travel, (x: 0, y: 0));
       expect(fingers.fingerCount, 2);
     });
+
+    test('handles non-finite coordinates without hanging', () {
+      final fingers = _twoFingers()
+        ..move(1, double.infinity, 0)
+        ..move(2, double.nan, double.negativeInfinity);
+      expect(fingers.rotation.isFinite, isTrue);
+    });
   });
 
   group('classifyTwoFingers', () {

@@ -8,7 +8,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 void main() {
   /// Three rows of three keys. `e` (middle of the middle row) carries three
   /// alternates, so its popup has room above it inside a 300px-tall host.
-  KeyboardKeymap testKeymap() {
+  Keymap testKeymap() {
     KeyBinding key(String label, {List<KeyAlternate> alternates = const []}) =>
         KeyBinding(
           action: KeyboardAction.character(label),
@@ -20,16 +20,16 @@ void main() {
       KeyAlternate(action: KeyboardAction.character('2'), label: '2'),
       KeyAlternate(action: KeyboardAction.character('3'), label: '3'),
     ];
-    return KeyboardKeymap(
+    return Keymap(
       name: 'host-test',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [key('a', alternates: alternates), key('b'), key('c')],
           [key('d'), key('e', alternates: alternates), key('f')],
           [key('g'), key('h'), key('i')],
         ]),
-      },
+      ],
     );
   }
 
@@ -55,7 +55,9 @@ void main() {
                         builder: (context) => LayeredKeyboard(
                           controller: controller,
                           feedback: KeyboardFeedback.none,
-                          showPressPopups: false,
+                          behavior: const KeyboardBehavior(
+                            showPressPopups: false,
+                          ),
                         ),
                       ),
                     ],
@@ -135,7 +137,9 @@ void main() {
                         builder: (context) => LayeredKeyboard(
                           controller: controller,
                           feedback: KeyboardFeedback.none,
-                          showPressPopups: false,
+                          behavior: const KeyboardBehavior(
+                            showPressPopups: false,
+                          ),
                         ),
                       ),
                     ],
@@ -169,10 +173,7 @@ void main() {
       expect(taps, hasLength(1));
       expect(
         taps.single.alternate,
-        keymap
-            .layers['default']!
-            .bindings[const KeyId('auto:1:1')]!
-            .alternates[1],
+        keymap.layer('default')!.bindings['auto:1:1']!.alternates[1],
         reason:
             'dragging onto the visible cell must select that cell even '
             'when the keyboard is hosted in an offset overlay',
@@ -202,7 +203,7 @@ void main() {
               LayeredKeyboard(
                 controller: controller,
                 feedback: KeyboardFeedback.none,
-                showPressPopups: false,
+                behavior: const KeyboardBehavior(showPressPopups: false),
               ),
             ],
           ),

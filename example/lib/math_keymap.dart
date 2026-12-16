@@ -124,14 +124,10 @@ class MathKeymap {
     semanticLabel: 'Numbers',
   );
 
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Math',
     defaultLayerName: MathLayerIds.numbers,
-    layers: {
-      MathLayerIds.numbers: _numbersLayer,
-      MathLayerIds.functions: _functionsLayer,
-      MathLayerIds.abc: _abcLayer,
-    },
+    layers: [_numbersLayer, _functionsLayer, _abcLayer],
     sensors: {
       MathSensorIds.trackpoint: PointingStickSensor(
         semanticLabel: 'Trackpoint: push to move the cursor',
@@ -139,46 +135,44 @@ class MathKeymap {
     },
   );
 
-  /// Returns a copy of [defaultKeymap] with tonal overrides applied to digit
+  /// Returns a copy of [standard] with tonal overrides applied to digit
   /// keys on the numbers layer and to Enter keys on every layer.
-  static KeyboardKeymap withTonalStyles({
-    KeyboardTheme? numpadTheme,
-    KeyboardTheme? accentTheme,
+  static Keymap withTonalStyles({
+    KeyStyle? numpadStyle,
+    KeyStyle? accentStyle,
   }) {
-    if (numpadTheme == null && accentTheme == null) return defaultKeymap;
+    if (numpadStyle == null && accentStyle == null) return standard;
 
     const numpadChars = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.'};
 
     KeyBinding styleKey(KeyBinding key) {
-      if (accentTheme != null && key.action is EnterAction) {
-        return key.copyWith(themeOverride: accentTheme);
+      if (accentStyle != null && key.action is EnterAction) {
+        return key.copyWith(style: accentStyle);
       }
-      if (numpadTheme != null) {
+      if (numpadStyle != null) {
         final action = key.action;
-        if (action case CharacterAction(:final value)
+        if (action case CharacterAction(character: final value)
             when numpadChars.contains(value)) {
-          return key.copyWith(themeOverride: numpadTheme);
+          return key.copyWith(style: numpadStyle);
         }
       }
       return key;
     }
 
-    return KeyboardKeymap(
-      name: defaultKeymap.name,
-      defaultLayerName: defaultKeymap.defaultLayerName,
-      sensors: defaultKeymap.sensors,
-      layers: defaultKeymap.layers.map((name, layer) {
-        final isNumbersLayer = name == MathLayerIds.numbers;
-        return MapEntry(
-          name,
+    return Keymap(
+      name: standard.name,
+      defaultLayerName: standard.defaultLayerName,
+      sensors: standard.sensors,
+      layers: [
+        for (final layer in standard.layers)
           layer.mapBindings((id, key) {
-            if (!isNumbersLayer && key.action is! EnterAction) {
+            if (layer.name != MathLayerIds.numbers &&
+                key.action is! EnterAction) {
               return key;
             }
             return styleKey(key);
           }),
-        );
-      }),
+      ],
     );
   }
 
@@ -438,15 +432,10 @@ class MathKeymap {
     // `4`, `!` and `1` keys share around the gap (4's bottom-left
     // corner, 1's top-left): it cuts their inner corners and sits in
     // the gutter, off every label.
-    floatingRegions: const [
-      FloatingRegion(
+    floatingSensors: const [
+      FloatingSensor(
         MathSensorIds.trackpoint,
-        between: [
-          KeyId('auto:1:3'),
-          KeyId('auto:1:5'),
-          KeyId('auto:2:3'),
-          KeyId('auto:2:5'),
-        ],
+        between: ['auto:1:3', 'auto:1:5', 'auto:2:3', 'auto:2:5'],
         size: 0.65,
       ),
     ],
@@ -808,15 +797,10 @@ class MathKeymap {
       ],
     ],
     sensorBindings: _sensorBindings,
-    floatingRegions: const [
-      FloatingRegion(
+    floatingSensors: const [
+      FloatingSensor(
         MathSensorIds.trackpoint,
-        between: [
-          KeyId('auto:1:3'),
-          KeyId('auto:1:5'),
-          KeyId('auto:2:3'),
-          KeyId('auto:2:5'),
-        ],
+        between: ['auto:1:3', 'auto:1:5', 'auto:2:3', 'auto:2:5'],
         size: 0.65,
       ),
     ],
@@ -858,7 +842,6 @@ class MathKeymap {
     return KeyBinding(
       action: KeyboardAction.character(letter),
       label: letter,
-      hintLabel: greek?.$1,
       alternates: [
         if (greek != null)
           KeyAlternate(
@@ -908,15 +891,10 @@ class MathKeymap {
     sensorBindings: _sensorBindings,
     // The trackpoint keeps the G H V B corner, as in the pointing
     // stick example.
-    floatingRegions: const [
-      FloatingRegion(
+    floatingSensors: const [
+      FloatingSensor(
         MathSensorIds.trackpoint,
-        between: [
-          KeyId('auto:1:5'),
-          KeyId('auto:1:6'),
-          KeyId('auto:2:4'),
-          KeyId('auto:2:5'),
-        ],
+        between: ['auto:1:5', 'auto:1:6', 'auto:2:4', 'auto:2:5'],
         size: 0.65,
       ),
     ],

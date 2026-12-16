@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'thinkpad_theme.dart';
@@ -19,15 +20,21 @@ class HostTypingExample extends StatefulWidget {
 
 class _HostTypingExampleState extends State<HostTypingExample> {
   final _devices = EmulatedDevices(
-    keyboard: const EmulatedKeyboardConfig(hostLayout: HostKeyboardLayout.us),
+    keyboard: const EmulatedKeyboardConfig(
+      targetLayout: TargetKeyboardLayout.us,
+    ),
   );
   late final _host = SimulatedHost(_devices);
   final _text = TextEditingController();
   final _focusNode = FocusNode(debugLabel: 'App text field');
-  final _handler = TextInputHandler();
+  final _composer = InputComposer();
+  late final TextEditingControllerTarget _target = TextEditingControllerTarget(
+    _text,
+    focusNode: _focusNode,
+  );
   late final _controller = LayeredKeyboardController(
-    keymap: UsEnKeymap.withoutEmojiKey,
-    devices: _devices,
+    keymap: UsEnKeymap.standard,
+    deviceOutput: _devices.attach(),
     output: KeyboardOutput.both,
     onKeyEvent: _handleKeyEvent,
   );
@@ -53,7 +60,7 @@ class _HostTypingExampleState extends State<HostTypingExample> {
   void _handleKeyEvent(LayeredKeyboardEvent event) {
     // In device output the keys are the other computer's.
     if (_controller.output == KeyboardOutput.emulatedDevices) return;
-    _handler.applyEventToController(_text, event, focusNode: _focusNode);
+    _composer.applyEventToTarget(_target, event);
   }
 
   void _setOutput(KeyboardOutput output) =>
@@ -70,7 +77,8 @@ class _HostTypingExampleState extends State<HostTypingExample> {
     _controller.dispose();
     _host.dispose();
     _devices.dispose();
-    _handler.dispose();
+    _target.dispose();
+    _composer.dispose();
     _text.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -322,12 +330,12 @@ class SimulatedHost extends ChangeNotifier {
   final EmulatedDevices _devices;
 
   /// The characters of the US layout by the stroke that types them.
-  static final Map<HostKeyStroke, String> _characters = {
+  static final Map<TargetKeyStroke, String> _characters = {
     for (final character in [
       '\n',
       for (var code = 0x20; code < 0x7F; code++) String.fromCharCode(code),
     ])
-      HostKeyboardLayout.us.strokeFor(character)!: character,
+      TargetKeyboardLayout.us.strokeFor(character)!: character,
   };
 
   /// What the computer shows.
@@ -350,7 +358,9 @@ class SimulatedHost extends ChangeNotifier {
       case PhysicalKeyboardKey.capsLock:
         _isCapsLocked = !_isCapsLocked;
         // A computer reports its light back to the keyboard.
-        _devices.keyboard.setHostLeds(KeyboardLeds(isCapsLock: _isCapsLocked));
+        _devices.keyboard.setTargetLeds(
+          KeyboardLeds(isCapsLock: _isCapsLocked),
+        );
       case PhysicalKeyboardKey.backspace:
         _text = _text.isEmpty ? '' : _text.substring(0, _text.length - 1);
       default:
@@ -364,7 +374,7 @@ class SimulatedHost extends ChangeNotifier {
       PhysicalKeyboardKey.shiftLeft,
     );
     final character =
-        _characters[HostKeyStroke(key, isShifted: isShifted)] ?? '';
+        _characters[TargetKeyStroke(key, isShifted: isShifted)] ?? '';
     if (!_isCapsLocked) return character;
     final upper = character.toUpperCase();
     return character == upper ? character.toLowerCase() : upper;

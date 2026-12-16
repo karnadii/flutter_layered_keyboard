@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:material_ui/material_ui.dart';
@@ -29,7 +30,7 @@ class _TouchpadExampleState extends State<TouchpadExample> {
 
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: _buildKeymap(_system),
-    devices: _devices,
+    deviceOutput: _devices.attach(),
   );
 
   final List<EmulatedDeviceEvent> _events = [];
@@ -71,7 +72,7 @@ class _TouchpadExampleState extends State<TouchpadExample> {
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
     if (!mounted || event.type != LayeredKeyboardEventType.keyTap) return;
-    if (event.effectiveAction case CustomAction(:final id)) {
+    if (event.effectiveAction case NamedCustomAction(:final id)) {
       setState(() {
         if (id == 'zoomIn') {
           _zoomAtCursor(1);
@@ -296,40 +297,39 @@ class _TouchpadExampleState extends State<TouchpadExample> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final theme =
-        KeyboardTheme.fromSeed(
-          seedColor: colorScheme.primary,
-          brightness: Brightness.dark,
-        ).copyWith(
-          backgroundColor: const Color(0xFF101216),
-          keyColor: const Color(0xFF1B1E24),
-          keyPressedColor: const Color(0xFF2A2E36),
-          textColor: const Color(0xFFC9CDD4),
-          actionKeyColor: const Color(0xFF1F2229),
-          actionKeyPressedColor: const Color(0xFF2B2F38),
-          actionKeyTextColor: const Color(0xFFC9CDD4),
-          primaryKeyColor: const Color(0xFFC1272D),
-          primaryKeyTextColor: Colors.white,
-          horizontalKeySpacing: 2,
-          keyBorderRadius: const BorderRadius.all(Radius.circular(4)),
-          actionKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
-          keyBorder: const BorderSide(color: Color(0xFF060708)),
-          keyboardPadding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 6,
-          ),
-          region: const KeyboardRegionTheme(
-            backgroundColor: Color(0xFF1A1D23),
-            pressedColor: Color(0xFF22252C),
-            border: BorderSide(color: Color(0xFF060708)),
-            borderRadius: BorderRadius.all(Radius.circular(6)),
-            accentColor: Color(0xFFC1272D),
-            onAccentColor: Colors.white,
-            controlColor: Color(0xFF2A2E36),
-            // The pad is smooth matte: its dot texture takes the pad color.
-            markColor: Color(0xFF1A1D23),
-          ),
-        );
+    final base = KeyboardTheme.fromSeed(
+      seedColor: colorScheme.primary,
+      brightness: Brightness.dark,
+    );
+    final theme = base.copyWith(
+      board: base.board.copyWith(
+        backgroundColor: const Color(0xFF101216),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      ),
+      keyColor: const Color(0xFF1B1E24),
+      keyPressedColor: const Color(0xFF2A2E36),
+      textColor: const Color(0xFFC9CDD4),
+      actionKeyColor: const Color(0xFF1F2229),
+      actionKeyPressedColor: const Color(0xFF2B2F38),
+      actionKeyTextColor: const Color(0xFFC9CDD4),
+      primaryKeyColor: const Color(0xFFC1272D),
+      primaryKeyTextColor: Colors.white,
+      horizontalKeySpacing: 2,
+      keyBorderRadius: const BorderRadius.all(Radius.circular(4)),
+      actionKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
+      keyBorder: const BorderSide(color: Color(0xFF060708)),
+      sensor: const KeyboardSensorTheme(
+        backgroundColor: Color(0xFF1A1D23),
+        pressedColor: Color(0xFF22252C),
+        border: BorderSide(color: Color(0xFF060708)),
+        borderRadius: BorderRadius.all(Radius.circular(6)),
+        accentColor: Color(0xFFC1272D),
+        onAccentColor: Colors.white,
+        controlColor: Color(0xFF2A2E36),
+        // The pad is smooth matte: its dot texture takes the pad color.
+        markColor: Color(0xFF1A1D23),
+      ),
+    );
     final mouse = _devices.mouse!.state.value;
 
     return Column(
@@ -549,7 +549,11 @@ class _TouchpadExampleState extends State<TouchpadExample> {
             ),
           ),
         ),
-        LayeredKeyboard(controller: _controller, theme: theme, bodyUnits: 5.2),
+        LayeredKeyboard(
+          controller: _controller,
+          theme: theme,
+          sizing: const KeyboardSizing.stretched(bodyUnits: 5.2),
+        ),
       ],
     );
   }
@@ -623,21 +627,21 @@ const _layout = KeyboardLayout(
     LayoutChild.flex(
       RowNode([
         LayoutChild.flex(
-          KeySlot(KeyId('left'), shape: KeyShape.custom(_leftButtonShape)),
+          KeySlot('left', shape: KeyShape.custom(_leftButtonShape)),
           3.8,
         ),
         LayoutChild.flex(
-          KeySlot(KeyId('middle'), shape: KeyShape.custom(_middleButtonShape)),
+          KeySlot('middle', shape: KeyShape.custom(_middleButtonShape)),
           1.9,
         ),
         LayoutChild.flex(
-          KeySlot(KeyId('right'), shape: KeyShape.custom(_rightButtonShape)),
+          KeySlot('right', shape: KeyShape.custom(_rightButtonShape)),
           3.8,
         ),
       ]),
       1,
     ),
-    LayoutChild.flex(RegionSlot('pad'), 4.2),
+    LayoutChild.flex(SensorSlot('pad'), 4.2),
   ]),
 );
 
@@ -714,27 +718,27 @@ Widget _ledDotsLabel(BuildContext context, KeyLabelInfo info) {
 }
 
 const _bindings = {
-  KeyId('left'): KeyBinding(
+  'left': KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.left),
     semanticLabel: 'Left button',
     labelBuilder: _redStripeLabel,
   ),
-  KeyId('middle'): KeyBinding(
+  'middle': KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.middle),
     semanticLabel: 'Middle button',
     labelBuilder: _ledDotsLabel,
   ),
-  KeyId('right'): KeyBinding(
+  'right': KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.right),
     semanticLabel: 'Right button',
     labelBuilder: _redStripeLabel,
   ),
 };
 
-KeyboardKeymap _buildKeymap(_TouchpadSystem system) => KeyboardKeymap(
+Keymap _buildKeymap(_TouchpadSystem system) => Keymap(
   name: 'touchpad',
   defaultLayerName: 'base',
-  layouts: const {'touchpad': _layout},
+  layouts: const [_layout],
   sensors: const {
     'pad': TouchpadSensor(
       scrolling: TouchpadScrolling(enableCoasting: true),
@@ -745,8 +749,8 @@ KeyboardKeymap _buildKeymap(_TouchpadSystem system) => KeyboardKeymap(
       enableDragLock: true,
     ),
   },
-  layers: {
-    'base': KeyboardLayer(
+  layers: [
+    KeyboardLayer(
       name: 'base',
       layoutId: 'touchpad',
       bindings: _bindings,
@@ -759,5 +763,5 @@ KeyboardKeymap _buildKeymap(_TouchpadSystem system) => KeyboardKeymap(
         ).over(system.gestures),
       },
     ),
-  },
+  ],
 );

@@ -13,18 +13,18 @@ const _fn = KeyBinding(
 );
 
 /// A two-row layer, and a one-row layer that drops the row holding `a`.
-final _shrinkingKeymap = KeyboardKeymap(
+final _shrinkingKeymap = Keymap(
   name: 'shrinking',
   defaultLayerName: 'tall',
-  layers: {
-    'tall': KeyboardLayer.rows('tall', [
+  layers: [
+    KeyboardLayer.rows('tall', [
       [_fn],
       [_a],
     ]),
-    'short': KeyboardLayer.rows('short', [
+    KeyboardLayer.rows('short', [
       [_fn],
     ]),
-  },
+  ],
 );
 
 void main() {
@@ -38,7 +38,7 @@ void main() {
 
     final releases = harness.events.where(
       (event) =>
-          event.type == LayeredKeyboardEventType.keyUp && event.key == _a,
+          event.type == LayeredKeyboardEventType.keyUp && event.binding == _a,
     );
     expect(
       releases,
@@ -61,18 +61,18 @@ void main() {
     );
     final harness = await pumpKeymap(
       tester,
-      KeyboardKeymap(
+      Keymap(
         name: 'shrinking',
         defaultLayerName: 'tall',
-        layers: {
-          'tall': KeyboardLayer.rows('tall', [
+        layers: [
+          KeyboardLayer.rows('tall', [
             [_q],
             [holdCtrl],
           ]),
-          'short': KeyboardLayer.rows('short', [
+          KeyboardLayer.rows('short', [
             [_q],
           ]),
-        },
+        ],
       ),
     );
     final held = await tester.startGesture(tester.getCenter(find.text('tab')));
@@ -113,7 +113,7 @@ void main() {
 
     final tapped = [
       for (final event in harness.events)
-        if (event.type == LayeredKeyboardEventType.keyTap) event.key.label,
+        if (event.type == LayeredKeyboardEventType.keyTap) event.binding.label,
     ];
     expect(tapped, containsAll(<String>['q', 'a']));
   });

@@ -1,21 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/painting.dart' show Axis;
 
-import '../../devices/emulation_time.dart';
 import '../../devices/engines/trigger_threshold.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 
 /// One trigger's travel, driving a gamepad trigger or an auxiliary axis.
 final class TriggerEngine extends SensorEngine {
-  /// Creates a trigger engine for [sensor].
-  TriggerEngine({
-    required super.sensorId,
-    required super.controller,
-    required TriggerSensor super.sensor,
-  });
+  /// Creates a trigger engine for the sensor of [context].
+  TriggerEngine({required super.context});
 
   double _value = 0;
 
@@ -24,7 +21,7 @@ final class TriggerEngine extends SensorEngine {
 
   bool _isAtEnd = false;
   bool _isPastThreshold = false;
-  EmulationTimer? _resetTimer;
+  Timer? _resetTimer;
   int? _primaryPointer;
 
   /// What was moved away from its resting value, so it can go back.
@@ -33,18 +30,18 @@ final class TriggerEngine extends SensorEngine {
   TriggerSensor get _sensor => sensor as TriggerSensor;
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _update(contact);
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
+  void onPointerMove(SensorContact contact, SensorContact previous) {
     if (contact.pointer != _primaryPointer) return;
     _update(contact);
   }
 
-  void _update(RegionContact contact) {
+  void _update(SensorContact contact) {
     final sensor = _sensor;
     double value;
     if (sensor.usesPressure && contact.pressureMax > contact.pressureMin) {
@@ -52,7 +49,7 @@ final class TriggerEngine extends SensorEngine {
           (contact.pressure - contact.pressureMin) /
           (contact.pressureMax - contact.pressureMin);
     } else {
-      final rect = contact.regionRect;
+      final rect = contact.sensorRect;
       final local = contact.localPosition;
       value = switch (sensor.axis) {
         Axis.vertical => rect.height <= 0 ? 0 : 1 - local.dy / rect.height,
@@ -75,7 +72,7 @@ final class TriggerEngine extends SensorEngine {
     if (_isAtEnd || _value < 1) return;
     _isAtEnd = true;
     // The key under the trigger answers instead.
-    if (_sensor.pressKey != null) return;
+    if (_sensor.pressKeyId != null) return;
     feedback.perform(const KeyboardFeedbackEvent(KeyboardFeedbackType.limit));
   }
 
@@ -91,22 +88,20 @@ final class TriggerEngine extends SensorEngine {
   }
 
   void _send(SensorBinding binding, double value) {
-    final source = controller.deviceSource;
-    if (source == null) return;
+    final output = context.deviceOutput;
+    if (output == null) return;
     switch (binding) {
       case LeftTriggerMotionBinding():
-        source.setLeftTrigger(value);
+        output.setLeftTrigger(value);
       case RightTriggerMotionBinding():
-        source.setRightTrigger(value);
+        output.setRightTrigger(value);
       case AxisMotionBinding(:final axis):
-        final config = controller.devices?.gamepad?.config.auxiliaryAxes[axis];
+        final config = output.auxiliaryAxis(axis);
         final mapped = config == null
             ? value
-            : config.clamp(
-                config.restingValue +
-                    value * (config.max - config.restingValue),
-              );
-        source.setAuxiliaryAxis(axis, mapped);
+            : (config.restingValue + value * (config.max - config.restingValue))
+                  .clamp(config.min, config.max);
+        output.setAuxiliaryAxis(axis, mapped.toDouble());
       default:
         break;
     }
@@ -114,14 +109,14 @@ final class TriggerEngine extends SensorEngine {
 
   void _updatePress() {
     final sensor = _sensor;
-    if (sensor.pressKey == null) return;
+    if (sensor.pressKeyId == null) return;
     final isPast = TriggerThreshold(
       threshold: sensor.pressThreshold,
       hysteresis: sensor.hysteresis,
     ).resolve(_value, wasPressed: _isPastThreshold);
     if (isPast == _isPastThreshold) return;
     _isPastThreshold = isPast;
-    final key = pressKey;
+    final key = pressKeyBinding;
     if (!isPast) {
       press.up(feedback);
     } else if (key != null) {
@@ -139,14 +134,14 @@ final class TriggerEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(RegionContact contact, {required bool isLast}) {
+  void onPointerUp(SensorContact contact, {required bool isLast}) {
     if (!isLast) return;
     press.up(feedback);
     _releaseTrigger();
   }
 
   @override
-  void onPointerCancel(RegionContact contact, {required bool isLast}) {
+  void onPointerCancel(SensorContact contact, {required bool isLast}) {
     if (!isLast) return;
     press.cancel();
     _releaseTrigger();
@@ -163,6 +158,21 @@ final class TriggerEngine extends SensorEngine {
     if (!hasContacts) return;
     _value = 0;
     _applyValue();
+  }
+
+  @override
+  void releaseAll() {
+    super.releaseAll();
+    _resetTimer?.cancel();
+    _resetTimer = null;
+    _primaryPointer = null;
+    _isPastThreshold = false;
+    _isAtEnd = false;
+    _value = 0;
+    for (final binding in _moved) {
+      _send(binding, 0);
+    }
+    _moved.clear();
   }
 
   @override
@@ -191,21 +201,18 @@ final class TriggerEngine extends SensorEngine {
     _updatePress();
     if (_sensor.isSelfCentering) {
       _resetTimer?.cancel();
-      _resetTimer = controller.devices?.scheduler.schedule(
-        controller.minimumTapDuration,
-        () {
-          _resetTimer = null;
-          if (isSequenceActive) return;
-          press.up(feedback);
-          _releaseTrigger();
-          notifyListeners();
-        },
-      );
+      _resetTimer = Timer(internals.minimumTapDuration, () {
+        _resetTimer = null;
+        if (isSequenceActive) return;
+        press.up(feedback);
+        _releaseTrigger();
+        notifyListeners();
+      });
     }
     notifyListeners();
   }
 
   @override
-  RegionPressVisuals get visuals =>
-      RegionPressVisuals(value: _value, isThresholdReached: _isPastThreshold);
+  SensorPressVisuals get visuals =>
+      SensorPressVisuals(value: _value, isThresholdReached: _isPastThreshold);
 }

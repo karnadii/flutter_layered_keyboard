@@ -1,21 +1,22 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/src/controller/layered_keyboard_controller.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/models/key_binding.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_action.dart';
-import 'package:flutter_layered_keyboard/src/models/keyboard_keymap.dart';
+import 'package:flutter_layered_keyboard/src/models/keymap.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_layer.dart';
 
 void main() {
   group('Shift long-press caps lock', () {
-    late KeyboardKeymap keymap;
+    late Keymap keymap;
 
     setUp(() {
       // ignore: prefer_const_constructors
       final layer = KeyboardLayer.rows('default', []);
-      keymap = KeyboardKeymap(
+      keymap = Keymap(
         name: 'test',
-        layers: {'default': layer},
+        layers: [layer],
         defaultLayerName: 'default',
       );
     });
@@ -37,7 +38,7 @@ void main() {
         var now = DateTime(2026, 1, 1);
         final controller = createController(() => now);
 
-        controller.pressKey(shiftKey);
+        KeyboardRuntime.of(controller).pressBinding(shiftKey);
         now = now.add(const Duration(milliseconds: 150));
         async.elapse(const Duration(milliseconds: 150));
 
@@ -47,7 +48,7 @@ void main() {
           reason: 'Caps lock should be active after long-press timer fires',
         );
 
-        controller.releaseKey(shiftKey);
+        KeyboardRuntime.of(controller).releaseBinding(shiftKey);
 
         expect(
           controller.isCapsLocked,
@@ -57,7 +58,7 @@ void main() {
 
         // The release consumes the long-press flag. There is no release tap;
         // the next distinct tap follows the normal Caps Lock toggle path.
-        controller.tapKey(shiftKey);
+        KeyboardRuntime.of(controller).tapBinding(shiftKey);
 
         expect(
           controller.isCapsLocked,
@@ -80,7 +81,7 @@ void main() {
             async.elapse(Duration(milliseconds: ms));
           }
 
-          controller.pressKey(shiftKey);
+          KeyboardRuntime.of(controller).pressBinding(shiftKey);
           elapse(150);
 
           expect(
@@ -92,7 +93,7 @@ void main() {
           // The gesture handler emits only keyUp for a long-press release; that
           // release consumes _shiftLongPressFired so the next tap is a normal
           // Caps Lock toggle instead of a swallowed "release tap".
-          controller.releaseKey(shiftKey);
+          KeyboardRuntime.of(controller).releaseBinding(shiftKey);
 
           expect(
             controller.isCapsLocked,
@@ -103,12 +104,12 @@ void main() {
 
           // The full flow:
           // long-press -> release (stays on) -> type -> tap to disable.
-          controller.pressKey(shiftKey);
+          KeyboardRuntime.of(controller).pressBinding(shiftKey);
           elapse(150);
           expect(controller.isCapsLocked, isTrue);
 
           // Only call releaseKey, NOT tapKey (simulates the release portion)
-          controller.releaseKey(shiftKey);
+          KeyboardRuntime.of(controller).releaseBinding(shiftKey);
 
           // At this point, caps lock should still be active
           expect(
@@ -123,7 +124,7 @@ void main() {
             action: KeyboardAction.character('a'),
             label: 'a',
           );
-          controller.tapKey(charKey);
+          KeyboardRuntime.of(controller).tapBinding(charKey);
 
           // This passes because tapKey doesn't clear caps lock for characters
           expect(
@@ -133,7 +134,7 @@ void main() {
           );
 
           // Now user taps shift to disable caps lock
-          controller.tapKey(shiftKey);
+          KeyboardRuntime.of(controller).tapBinding(shiftKey);
           expect(
             controller.isCapsLocked,
             isFalse,
@@ -149,19 +150,19 @@ void main() {
         var now = DateTime(2026, 1, 1);
         final controller = createController(() => now);
 
-        controller.pressKey(shiftKey);
+        KeyboardRuntime.of(controller).pressBinding(shiftKey);
         now = now.add(const Duration(milliseconds: 150));
         async.elapse(const Duration(milliseconds: 150));
         expect(controller.isCapsLocked, isTrue);
 
         // The gesture handler sends keyUp when the long press ends.
-        controller.releaseKey(shiftKey);
+        KeyboardRuntime.of(controller).releaseBinding(shiftKey);
 
         expect(controller.isCapsLocked, isTrue);
         expect(controller.isShifted, isFalse);
 
         // The next distinct tap toggles caps off.
-        controller.tapKey(shiftKey);
+        KeyboardRuntime.of(controller).tapBinding(shiftKey);
         expect(controller.isCapsLocked, isFalse);
         controller.dispose();
       });

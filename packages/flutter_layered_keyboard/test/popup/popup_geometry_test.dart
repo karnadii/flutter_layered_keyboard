@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_geometry.dart';
 
@@ -405,6 +406,26 @@ void main() {
             reason: 'Failed for itemCount=$count',
           );
         }
+      });
+    });
+
+    group('vertical popup ordering when constrained on both sides', () {
+      test('keeps pivot at the bottom when forced above the key', () {
+        // Screen height 220, key at y=100 (height 40):
+        // space above = 100 - 12 - 8 = 80; space below = 220 - 140 - 12 - 8 = 60.
+        // 5 vertical items need more than 80px, so neither side fits, and
+        // space above >= space below forces the popup above the key.
+        final g = PopupGeometry(
+          keySize: const Size(40, 40),
+          keyGlobalOffset: const Offset(100, 100),
+          screenWidth: 400,
+          screenHeight: 220,
+          itemCount: 5,
+          pivotIndex: 2,
+          orientation: AlternatePopupOrientation.vertical,
+        );
+        expect(g.topPosition, lessThan(100));
+        expect(g.itemOrder.last, 2);
       });
     });
   });

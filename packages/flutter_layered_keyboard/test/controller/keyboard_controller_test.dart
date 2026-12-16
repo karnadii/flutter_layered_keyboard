@@ -1,15 +1,19 @@
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
+
+import '../devices/fake_device_output.dart';
 
 bool _isCharacterTap(LayeredKeyboardEvent event) =>
     event.type == LayeredKeyboardEventType.keyTap &&
-    event.key.action is CharacterAction;
+    event.binding.action is CharacterAction;
 
 void main() {
-  final keymap = KeyboardKeymap(
+  final keymap = Keymap(
     name: 'test',
-    layers: {'default': KeyboardLayer.rows('default', [])},
+    layers: [KeyboardLayer.rows('default', [])],
     defaultLayerName: 'default',
   );
 
@@ -31,10 +35,10 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isShifted, isTrue);
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
 
       final event = events.last;
       expect(event.type, LayeredKeyboardEventType.keyTap);
@@ -62,8 +66,8 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
-      controller.tapKey(macroKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(macroKey);
 
       final event = events.last;
       expect(event.isShifted, isTrue);
@@ -80,7 +84,7 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
 
       final event = events.last;
       expect(event.isCapsLocked, isTrue);
@@ -94,13 +98,13 @@ void main() {
       final controller = LayeredKeyboardController(keymap: keymap);
       addTearDown(controller.dispose);
 
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
       expect(controller.isCapsLocked, isTrue);
       expect(controller.isShifted, isFalse);
       expect(controller.isUpperCase, isTrue);
       expect(controller.activeModifiers, contains(ModifierType.shift));
 
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
       expect(controller.isCapsLocked, isFalse);
       expect(controller.isShifted, isFalse);
       expect(controller.isUpperCase, isFalse);
@@ -115,9 +119,9 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       now = now.add(const Duration(milliseconds: 50));
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
 
       expect(controller.isCapsLocked, isTrue);
       expect(controller.isShifted, isFalse);
@@ -135,7 +139,7 @@ void main() {
         );
         addTearDown(controller.dispose);
 
-        controller.pressKey(shiftKey);
+        KeyboardRuntime.of(controller).pressBinding(shiftKey);
         now = now.add(const Duration(milliseconds: 150));
         async.elapse(const Duration(milliseconds: 150));
 
@@ -144,20 +148,20 @@ void main() {
         expect(controller.isUpperCase, isTrue);
         expect(controller.activeModifiers, contains(ModifierType.shift));
 
-        controller.releaseKey(shiftKey);
+        KeyboardRuntime.of(controller).releaseBinding(shiftKey);
       });
     });
   });
 
-  group('mutable latchModifiers', () {
-    test('constructor still honours latchModifiers', () {
+  group('mutable shouldLatchModifiers', () {
+    test('constructor still honours shouldLatchModifiers', () {
       final controller = LayeredKeyboardController(
         keymap: keymap,
-        latchModifiers: true,
+        shouldLatchModifiers: true,
       );
       addTearDown(controller.dispose);
 
-      expect(controller.latchModifiers, isTrue);
+      expect(controller.shouldLatchModifiers, isTrue);
     });
 
     test('setter toggles at runtime and notifies only on real changes', () {
@@ -166,21 +170,21 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      expect(controller.latchModifiers, isFalse);
+      expect(controller.shouldLatchModifiers, isFalse);
 
-      controller.latchModifiers = true;
-      expect(controller.latchModifiers, isTrue);
+      controller.shouldLatchModifiers = true;
+      expect(controller.shouldLatchModifiers, isTrue);
       expect(notifications, 1);
 
-      controller.latchModifiers = true;
+      controller.shouldLatchModifiers = true;
       expect(
         notifications,
         1,
         reason: 'no notification for an unchanged value',
       );
 
-      controller.latchModifiers = false;
-      expect(controller.latchModifiers, isFalse);
+      controller.shouldLatchModifiers = false;
+      expect(controller.shouldLatchModifiers, isFalse);
       expect(notifications, 2);
     });
 
@@ -189,34 +193,34 @@ void main() {
       addTearDown(controller.dispose);
 
       // Default: non-sticky, ctrl is released after a character.
-      controller.tapKey(ctrlKey);
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey);
       expect(controller.isModifierActive(ModifierType.ctrl), isTrue);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(controller.isModifierActive(ModifierType.ctrl), isFalse);
 
       // Flip to sticky at runtime: ctrl now survives the character.
-      controller.latchModifiers = true;
-      controller.tapKey(ctrlKey);
-      controller.tapKey(charKey);
+      controller.shouldLatchModifiers = true;
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(controller.isModifierActive(ModifierType.ctrl), isTrue);
 
       // Flip back off: the next character clears ctrl again.
-      controller.latchModifiers = false;
-      controller.tapKey(ctrlKey); // toggle ctrl off
+      controller.shouldLatchModifiers = false;
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey); // toggle ctrl off
       expect(controller.isModifierActive(ModifierType.ctrl), isFalse);
-      controller.tapKey(ctrlKey); // toggle ctrl back on
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey); // toggle ctrl back on
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(controller.isModifierActive(ModifierType.ctrl), isFalse);
     });
   });
 
   group('tapKey notification gating', () {
-    final twoLayerKeymap = KeyboardKeymap(
+    final twoLayerKeymap = Keymap(
       name: 'test',
-      layers: {
-        'default': KeyboardLayer.rows('default', []),
-        'symbols': KeyboardLayer.rows('symbols', []),
-      },
+      layers: [
+        KeyboardLayer.rows('default', []),
+        KeyboardLayer.rows('symbols', []),
+      ],
       defaultLayerName: 'default',
     );
     const layerKey = KeyBinding(
@@ -230,7 +234,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
 
       expect(notifications, 0);
     });
@@ -241,7 +245,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.longPressKey(charKey);
+      KeyboardRuntime.of(controller).longPressBinding(charKey);
 
       expect(notifications, 0);
     });
@@ -252,7 +256,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
 
       expect(notifications, 1);
     });
@@ -263,7 +267,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
 
       expect(notifications, 1);
     });
@@ -274,7 +278,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(ctrlKey);
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey);
 
       expect(notifications, 1);
     });
@@ -285,7 +289,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(layerKey);
+      KeyboardRuntime.of(controller).tapBinding(layerKey);
 
       expect(controller.currentLayerName, 'symbols');
       expect(notifications, 1);
@@ -297,11 +301,11 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(notifications, 1);
       notifications = 0;
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
 
       expect(controller.isShifted, isFalse);
       expect(notifications, 1);
@@ -317,8 +321,8 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(shiftKey);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
 
       final event = events.last;
       expect(event.type, LayeredKeyboardEventType.keyTap);
@@ -339,7 +343,7 @@ void main() {
       () {
         final events = <LayeredKeyboardEvent>[];
         final controller = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
           onKeyEvent: events.add,
         );
         addTearDown(controller.dispose);
@@ -355,9 +359,7 @@ void main() {
     );
 
     test('unknown or current layer is a no-op', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       var notifications = 0;
       controller.addListener(() => notifications++);
@@ -372,12 +374,12 @@ void main() {
   });
 
   group('unknown momentary layers', () {
-    final twoLayerKeymap = KeyboardKeymap(
+    final twoLayerKeymap = Keymap(
       name: 'test',
-      layers: {
-        'default': KeyboardLayer.rows('default', []),
-        'symbols': KeyboardLayer.rows('symbols', []),
-      },
+      layers: [
+        KeyboardLayer.rows('default', []),
+        KeyboardLayer.rows('symbols', []),
+      ],
       defaultLayerName: 'default',
     );
     const unknownMomentaryKey = KeyBinding(
@@ -398,11 +400,11 @@ void main() {
       addTearDown(controller.dispose);
       final baseLayerName = controller.currentLayer;
 
-      controller.pressKey(unknownMomentaryKey);
+      KeyboardRuntime.of(controller).pressBinding(unknownMomentaryKey);
 
       expect(controller.currentLayerName, 'default');
       expect(controller.currentLayer, same(baseLayerName));
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       expect(events.last.type, LayeredKeyboardEventType.keyDown);
       expect(
         events.last.layerName,
@@ -410,31 +412,35 @@ void main() {
         reason: 'the keyDown event still describes the current layer',
       );
 
-      controller.releaseKey(unknownMomentaryKey);
+      KeyboardRuntime.of(controller).releaseBinding(unknownMomentaryKey);
 
       expect(events.last.type, LayeredKeyboardEventType.keyUp);
       expect(controller.currentLayerName, 'default');
       expect(controller.currentLayer, same(baseLayerName));
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
     });
 
     test('a later valid momentary key still stacks and releases', () {
       final controller = LayeredKeyboardController(keymap: twoLayerKeymap);
       addTearDown(controller.dispose);
 
-      controller.pressKey(unknownMomentaryKey);
-      controller.pressKey(validMomentaryKey);
+      KeyboardRuntime.of(controller).pressBinding(unknownMomentaryKey);
+      KeyboardRuntime.of(controller).pressBinding(validMomentaryKey);
 
       expect(controller.currentLayerName, 'symbols');
-      expect(controller.heldMomentaryKeys, [validMomentaryKey]);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, [
+        validMomentaryKey,
+      ]);
 
-      controller.releaseKey(unknownMomentaryKey);
+      KeyboardRuntime.of(controller).releaseBinding(unknownMomentaryKey);
       expect(controller.currentLayerName, 'symbols');
-      expect(controller.heldMomentaryKeys, [validMomentaryKey]);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, [
+        validMomentaryKey,
+      ]);
 
-      controller.releaseKey(validMomentaryKey);
+      KeyboardRuntime.of(controller).releaseBinding(validMomentaryKey);
       expect(controller.currentLayerName, 'default');
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
     });
   });
 
@@ -447,14 +453,14 @@ void main() {
         onKeyEvent: (event) {
           events.add(event);
           if (event.type == LayeredKeyboardEventType.keyTap &&
-              event.key.action is CharacterAction) {
-            controller.tapKey(shiftKey);
+              event.binding.action is CharacterAction) {
+            KeyboardRuntime.of(controller).tapBinding(shiftKey);
           }
         },
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
 
       final charEvents = events.where(_isCharacterTap).toList();
       expect(charEvents.single.character, 'a');
@@ -471,7 +477,7 @@ void main() {
       );
       expect(controller.activeModifiers, contains(ModifierType.shift));
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'A');
     });
 
@@ -483,14 +489,14 @@ void main() {
           keymap: keymap,
           onKeyEvent: (event) {
             if (event.type == LayeredKeyboardEventType.keyTap &&
-                event.key.action is CharacterAction) {
-              controller.tapKey(ctrlKey);
+                event.binding.action is CharacterAction) {
+              KeyboardRuntime.of(controller).tapBinding(ctrlKey);
             }
           },
         );
         addTearDown(controller.dispose);
 
-        controller.tapKey(charKey);
+        KeyboardRuntime.of(controller).tapBinding(charKey);
 
         expect(
           controller.isModifierActive(ModifierType.ctrl),
@@ -514,29 +520,29 @@ void main() {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
         keymap: keymap,
-        latchModifiers: true,
+        shouldLatchModifiers: true,
         onKeyEvent: events.add,
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
       expect(controller.isShifted, isTrue);
       expect(controller.activeModifiers, contains(ModifierType.shift));
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'A');
       expect(controller.isShifted, isTrue);
       expect(controller.activeModifiers, contains(ModifierType.shift));
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'A');
       expect(controller.isShifted, isTrue);
 
-      controller.tapKey(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
       expect(controller.isShifted, isFalse);
       expect(controller.activeModifiers, isNot(contains(ModifierType.shift)));
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
     });
 
@@ -548,13 +554,13 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftModifierKey);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'A');
       expect(controller.isShifted, isFalse);
       expect(controller.activeModifiers, isNot(contains(ModifierType.shift)));
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
     });
 
@@ -562,17 +568,17 @@ void main() {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
         keymap: keymap,
-        latchModifiers: true,
+        shouldLatchModifiers: true,
         onKeyEvent: events.add,
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'A');
       expect(controller.isShifted, isFalse);
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
     });
 
@@ -580,10 +586,10 @@ void main() {
       final controller = LayeredKeyboardController(keymap: keymap);
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isShifted, isTrue);
 
-      controller.tapKey(tabKey);
+      KeyboardRuntime.of(controller).tapBinding(tabKey);
 
       expect(controller.isShifted, isFalse);
       expect(controller.activeModifiers, isNot(contains(ModifierType.shift)));
@@ -592,16 +598,16 @@ void main() {
     test('sticky Shift+Tab keeps shift active until toggled off', () {
       final controller = LayeredKeyboardController(
         keymap: keymap,
-        latchModifiers: true,
+        shouldLatchModifiers: true,
       );
       addTearDown(controller.dispose);
 
-      // An explicit shift modifier is persistent under latchModifiers.
-      controller.tapKey(shiftModifierKey);
+      // An explicit shift modifier is persistent under shouldLatchModifiers.
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
       expect(controller.isShifted, isTrue);
 
       // Tab does not consume sticky shift: sticky means "until toggled off".
-      controller.tapKey(tabKey);
+      KeyboardRuntime.of(controller).tapBinding(tabKey);
       expect(
         controller.isShifted,
         isTrue,
@@ -610,10 +616,10 @@ void main() {
       expect(controller.activeModifiers, contains(ModifierType.shift));
 
       // It survives further keystrokes and is released by its own toggle.
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(controller.isShifted, isTrue);
 
-      controller.tapKey(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
       expect(controller.isShifted, isFalse);
       expect(controller.activeModifiers, isNot(contains(ModifierType.shift)));
     });
@@ -622,8 +628,8 @@ void main() {
       final controller = LayeredKeyboardController(keymap: keymap);
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
-      controller.tapKey(spaceKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(spaceKey);
 
       expect(
         controller.isShifted,
@@ -637,8 +643,8 @@ void main() {
       final controller = LayeredKeyboardController(keymap: keymap);
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
-      controller.tapKey(enterKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(enterKey);
 
       expect(
         controller.isShifted,
@@ -650,36 +656,36 @@ void main() {
 
     test('caps lock, shift tap and keymap change clear the sticky marker', () {
       final events = <LayeredKeyboardEvent>[];
-      final replacementKeymap = KeyboardKeymap(
+      final replacementKeymap = Keymap(
         name: 'replacement',
-        layers: {'default': KeyboardLayer.rows('default', [])},
+        layers: [KeyboardLayer.rows('default', [])],
         defaultLayerName: 'default',
       );
       final controller = LayeredKeyboardController(
         keymap: keymap,
-        latchModifiers: true,
+        shouldLatchModifiers: true,
         onKeyEvent: events.add,
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftModifierKey);
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
       expect(controller.isCapsLocked, isTrue);
       expect(controller.isShifted, isFalse);
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
       expect(controller.isCapsLocked, isFalse);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
 
-      controller.tapKey(shiftModifierKey);
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isShifted, isFalse);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
 
-      controller.tapKey(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
       controller.keymap = replacementKeymap;
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
     });
   });
@@ -692,14 +698,14 @@ void main() {
         onKeyEvent: calls.add,
       );
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(calls, hasLength(1));
 
       controller.dispose();
 
-      controller.tapKey(charKey);
-      controller.pressKey(charKey);
-      controller.releaseKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
+      KeyboardRuntime.of(controller).pressBinding(charKey);
+      KeyboardRuntime.of(controller).releaseBinding(charKey);
       expect(
         calls,
         hasLength(1),
@@ -713,9 +719,9 @@ void main() {
 
       controller.dispose();
       controller.addKeyEventListener(calls.add);
-      controller.tapKey(charKey);
-      controller.pressKey(charKey);
-      controller.releaseKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
+      KeyboardRuntime.of(controller).pressBinding(charKey);
+      KeyboardRuntime.of(controller).releaseBinding(charKey);
 
       expect(calls, isEmpty);
     });
@@ -729,8 +735,239 @@ void main() {
 
       controller.dispose();
       expect(controller.dispose, returnsNormally);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(calls, isEmpty);
+    });
+
+    test('re-entrant dispose during releaseAllKeys delivers release and '
+        'disposes notifiers once', () {
+      final map = Keymap(
+        name: 'press',
+        defaultLayerName: 'default',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [KeyBinding.character('a')],
+          ]),
+        ],
+      );
+      final events = <LayeredKeyboardEvent>[];
+      late LayeredKeyboardController controller;
+      controller = LayeredKeyboardController(
+        keymap: map,
+        onKeyEvent: (event) {
+          events.add(event);
+          if (event.type == LayeredKeyboardEventType.keyUp) {
+            controller.dispose();
+          }
+        },
+      );
+
+      controller.pressKey('auto:0:0');
+      expect(events.map((e) => e.type), [LayeredKeyboardEventType.keyDown]);
+
+      expect(controller.dispose, returnsNormally);
+      final types = events.map((e) => e.type);
+      expect(
+        types.where((t) => t == LayeredKeyboardEventType.keyUp),
+        hasLength(1),
+      );
+      expect(types.last, LayeredKeyboardEventType.keyUp);
+    });
+
+    test('state setters are no-ops after dispose', () {
+      final multiLayer = Keymap(
+        name: 'multi',
+        defaultLayerName: 'base',
+        layers: [
+          KeyboardLayer.rows('base', [
+            [KeyBinding.character('a')],
+          ]),
+          KeyboardLayer.rows('sym', [
+            [KeyBinding.character('1')],
+          ]),
+        ],
+      );
+      final controller = LayeredKeyboardController(keymap: multiLayer);
+      final runtime = KeyboardRuntime.of(controller);
+
+      controller.dispose();
+
+      expect(() {
+        controller.setShift(true);
+        controller.setCapsLock(true);
+        controller.toggleLayer('sym');
+        controller.setStickyLayer('sym');
+        controller.switchLayer('sym');
+        controller.resetLayers();
+        runtime.focusedBinding = charKey;
+      }, returnsNormally);
+
+      expect(controller.isShifted, isFalse);
+      expect(controller.isCapsLocked, isFalse);
+      expect(controller.currentLayerName, 'base');
+      expect(controller.stickyLayerName, isNull);
+      expect(controller.focusedBinding, isNull);
+    });
+  });
+
+  group('currentLayer transparent resolution', () {
+    test('preserves showKeyHints and sensor pressBindings when a key is '
+        'transparent', () {
+      final knobPressBase = KeyBinding.character('b');
+      final knobPressTop = KeyBinding.character('t');
+      final transPressBase = KeyBinding.character('x');
+      final map = Keymap(
+        name: 'hints-and-sensor-press',
+        defaultLayerName: 'base',
+        sensors: const {
+          'knob': RotaryEncoderSensor(pressKeyId: 'knob_press'),
+          'knob2': RotaryEncoderSensor(pressKeyId: 'knob2_press'),
+        },
+        layers: [
+          KeyboardLayer.rows(
+            'base',
+            [
+              [
+                KeyBinding.character('a'),
+                const RowSensor('knob'),
+                const RowSensor('knob2'),
+              ],
+            ],
+            pressBindings: {
+              'knob_press': knobPressBase,
+              'knob2_press': transPressBase,
+            },
+          ),
+          KeyboardLayer.rows(
+            'top',
+            [
+              [
+                const KeyBinding.transparent(),
+                const RowSensor('knob'),
+                const RowSensor('knob2'),
+              ],
+            ],
+            pressBindings: {
+              'knob_press': knobPressTop,
+              'knob2_press': const KeyBinding.transparent(),
+            },
+            showKeyHints: false,
+          ),
+        ],
+      );
+      final controller = LayeredKeyboardController(keymap: map);
+      addTearDown(controller.dispose);
+
+      controller.toggleLayer('top');
+      final resolved = controller.currentLayer;
+
+      expect(resolved.showKeyHints, isFalse);
+      expect(
+        resolved.bindings['auto:0:0']?.action,
+        const KeyboardAction.character('a'),
+      );
+      expect(resolved.bindings['knob_press'], knobPressTop);
+      expect(resolved.bindings['knob2_press'], transPressBase);
+    });
+  });
+
+  group('keymap setter', () {
+    test('is a no-op after dispose', () {
+      final first = Keymap(
+        name: 'first',
+        defaultLayerName: 'default',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [KeyBinding.character('a')],
+          ]),
+        ],
+      );
+      final second = Keymap(
+        name: 'second',
+        defaultLayerName: 'default',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [KeyBinding.character('b')],
+          ]),
+        ],
+      );
+      final controller = LayeredKeyboardController(keymap: first);
+      controller.dispose();
+
+      expect(() => controller.keymap = second, returnsNormally);
+      expect(controller.keymap, first);
+    });
+
+    test('releases pressed keys, resets isShiftAutomatic and releases device '
+        'holds/timers', () {
+      fakeAsync((async) {
+        final output = FakeDeviceOutput();
+        addTearDown(output.dispose);
+
+        final first = Keymap(
+          name: 'first',
+          defaultLayerName: 'default',
+          layers: [
+            KeyboardLayer.rows('default', [
+              [
+                KeyBinding.character('a'),
+                const KeyBinding(
+                  action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyB),
+                ),
+              ],
+            ]),
+          ],
+        );
+        final second = Keymap(
+          name: 'second',
+          defaultLayerName: 'default',
+          layers: [
+            KeyboardLayer.rows('default', [
+              [KeyBinding.character('c')],
+            ]),
+          ],
+        );
+
+        final events = <LayeredKeyboardEvent>[];
+        final controller = LayeredKeyboardController(
+          keymap: first,
+          deviceOutput: output,
+          output: KeyboardOutput.both,
+          onKeyEvent: events.add,
+        );
+        addTearDown(controller.dispose);
+
+        controller.setShift(true, isAutomatic: true);
+        expect(controller.isShiftAutomatic, isTrue);
+
+        controller.pressKey('auto:0:0');
+        controller.tapKey('auto:0:1');
+        expect(controller.pressedKeyIds.value, contains('auto:0:0'));
+        expect(output.heldKeys, contains(PhysicalKeyboardKey.keyB));
+
+        final eventsBeforeSwitch = output.keyEvents.length;
+        controller.keymap = second;
+
+        expect(controller.isShifted, isFalse);
+        expect(controller.isShiftAutomatic, isFalse);
+        expect(controller.pressedKeyIds.value, isEmpty);
+        expect(
+          events.any(
+            (e) =>
+                e.type == LayeredKeyboardEventType.keyUp &&
+                e.binding.action == const KeyboardAction.character('a'),
+          ),
+          isTrue,
+        );
+        expect(output.heldKeys, isEmpty);
+
+        // Advance past tap pulse duration: cancelled device timer must not
+        // emit a stray keyUp on the output.
+        final eventsAfterSwitch = output.keyEvents.length;
+        async.elapse(const Duration(seconds: 1));
+        expect(output.keyEvents.length, eventsAfterSwitch);
+        expect(eventsAfterSwitch, greaterThanOrEqualTo(eventsBeforeSwitch));
+      });
     });
   });
 }

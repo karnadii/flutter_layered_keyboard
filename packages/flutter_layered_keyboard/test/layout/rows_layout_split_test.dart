@@ -5,7 +5,7 @@ import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';
 import 'package:flutter_layered_keyboard/src/layout/rows_layout_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-KeyBinding _key(String value) => KeyBinding.char(value);
+KeyBinding _key(String value) => KeyBinding.character(value);
 
 LayoutMetrics _metrics({double width = 300}) =>
     LayoutMetrics(width: width, unitHeight: 50, keyGap: const Size(4, 4));
@@ -21,15 +21,15 @@ void main() {
         ],
       ]);
 
-      expect(rows.layout.keyIds.map((id) => id.value), [
+      expect(rows.layout.keyIds.map((id) => id), [
         'auto:0:0',
         'auto:0:1:0',
         'auto:0:1:1',
         'auto:0:2',
       ]);
       expect(rows.bindings, hasLength(4));
-      expect(rows.bindings[const KeyId('auto:0:1:0')]!.label, 'b');
-      expect(rows.bindings[const KeyId('auto:0:1:1')]!.label, 'c');
+      expect(rows.bindings['auto:0:1:0']!.label, 'b');
+      expect(rows.bindings['auto:0:1:1']!.label, 'c');
     });
 
     test('horizontal parts are numbered left to right', () {
@@ -40,7 +40,7 @@ void main() {
         ],
       ]);
 
-      expect(rows.layout.keyIds.map((id) => id.value), [
+      expect(rows.layout.keyIds.map((id) => id), [
         'auto:0:0:0',
         'auto:0:0:1',
         'auto:0:1',
@@ -50,7 +50,7 @@ void main() {
     test('a part keeps its binding id', () {
       const key = KeyBinding(
         action: KeyboardAction.character('a'),
-        id: KeyId('letter-a'),
+        fallThroughId: 'letter-a',
       );
       final rows = buildRowsLayout('arrows', [
         [
@@ -58,10 +58,7 @@ void main() {
         ],
       ]);
 
-      expect(
-        rows.bindings[const KeyId('auto:0:0:0')]!.id,
-        const KeyId('letter-a'),
-      );
+      expect(rows.bindings['auto:0:0:0']!.fallThroughId, 'letter-a');
     });
 
     test('a split cell takes its units', () {
@@ -129,8 +126,8 @@ void main() {
         ]);
         final geometry = resolveLayout(rows.layout, _metrics(width: width));
 
-        final top = geometry[const KeyId('auto:0:0:0')]!;
-        final bottom = geometry[const KeyId('auto:0:0:1')]!;
+        final top = geometry['auto:0:0:0']!;
+        final bottom = geometry['auto:0:0:1']!;
         expect(top.hitBounds, Rect.fromLTWH(0, 0, width, 25));
         expect(bottom.hitBounds, Rect.fromLTWH(0, 25, width, 25));
         expect(top.keycap.bottom, 23);
@@ -149,8 +146,8 @@ void main() {
         ]);
         final geometry = resolveLayout(rows.layout, _metrics(width: width));
 
-        final left = geometry[const KeyId('auto:0:0:0')]!;
-        final right = geometry[const KeyId('auto:0:0:1')]!;
+        final left = geometry['auto:0:0:0']!;
+        final right = geometry['auto:0:0:1']!;
         expect(left.hitBounds, Rect.fromLTWH(0, 0, width / 2, 50));
         expect(right.hitBounds, Rect.fromLTWH(width / 2, 0, width / 2, 50));
         expect(left.keycap.right, width / 2 - 2);
@@ -173,7 +170,7 @@ void main() {
 
       final byFocus = geometry.entries.toList()
         ..sort((a, b) => a.value.focusOrder.compareTo(b.value.focusOrder));
-      expect(byFocus.map((entry) => entry.key.value), [
+      expect(byFocus.map((entry) => entry.key), [
         'auto:0:0',
         'auto:0:1:0',
         'auto:0:1:1',
@@ -192,9 +189,9 @@ void main() {
       ]);
       final geometry = resolveLayout(rows.layout, _metrics());
 
-      expect(geometry[const KeyId('auto:0:0:0')]!.hitBounds.width, 100);
-      expect(geometry[const KeyId('auto:0:0:1')]!.hitBounds.width, 100);
-      expect(geometry[const KeyId('auto:0:1')]!.hitBounds.width, 100);
+      expect(geometry['auto:0:0:0']!.hitBounds.width, 100);
+      expect(geometry['auto:0:0:1']!.hitBounds.width, 100);
+      expect(geometry['auto:0:1']!.hitBounds.width, 100);
     });
   });
 }

@@ -138,11 +138,11 @@ class FingerTransform {
       math.sqrt(math.pow(a.x - b.x, 2) + math.pow(a.y - b.y, 2));
 
   static double _wrap(double angle) {
-    var wrapped = angle;
-    while (wrapped > math.pi) {
+    if (!angle.isFinite) return 0;
+    var wrapped = angle.remainder(2 * math.pi);
+    if (wrapped > math.pi) {
       wrapped -= 2 * math.pi;
-    }
-    while (wrapped < -math.pi) {
+    } else if (wrapped < -math.pi) {
       wrapped += 2 * math.pi;
     }
     return wrapped;

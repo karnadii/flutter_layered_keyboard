@@ -10,18 +10,21 @@ void main() {
       final keymap = LayersKeymap.keymap;
       expect(() => keymap.validate(), returnsNormally);
       expect(keymap.defaultLayerName, LayersLayerIds.letters);
-      expect(keymap.layers.keys, [
+      expect(keymap.layerNames, [
         LayersLayerIds.letters,
         LayersLayerIds.numbers,
         LayersLayerIds.navigate,
         LayersLayerIds.code,
       ]);
       expect(keymap.conditionalLayers, hasLength(1));
-      expect(keymap.conditionalLayers.single.ifLayers, {
+      expect(keymap.conditionalLayers.single.ifLayerNames, {
         LayersLayerIds.numbers,
         LayersLayerIds.navigate,
       });
-      expect(keymap.conditionalLayers.single.thenLayer, LayersLayerIds.code);
+      expect(
+        keymap.conditionalLayers.single.thenLayerName,
+        LayersLayerIds.code,
+      );
     });
 
     test('toggling both switch layers brings Code in on top', () {

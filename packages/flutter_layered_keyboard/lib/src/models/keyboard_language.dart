@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../composer/hangul_stage.dart';
+import '../composer/input_stage.dart';
 import '../keymaps/arabic_keymap.dart';
 import '../keymaps/french_keymap.dart';
 import '../keymaps/german_keymap.dart';
@@ -8,7 +10,7 @@ import '../keymaps/korean_keymap.dart';
 import '../keymaps/portuguese_keymap.dart';
 import '../keymaps/spanish_keymap.dart';
 import '../keymaps/us_en_keymap.dart';
-import 'keyboard_keymap.dart';
+import 'keymap.dart';
 import 'keyboard_strings.dart';
 
 /// One language the keyboard can type in: its name, its direction, its
@@ -34,9 +36,10 @@ class KeyboardLanguage {
     this.passwordKeymap,
     this.digitPadKeymap,
     this.numericKeymap,
-    this.signedKeymap,
+    this.signed,
     this.phoneKeymap,
     this.strings,
+    this.createInputStages = _noInputStages,
   });
 
   /// Short code naming the language (`'en'`, `'fr'`, `'ar'`, …): the
@@ -64,44 +67,140 @@ class KeyboardLanguage {
 
   /// The language's letters keymap, or null when it has no layout of
   /// its own and fields keep the resolver's `text:` keymap.
-  final KeyboardKeymap? textKeymap;
+  final Keymap? textKeymap;
 
   /// The language's email keymap, or null to keep the resolver's
   /// `email:` keymap (then the built-in). Addresses are Latin on most
   /// keyboards, so built-ins leave this null.
-  final KeyboardKeymap? emailKeymap;
+  final Keymap? emailKeymap;
 
   /// The language's URL keymap, or null to keep the resolver's
   /// `url:` keymap (then the built-in).
-  final KeyboardKeymap? urlKeymap;
+  final Keymap? urlKeymap;
 
   /// The language's password keymap, or null to keep the resolver's
   /// `password:` keymap (then the built-in).
-  final KeyboardKeymap? passwordKeymap;
+  final Keymap? passwordKeymap;
 
   /// The language's digit pad — numeric passwords, one-time codes and
   /// plain unsigned numbers — or null to keep the resolver's
   /// `digitPad:` keymap (then the built-in). This is where a language
   /// whose digits are not Western (Arabic-Indic digits, say) puts its
   /// own pad.
-  final KeyboardKeymap? digitPadKeymap;
+  final Keymap? digitPadKeymap;
 
   /// The language's decimal number pad, or null to keep the resolver's
   /// `numeric:` keymap (then the built-in decimal pad).
-  final KeyboardKeymap? numericKeymap;
+  final Keymap? numericKeymap;
 
   /// The language's signed number pad, or null to keep the resolver's
   /// `signed:` keymap (then the built-in signed pad).
-  final KeyboardKeymap? signedKeymap;
+  final Keymap? signed;
 
   /// The language's phone pad, or null to keep the resolver's
   /// `phone:` keymap (then the built-in).
-  final KeyboardKeymap? phoneKeymap;
+  final Keymap? phoneKeymap;
 
   /// The keyboard's own words in this language (panel titles, button
   /// labels, spoken labels), or null for the English set. Hosts pass
   /// it to the keyboard as its `strings`.
   final KeyboardStrings? strings;
+
+  /// Creates the typing stages this language needs, fresh for each input
+  /// that attaches with the language.
+  ///
+  /// `LayeredKeyboardInput` and `attachTarget` append them after the
+  /// composer's own stages. The default is none; Korean returns a
+  /// `HangulStage`.
+  final List<InputStage> Function() createInputStages;
+
+  /// Every built-in language.
+  static final List<KeyboardLanguage> builtIns = [
+    KeyboardLanguage(
+      id: 'en',
+      name: 'English (US)',
+      alphabet: 'abcdefghijklmnopqrstuvwxyz',
+      accents: const {
+        'a': 'àáâäãå',
+        'c': 'ç',
+        'e': 'éèêë',
+        'i': 'íìîï',
+        'n': 'ñ',
+        'o': 'óòôöõ',
+        'u': 'úùûü',
+        'y': 'ýÿ',
+      },
+      textKeymap: UsEnKeymap.standard,
+      strings: KeyboardStrings.english,
+    ),
+    KeyboardLanguage(
+      id: 'id',
+      name: 'Indonesian',
+      nativeName: 'Bahasa Indonesia',
+      alphabet: 'abcdefghijklmnopqrstuvwxyz',
+      accents: IndonesianKeymap.accents,
+      textKeymap: IndonesianKeymap.standard,
+      strings: _indonesianStrings,
+    ),
+    KeyboardLanguage(
+      id: 'es',
+      name: 'Spanish',
+      nativeName: 'Español',
+      alphabet: 'abcdefghijklmnñopqrstuvwxyz',
+      accents: SpanishKeymap.accents,
+      textKeymap: SpanishKeymap.standard,
+      strings: _spanishStrings,
+    ),
+    KeyboardLanguage(
+      id: 'fr',
+      name: 'French',
+      nativeName: 'Français',
+      alphabet: 'abcdefghijklmnopqrstuvwxyz',
+      accents: FrenchKeymap.accents,
+      textKeymap: FrenchKeymap.standard,
+      strings: _frenchStrings,
+    ),
+    KeyboardLanguage(
+      id: 'de',
+      name: 'German',
+      nativeName: 'Deutsch',
+      alphabet: 'abcdefghijklmnopqrstuvwxyzäöüß',
+      accents: GermanKeymap.accents,
+      textKeymap: GermanKeymap.standard,
+      strings: _germanStrings,
+    ),
+    KeyboardLanguage(
+      id: 'pt',
+      name: 'Portuguese',
+      nativeName: 'Português',
+      alphabet: 'abcdefghijklmnopqrstuvwxyzç',
+      accents: PortugueseKeymap.accents,
+      textKeymap: PortugueseKeymap.standard,
+      strings: _portugueseStrings,
+    ),
+    KeyboardLanguage(
+      id: 'ar',
+      name: 'Arabic',
+      nativeName: 'العربية',
+      direction: TextDirection.rtl,
+      alphabet: 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةؤئءآأإ',
+      accents: ArabicKeymap.accents,
+      textKeymap: ArabicKeymap.standard,
+      strings: _arabicStrings,
+    ),
+    KeyboardLanguage(
+      id: 'ko',
+      name: 'Korean',
+      nativeName: '한국어',
+      // The compatibility jamo the Korean keymap types; syllables
+      // are composed by the language's Hangul stage.
+      alphabet: 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅢㅣ',
+      accents: KoreanKeymap.accents,
+      textKeymap: KoreanKeymap.standard,
+      strings: _koreanStrings,
+      createInputStages: _hangulInputStages,
+    ),
+  ];
 
   @override
   bool operator ==(Object other) =>
@@ -119,9 +218,10 @@ class KeyboardLanguage {
           other.passwordKeymap == passwordKeymap &&
           other.digitPadKeymap == digitPadKeymap &&
           other.numericKeymap == numericKeymap &&
-          other.signedKeymap == signedKeymap &&
+          other.signed == signed &&
           other.phoneKeymap == phoneKeymap &&
-          other.strings == strings;
+          other.strings == strings &&
+          other.createInputStages == createInputStages;
 
   @override
   int get hashCode => Object.hash(
@@ -139,9 +239,10 @@ class KeyboardLanguage {
     passwordKeymap,
     digitPadKeymap,
     numericKeymap,
-    signedKeymap,
+    signed,
     phoneKeymap,
     strings,
+    createInputStages,
   );
 
   static bool _mapEquals(Map<String, String> a, Map<String, String> b) {
@@ -153,6 +254,10 @@ class KeyboardLanguage {
     return true;
   }
 }
+
+List<InputStage> _noInputStages() => const [];
+
+List<InputStage> _hangulInputStages() => [HangulStage()];
 
 const KeyboardStrings _indonesianStrings = KeyboardStrings(
   search: 'Cari',
@@ -181,6 +286,9 @@ const KeyboardStrings _indonesianStrings = KeyboardStrings(
   recent: 'Terkini',
   selectItems: 'Pilih item',
   selected: 'terpilih',
+  tested: 'teruji',
+  warning: 'peringatan',
+  muted: 'redup',
   closeSelection: 'Tutup pemilihan',
   privateCopiesNotKept: 'Mode privat aktif: salinan tidak disimpan di sini',
   clipboardKeepsForHour:
@@ -214,6 +322,7 @@ const KeyboardStrings _indonesianStrings = KeyboardStrings(
   moveCursorUp: 'Pindahkan kursor ke atas',
   moveCursorDown: 'Pindahkan kursor ke bawah',
   select: 'Pilih',
+  selectGroup: 'Pilih grup',
   selectAll: 'Pilih semua',
   copy: 'Salin',
   paste: 'Tempel',
@@ -251,6 +360,9 @@ const KeyboardStrings _spanishStrings = KeyboardStrings(
   recent: 'Recientes',
   selectItems: 'Seleccionar elementos',
   selected: 'seleccionados',
+  tested: 'probado',
+  warning: 'advertencia',
+  muted: 'atenuado',
   closeSelection: 'Cerrar selección',
   privateCopiesNotKept:
       'El modo privado está activado: las copias no se guardan aquí',
@@ -285,6 +397,7 @@ const KeyboardStrings _spanishStrings = KeyboardStrings(
   moveCursorUp: 'Mover cursor arriba',
   moveCursorDown: 'Mover cursor abajo',
   select: 'Seleccionar',
+  selectGroup: 'Seleccionar grupo',
   selectAll: 'Seleccionar todo',
   copy: 'Copiar',
   paste: 'Pegar',
@@ -322,6 +435,9 @@ const KeyboardStrings _frenchStrings = KeyboardStrings(
   recent: 'Récents',
   selectItems: 'Sélectionner les éléments',
   selected: 'sélectionnés',
+  tested: 'testé',
+  warning: 'avertissement',
+  muted: 'atténué',
   closeSelection: 'Fermer la sélection',
   privateCopiesNotKept:
       'Le mode privé est activé : les copies ne sont pas conservées ici',
@@ -356,6 +472,7 @@ const KeyboardStrings _frenchStrings = KeyboardStrings(
   moveCursorUp: 'Déplacer le curseur vers le haut',
   moveCursorDown: 'Déplacer le curseur vers le bas',
   select: 'Sélectionner',
+  selectGroup: 'Sélectionner le groupe',
   selectAll: 'Tout sélectionner',
   copy: 'Copier',
   paste: 'Coller',
@@ -393,6 +510,9 @@ const KeyboardStrings _germanStrings = KeyboardStrings(
   recent: 'Zuletzt verwendet',
   selectItems: 'Elemente auswählen',
   selected: 'ausgewählt',
+  tested: 'getestet',
+  warning: 'Warnung',
+  muted: 'abgedunkelt',
   closeSelection: 'Auswahl schließen',
   privateCopiesNotKept:
       'Privater Modus ist an: Kopien werden hier nicht gespeichert',
@@ -427,6 +547,7 @@ const KeyboardStrings _germanStrings = KeyboardStrings(
   moveCursorUp: 'Cursor nach oben bewegen',
   moveCursorDown: 'Cursor nach unten bewegen',
   select: 'Auswählen',
+  selectGroup: 'Gruppe auswählen',
   selectAll: 'Alles auswählen',
   copy: 'Kopieren',
   paste: 'Einfügen',
@@ -464,6 +585,9 @@ const KeyboardStrings _portugueseStrings = KeyboardStrings(
   recent: 'Recentes',
   selectItems: 'Selecionar itens',
   selected: 'selecionados',
+  tested: 'testado',
+  warning: 'alerta',
+  muted: 'esmaecido',
   closeSelection: 'Fechar seleção',
   privateCopiesNotKept:
       'O modo privado está ativo: as cópias não são mantidas aqui',
@@ -498,6 +622,7 @@ const KeyboardStrings _portugueseStrings = KeyboardStrings(
   moveCursorUp: 'Mover cursor para cima',
   moveCursorDown: 'Mover cursor para baixo',
   select: 'Selecionar',
+  selectGroup: 'Selecionar grupo',
   selectAll: 'Selecionar tudo',
   copy: 'Copiar',
   paste: 'Colar',
@@ -535,6 +660,9 @@ const KeyboardStrings _arabicStrings = KeyboardStrings(
   recent: 'الأخيرة',
   selectItems: 'تحديد العناصر',
   selected: 'محددة',
+  tested: 'تم اختباره',
+  warning: 'تحذير',
+  muted: 'باهت',
   closeSelection: 'إغلاق التحديد',
   privateCopiesNotKept: 'الوضع الخاص مفعّل: لا تُحفظ النسخ هنا',
   clipboardKeepsForHour: 'يحفظ ما تنسخه بهذه اللوحة لمدة ساعة',
@@ -567,6 +695,7 @@ const KeyboardStrings _arabicStrings = KeyboardStrings(
   moveCursorUp: 'نقل المؤشر لأعلى',
   moveCursorDown: 'نقل المؤشر لأسفل',
   select: 'تحديد',
+  selectGroup: 'تحديد المجموعة',
   selectAll: 'تحديد الكل',
   copy: 'نسخ',
   paste: 'لصق',
@@ -604,6 +733,9 @@ const KeyboardStrings _koreanStrings = KeyboardStrings(
   recent: '최근 항목',
   selectItems: '항목 선택',
   selected: '선택됨',
+  tested: '테스트 완료',
+  warning: '경고',
+  muted: '흐리게 표시됨',
   closeSelection: '선택 닫기',
   privateCopiesNotKept: '비공개 모드: 복사본이 여기에 저장되지 않음',
   clipboardKeepsForHour: '이 키보드로 복사한 내용을 한 시간 동안 보관합니다',
@@ -636,6 +768,7 @@ const KeyboardStrings _koreanStrings = KeyboardStrings(
   moveCursorUp: '커서를 위로 이동',
   moveCursorDown: '커서를 아래로 이동',
   select: '선택',
+  selectGroup: '그룹 선택',
   selectAll: '모두 선택',
   copy: '복사',
   paste: '붙여넣기',
@@ -646,100 +779,9 @@ const KeyboardStrings _koreanStrings = KeyboardStrings(
   hideKeyboard: '키보드 숨기기',
 );
 
-/// The languages the package ships, in picker order: US English first,
-/// then the other shipped languages.
-abstract final class KeyboardLanguages {
-  /// Every built-in language.
-  static final List<KeyboardLanguage> builtIns = [
-    KeyboardLanguage(
-      id: 'en',
-      name: 'English (US)',
-      alphabet: 'abcdefghijklmnopqrstuvwxyz',
-      accents: const {
-        'a': 'àáâäãå',
-        'c': 'ç',
-        'e': 'éèêë',
-        'i': 'íìîï',
-        'n': 'ñ',
-        'o': 'óòôöõ',
-        'u': 'úùûü',
-        'y': 'ýÿ',
-      },
-      textKeymap: UsEnKeymap.defaultKeymap,
-      strings: KeyboardStrings.english,
-    ),
-    KeyboardLanguage(
-      id: 'id',
-      name: 'Indonesian',
-      nativeName: 'Bahasa Indonesia',
-      alphabet: 'abcdefghijklmnopqrstuvwxyz',
-      accents: IndonesianKeymap.accents,
-      textKeymap: IndonesianKeymap.defaultKeymap,
-      strings: _indonesianStrings,
-    ),
-    KeyboardLanguage(
-      id: 'es',
-      name: 'Spanish',
-      nativeName: 'Español',
-      alphabet: 'abcdefghijklmnñopqrstuvwxyz',
-      accents: SpanishKeymap.accents,
-      textKeymap: SpanishKeymap.defaultKeymap,
-      strings: _spanishStrings,
-    ),
-    KeyboardLanguage(
-      id: 'fr',
-      name: 'French',
-      nativeName: 'Français',
-      alphabet: 'abcdefghijklmnopqrstuvwxyz',
-      accents: FrenchKeymap.accents,
-      textKeymap: FrenchKeymap.defaultKeymap,
-      strings: _frenchStrings,
-    ),
-    KeyboardLanguage(
-      id: 'de',
-      name: 'German',
-      nativeName: 'Deutsch',
-      alphabet: 'abcdefghijklmnopqrstuvwxyzäöüß',
-      accents: GermanKeymap.accents,
-      textKeymap: GermanKeymap.defaultKeymap,
-      strings: _germanStrings,
-    ),
-    KeyboardLanguage(
-      id: 'pt',
-      name: 'Portuguese',
-      nativeName: 'Português',
-      alphabet: 'abcdefghijklmnopqrstuvwxyzç',
-      accents: PortugueseKeymap.accents,
-      textKeymap: PortugueseKeymap.defaultKeymap,
-      strings: _portugueseStrings,
-    ),
-    KeyboardLanguage(
-      id: 'ar',
-      name: 'Arabic',
-      nativeName: 'العربية',
-      direction: TextDirection.rtl,
-      alphabet: 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةؤئءآأإ',
-      accents: ArabicKeymap.accents,
-      textKeymap: ArabicKeymap.defaultKeymap,
-      strings: _arabicStrings,
-    ),
-    KeyboardLanguage(
-      id: 'ko',
-      name: 'Korean',
-      nativeName: '한국어',
-      // The compatibility jamo the Korean keymap types; syllables
-      // are composed by the input composer's Hangul stage.
-      alphabet: 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅢㅣ',
-      accents: KoreanKeymap.accents,
-      textKeymap: KoreanKeymap.defaultKeymap,
-      strings: _koreanStrings,
-    ),
-  ];
-}
-
 /// The languages a host offers, in picker order.
 ///
-/// Starts from [KeyboardLanguages.builtIns] unless given its own list.
+/// Starts from [KeyboardLanguage.builtIns] unless given its own list.
 /// [register] adds a language or replaces the one with its id (keeping
 /// its place), so a host can override a built-in layout. The host
 /// owns the instance and the selected language's id; the registry
@@ -747,7 +789,7 @@ abstract final class KeyboardLanguages {
 class KeyboardLanguageRegistry {
   /// Creates a registry holding [languages], or the built-ins.
   KeyboardLanguageRegistry([Iterable<KeyboardLanguage>? languages])
-    : _languages = [...(languages ?? KeyboardLanguages.builtIns)];
+    : _languages = [...(languages ?? KeyboardLanguage.builtIns)];
 
   final List<KeyboardLanguage> _languages;
 

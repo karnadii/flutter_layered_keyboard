@@ -1,9 +1,42 @@
 import 'package:flutter/widgets.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../input/text_target.dart';
+import 'key_alternate.dart';
+import 'key_binding.dart';
+import 'keyboard_action.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_strings.dart';
+
+/// The ids of the built-in panels from `flutter_layered_keyboard_panels`.
+///
+/// A host registers those panels itself and opens them from a key or a
+/// toolbar item with `KeyboardAction.openPanel` and one of these ids, so
+/// the strings are the contract between the two packages.
+abstract final class KeyboardPanelIds {
+  /// The emoji picker panel.
+  static const String emoji = 'emoji';
+
+  /// The emoji search panel, opened from the emoji picker.
+  static const String emojiSearch = 'emoji_search';
+
+  /// The clipboard panel.
+  static const String clipboard = 'clipboard';
+
+  /// The text editing panel.
+  static const String textEditing = 'text-editing';
+
+  /// The menu panel.
+  static const String menu = 'menu';
+
+  /// The language picker panel. A long press of the spacebar opens it
+  /// when it is registered.
+  static const String language = 'language';
+
+  /// The appearance panel.
+  static const String appearance = 'appearance';
+}
 
 /// Builds the content of a [KeyboardPanel].
 ///
@@ -29,7 +62,7 @@ typedef KeyboardPanelBuilder =
 ///   panels: {
 ///     'emoji': KeyboardPanel(
 ///       builder: (context, panel) => EmojiGrid(
-///         onPick: (emoji) => controller.tapKey(
+///         onPick: (emoji) => panel.tap(
 ///           KeyBinding(action: KeyboardAction.character(emoji)),
 ///         ),
 ///       ),
@@ -51,7 +84,7 @@ class KeyboardPanel {
   /// Creates a panel.
   const KeyboardPanel({
     required this.builder,
-    this.keepsToolbar = true,
+    this.showToolbar = true,
     this.keyLayerName,
     this.headerHeight,
     this.semanticLabel,
@@ -70,7 +103,7 @@ class KeyboardPanel {
   ///
   /// With false the toolbar is left out and the panel takes its room, so the
   /// keyboard is as tall as it was before the panel opened.
-  final bool keepsToolbar;
+  final bool showToolbar;
 
   /// A key layer shown below the panel, or null for a panel over the whole key
   /// area.
@@ -137,10 +170,35 @@ class KeyboardPanelContext {
   /// `build`. The panel owns [target] and must dispose it after clearing the
   /// redirect.
   void redirectTextTo(TextTarget? target) =>
-      controller.redirectPanelText(panelId, target);
+      KeyboardRuntime.of(controller).redirectPanelText(panelId, target);
+
+  /// The text target the top panel redirected the keys to, if any.
+  ///
+  /// It is this panel's own target while it redirects, and null while no
+  /// panel redirects, so the keys edit the focused field as usual. A panel
+  /// reads it to know whether typing is going to its own box.
+  TextTarget? get redirectedTextTarget =>
+      KeyboardRuntime.of(controller).redirectedTextTarget;
+
+  /// Taps [binding] through the keyboard, as a key press would.
+  ///
+  /// A panel button that inserts text or runs an action dispatches it here,
+  /// so layers, Shift, modifiers and device output all apply, and the event
+  /// reaches the same listeners as a key's.
+  ///
+  /// [alternate] is the long-press choice that was made, if any.
+  /// [actionOverride] runs that action instead of the binding's own, as
+  /// `LayeredKeyboardController.tapBinding` does.
+  void tap(
+    KeyBinding binding, {
+    KeyAlternate? alternate,
+    KeyboardAction? actionOverride,
+  }) => KeyboardRuntime.of(
+    controller,
+  ).tapBinding(binding, alternate: alternate, actionOverride: actionOverride);
 
   /// Closes this panel if it is the one on top.
   void close() {
-    if (controller.topPanelId == panelId) controller.closePanel();
+    if (controller.panels.topPanelId == panelId) controller.panels.close();
   }
 }

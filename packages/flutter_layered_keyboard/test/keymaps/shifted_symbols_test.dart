@@ -1,30 +1,31 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../widgets/keyboard_harness.dart';
 
 void main() {
-  KeyBinding keyOf(KeyboardKeymap keymap, String label) => keymap
-      .layers['default']!
+  KeyBinding keyOf(Keymap keymap, String label) => keymap
+      .layer('default')!
       .bindings
       .values
       .firstWhere((key) => key.label == label);
 
   final keymaps = [
-    UsEnKeymap.defaultKeymap,
-    UsEnKeymap.withoutEmojiKey,
-    EmailKeymap.defaultKeymap,
-    UrlKeymap.defaultKeymap,
-    PasswordKeymap.defaultKeymap,
+    UsEnKeymap.standard,
+    UsEnKeymap.build(hasEmojiKey: true),
+    EmailKeymap.standard,
+    UrlKeymap.standard,
+    PasswordKeymap.standard,
   ];
 
   for (final keymap in keymaps) {
     test('Shift gives every caseless key of ${keymap.name} its first '
         'alternate', () {
-      for (final key in keymap.layers['default']!.bindings.values) {
+      for (final key in keymap.layer('default')!.bindings.values) {
         final action = key.action;
         if (action is! CharacterAction) continue;
-        if (action.value.toUpperCase() != action.value) continue;
+        if (action.character.toUpperCase() != action.character) continue;
         expect(
           key.resolveTapAction(isShifted: true),
           key.alternates.first.action,
@@ -39,7 +40,7 @@ void main() {
   }
 
   test('the password comma and period shift to < and >', () {
-    final keymap = PasswordKeymap.defaultKeymap;
+    final keymap = PasswordKeymap.standard;
     expect(
       keyOf(keymap, ',').resolveTapAction(isShifted: true),
       const KeyboardAction.character('<'),
@@ -53,8 +54,8 @@ void main() {
   testWidgets('the password number row shows and types symbols with Shift', (
     tester,
   ) async {
-    final harness = await pumpKeymap(tester, PasswordKeymap.defaultKeymap);
-    harness.controller.tapKey(const KeyBinding.shift());
+    final harness = await pumpKeymap(tester, PasswordKeymap.standard);
+    KeyboardRuntime.of(harness.controller).tapBinding(const KeyBinding.shift());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('!').first);
@@ -70,9 +71,7 @@ void main() {
   });
 
   test('auto-capitalization leaves digits and punctuation alone', () {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     final typed = <String?>[];
     controller
@@ -84,20 +83,18 @@ void main() {
       ..setShift(true, isAutomatic: true);
     expect(controller.isShiftAutomatic, isTrue);
 
-    controller.tapKey(keyOf(controller.keymap, '.'));
+    KeyboardRuntime.of(controller).tapBinding(keyOf(controller.keymap, '.'));
     controller
       ..setShift(true, isAutomatic: true)
-      ..tapKey(keyOf(controller.keymap, 'q'))
+      ..tapBinding(keyOf(controller.keymap, 'q'))
       ..setShift(true)
-      ..tapKey(keyOf(controller.keymap, '.'));
+      ..tapBinding(keyOf(controller.keymap, '.'));
 
     expect(typed, ['.', 'Q', '…']);
   });
 
   test('auto-capitalization does not take over a Shift the user pressed', () {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
 
     controller.setShift(true);
@@ -111,7 +108,7 @@ void main() {
   });
 
   test('the key itself is among the long-press choices while shifted', () {
-    final one = keyOf(PasswordKeymap.defaultKeymap, '1');
+    final one = keyOf(PasswordKeymap.standard, '1');
 
     expect(one.resolveAlternates(isShifted: false).first.label, '!');
     expect(one.resolveAlternates(isShifted: true).first.label, '1');

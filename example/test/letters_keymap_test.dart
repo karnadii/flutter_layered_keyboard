@@ -6,7 +6,7 @@ void main() {
   test('the default letters have no stick and no edit menu', () {
     final keymap = lettersKeymap();
     expect(keymap.sensors, isEmpty);
-    expect(identical(keymap, UsEnKeymap.defaultKeymap), isTrue);
+    expect(keymap, UsEnKeymap.build(hasEmojiKey: true));
     expect(() => keymap.validate(), returnsNormally);
   });
 

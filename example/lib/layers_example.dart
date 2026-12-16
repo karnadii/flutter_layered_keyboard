@@ -56,10 +56,8 @@ class _LayersExampleViewState extends State<LayersExampleView> {
     text: _initialCode,
   );
   final FocusNode _focusNode = FocusNode(debugLabel: 'Code field');
-  final TextInputHandler _handler = TextInputHandler(
-    useSpacesForTab: true,
-    tabSize: 2,
-  );
+  final _composer = InputComposer(useSpacesForTab: true, tabSize: 2);
+  late final TextEditingControllerTarget _target;
   late final LayeredKeyboardController _controller;
 
   @override
@@ -68,19 +66,18 @@ class _LayersExampleViewState extends State<LayersExampleView> {
     _codeController.selection = TextSelection.collapsed(
       offset: _initialCode.indexOf('layers') + 'layers'.length,
     );
-    _controller = LayeredKeyboardController(
-      keymap: LayersKeymap.keymap,
-      onKeyEvent: (event) => _handler.applyEventToController(
-        _codeController,
-        event,
-        focusNode: _focusNode,
-      ),
+    _target = TextEditingControllerTarget(
+      _codeController,
+      focusNode: _focusNode,
     );
+    _controller = LayeredKeyboardController(keymap: LayersKeymap.keymap);
+    _controller.attachTarget(_target, composer: _composer);
   }
 
   @override
   void dispose() {
-    _handler.dispose();
+    _target.dispose();
+    _composer.dispose();
     _controller.dispose();
     _codeController.dispose();
     _focusNode.dispose();

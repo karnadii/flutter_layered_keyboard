@@ -18,17 +18,17 @@ const _widths = <double>[320, 400, 800];
 /// Where the recorded layout lives.
 const _recordedPath = 'test/goldens/key_rectangles.json';
 
-final _keymaps = <String, KeyboardKeymap>{
-  'us_en': UsEnKeymap.defaultKeymap,
-  'email': EmailKeymap.defaultKeymap,
-  'url': UrlKeymap.defaultKeymap,
-  'password': PasswordKeymap.defaultKeymap,
-  'digit_pad': DigitPadKeymap.defaultKeymap,
-  'phone': PhoneKeymap.defaultKeymap,
-  'date_time': DateTimeKeymap.defaultKeymap,
-  'numeric': NumericKeymap.defaultKeymap,
-  'numeric_decimal': NumericKeymap.decimalKeymap,
-  'numeric_signed': NumericKeymap.signedKeymap,
+final _keymaps = <String, Keymap>{
+  'us_en': UsEnKeymap.standard,
+  'email': EmailKeymap.standard,
+  'url': UrlKeymap.standard,
+  'password': PasswordKeymap.standard,
+  'digit_pad': DigitPadKeymap.standard,
+  'phone': PhoneKeymap.standard,
+  'date_time': DateTimeKeymap.standard,
+  'numeric': NumericKeymap.standard,
+  'numeric_decimal': NumericKeymap.decimal,
+  'numeric_signed': NumericKeymap.signed,
 };
 
 void main() {
@@ -50,7 +50,7 @@ void main() {
       final keymap = entry.value;
       for (final width in _widths) {
         final scale = (width / 400).clamp(0.85, 1.4);
-        final theme = KeyboardThemes.forPlatform(
+        final theme = KeyboardTheme.forPlatform(
           defaultTargetPlatform,
           Brightness.light,
         ).scaled(scale);
@@ -59,7 +59,7 @@ void main() {
           theme.effectiveHorizontalKeySpacing,
           theme.effectiveVerticalKeySpacing,
         );
-        final keyboardPadding = theme.keyboardPadding;
+        final keyboardPadding = theme.board.padding;
         final padding = EdgeInsets.fromLTRB(
           keyboardPadding.left * scale + gap.width / 2,
           keyboardPadding.top * scale,
@@ -67,8 +67,8 @@ void main() {
           keyboardPadding.bottom * scale,
         );
 
-        for (final layerName in keymap.layers.keys) {
-          final layer = keymap.layers[layerName]!;
+        for (final layerName in keymap.layerNames) {
+          final layer = keymap.layer(layerName)!;
           final layout = keymap.layoutFor(layer.layoutId)!;
           // Layers written as a plain tree of rows are checked slot by slot;
           // the widget golden test covers custom layouts such as the numbers
@@ -115,7 +115,7 @@ void main() {
               final expectedRect = recordedSlot.split(' ').first;
               if (actual != expectedRect) {
                 differences.add(
-                  '$path/$slot (${keyId.value}): '
+                  '$path/$slot ($keyId): '
                   'expected $expectedRect, got $actual',
                 );
               }

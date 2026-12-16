@@ -1,7 +1,7 @@
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import 'us_en_keymap.dart';
 
@@ -11,23 +11,25 @@ import 'us_en_keymap.dart';
 /// types symbols while Shift is on. The comma and period keys follow the
 /// same physical US mapping under Shift (`<` and `>`), instead of the
 /// prose keyboard's `!` and `…`.
-/// Press previews are still controlled by the keyboard's `showPressPopups`.
+/// Press previews are still controlled by the keyboard's behavior
+/// (`KeyboardBehavior.showPressPopups`).
 abstract final class PasswordKeymap {
   /// The password keymap, with five rows on the letters layer.
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Password (US)',
     defaultLayerName: 'default',
-    layouts: {'numbers': UsEnKeymap.numbersLayout},
-    layers: {
-      ...UsEnKeymap.withoutEmojiKey.layers,
-      'default': KeyboardLayer.rows('default', [_numberRow, ..._rows]),
-    },
+    layouts: [UsEnKeymap.numbersLayout],
+    layers: [
+      KeyboardLayer.rows('default', [_numberRow, ..._rows]),
+      for (final layer in UsEnKeymap.standard.layers)
+        if (layer.name != 'default') layer,
+    ],
   );
 
   /// The letters rows with Shift-punctuation remapped to the physical
   /// US symbols a password is likely to need.
   static final List<List<RowItem>> _rows = [
-    for (final row in UsEnKeymap.rowsWithoutEmojiKey)
+    for (final row in UsEnKeymap.defaultRows)
       [for (final item in row) _passwordItem(item)],
   ];
 
@@ -42,7 +44,7 @@ abstract final class PasswordKeymap {
 
   static KeyBinding _shiftedPunctuation(KeyBinding key, KeyboardAction action) {
     if (action is! CharacterAction) return key;
-    return switch (action.value) {
+    return switch (action.character) {
       ',' => key.copyWith(
         shiftedLabel: '<',
         shiftedAction: const KeyboardAction.character('<'),

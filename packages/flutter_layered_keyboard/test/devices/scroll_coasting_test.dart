@@ -39,6 +39,18 @@ void main() {
       expect(coasting.step(), (x: 0.0, y: 0.0));
     });
 
+    test('ignores non-finite or overflow velocities on start', () {
+      final coasting = ScrollCoasting();
+      coasting.start(velocityX: double.nan, velocityY: 100);
+      expect(coasting.isActive, isFalse);
+
+      coasting.start(velocityX: double.infinity, velocityY: 0);
+      expect(coasting.isActive, isFalse);
+
+      coasting.start(velocityX: 1e200, velocityY: 1e200);
+      expect(coasting.isActive, isFalse);
+    });
+
     test('validates its options', () {
       expect(ScrollCoasting().validate, returnsNormally);
       expect(ScrollCoasting(decay: 1).validate, throwsArgumentError);

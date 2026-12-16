@@ -145,7 +145,7 @@ void main() {
                 AlternatePopup(
                   alternates: alternates,
                   highlightedIndex: 0,
-                  theme: KeyboardThemes.materialLight,
+                  theme: KeyboardTheme.materialLight,
                   keyGlobalOffset: keyOffset,
                   keySize: keySize,
                   orientation: AlternatePopupOrientation.vertical,
@@ -177,7 +177,7 @@ void main() {
                 AlternatePopup(
                   alternates: alternates,
                   highlightedIndex: 0,
-                  theme: KeyboardThemes.materialLight,
+                  theme: KeyboardTheme.materialLight,
                   keyGlobalOffset: keyOffset,
                   keySize: keySize,
                   orientation: AlternatePopupOrientation.vertical,
@@ -211,7 +211,7 @@ void main() {
                   AlternatePopup(
                     alternates: alternates,
                     highlightedIndex: 0,
-                    theme: KeyboardThemes.materialLight,
+                    theme: KeyboardTheme.materialLight,
                     keyGlobalOffset: keyOffset,
                     keySize: keySize,
                     orientation: AlternatePopupOrientation.vertical,
@@ -234,15 +234,12 @@ void main() {
   });
 
   group('vertical selection in a keyboard', () {
-    KeyboardKeymap keymap({
-      KeyBinding? owner,
-      Map<String, KeyboardLayer>? extraLayers,
-    }) {
-      return KeyboardKeymap(
+    Keymap keymap({KeyBinding? owner, List<KeyboardLayer>? extraLayers}) {
+      return Keymap(
         name: 'vertical',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layers: [
+          KeyboardLayer.rows('default', [
             [
               owner ??
                   const KeyBinding(
@@ -253,13 +250,13 @@ void main() {
             ],
           ]),
           ...?extraLayers,
-        },
+        ],
       );
     }
 
     Future<LayeredKeyboardController> pumpKeyboard(
       WidgetTester tester, {
-      required KeyboardKeymap map,
+      required Keymap map,
       required List<LayeredKeyboardEvent> events,
       AlternatePopupOrientation orientation =
           AlternatePopupOrientation.vertical,
@@ -278,8 +275,10 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
-              alternatePopupOrientation: orientation,
+              behavior: KeyboardBehavior(
+                showPressPopups: false,
+                alternatePopupOrientation: orientation,
+              ),
             ),
           ),
         ),
@@ -365,8 +364,8 @@ void main() {
                 label: 'e',
                 alternates: [layerAlternate],
               ),
-              extraLayers: {
-                'symbols': KeyboardLayer.rows('symbols', [
+              extraLayers: [
+                KeyboardLayer.rows('symbols', [
                   [
                     const KeyBinding(
                       action: KeyboardAction.character('!'),
@@ -374,7 +373,7 @@ void main() {
                     ),
                   ],
                 ]),
-              },
+              ],
             ),
             events: events,
             orientation: orientation,

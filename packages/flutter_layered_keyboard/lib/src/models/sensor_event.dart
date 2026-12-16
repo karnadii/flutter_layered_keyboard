@@ -12,7 +12,7 @@ sealed class SensorEvent {
   /// Creates an event of the sensor [sensorId].
   const SensorEvent(this.sensorId);
 
-  /// The id of the sensor, as `KeyboardKeymap.sensors` names it.
+  /// The id of the sensor, as `Keymap.sensors` names it.
   final String sensorId;
 }
 
@@ -170,5 +170,48 @@ final class SensorValueEvent extends SensorEvent {
   @override
   String toString() =>
       'SensorValueEvent($sensorId, value: $value, isChanging: $isChanging, '
+      'layerName: $layerName)';
+}
+
+/// An event of a sensor written outside the package.
+///
+/// A `CustomSensor`'s engine emits it with `SensorEngineContext.emit` for
+/// what the built-in events don't describe, such as the point of an XY pad.
+/// [id] says what kind of event it is, and [data] carries its values; give
+/// [data] a value equality so equal events compare equal.
+final class CustomSensorEvent extends SensorEvent {
+  /// Creates an event of the kind [id], with its [data].
+  const CustomSensorEvent(
+    super.sensorId, {
+    required this.id,
+    this.data,
+    this.layerName,
+  });
+
+  /// What kind of event this is, chosen by the sensor.
+  final String id;
+
+  /// The values of the event, or null.
+  final Object? data;
+
+  /// The layer whose binding the event belongs to, or null without one.
+  final String? layerName;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CustomSensorEvent &&
+          other.sensorId == sensorId &&
+          other.id == id &&
+          other.data == data &&
+          other.layerName == layerName;
+
+  @override
+  int get hashCode =>
+      Object.hash(CustomSensorEvent, sensorId, id, data, layerName);
+
+  @override
+  String toString() =>
+      'CustomSensorEvent($sensorId, id: $id, data: $data, '
       'layerName: $layerName)';
 }

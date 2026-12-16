@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import 'us_en_keymap.dart';
 
@@ -30,13 +30,13 @@ import 'us_en_keymap.dart';
 ///
 /// Internal: the built-in language keymaps are its only callers.
 @internal
-KeyboardKeymap buildLetterKeymap({
+Keymap buildLetterKeymap({
   required String name,
   required String topRow,
   required String homeRow,
   required String bottomRow,
   required Map<String, String> accents,
-  bool emojiKey = true,
+  bool hasEmojiKey = false,
   bool topDigitHints = true,
   bool shiftKey = true,
   Map<String, String> shifted = const {},
@@ -47,7 +47,7 @@ KeyboardKeymap buildLetterKeymap({
     homeRow: homeRow,
     bottomRow: bottomRow,
     accents: accents,
-    emojiKey: emojiKey,
+    hasEmojiKey: hasEmojiKey,
     topDigitHints: topDigitHints,
     shiftKey: shiftKey,
     shifted: shifted,
@@ -56,7 +56,7 @@ KeyboardKeymap buildLetterKeymap({
 
 /// The rows [buildLetterKeymap] puts under a language keymap's layers, exposed
 /// for hosts that rebuild a language's default layer (its letters
-/// with a region of their own in the home row, say) without losing
+/// with a sensor of their own in the home row, say) without losing
 /// the language.
 @internal
 List<List<RowItem>> buildLetterRows({
@@ -64,14 +64,14 @@ List<List<RowItem>> buildLetterRows({
   required String homeRow,
   required String bottomRow,
   required Map<String, String> accents,
-  bool emojiKey = true,
+  bool hasEmojiKey = false,
   bool topDigitHints = true,
   bool shiftKey = true,
   Map<String, String> shifted = const {},
 }) {
-  final templates = emojiKey
-      ? UsEnKeymap.defaultRows
-      : UsEnKeymap.rowsWithoutEmojiKey;
+  final templates = hasEmojiKey
+      ? UsEnKeymap.rowsWithEmojiKey
+      : UsEnKeymap.defaultRows;
   return [
     _remapRow(
       templates[0],
@@ -106,21 +106,21 @@ List<List<RowItem>> buildLetterRows({
 ///
 /// Internal: the built-in language keymaps are its only callers.
 @internal
-KeyboardKeymap buildLetterKeymapFromRows({
+Keymap buildLetterKeymapFromRows({
   required String name,
   required List<List<RowItem>> rows,
 }) {
-  final usLayers = UsEnKeymap.defaultKeymap.layers;
-  return KeyboardKeymap(
+  final us = UsEnKeymap.standard;
+  return Keymap(
     name: name,
     defaultLayerName: 'default',
-    layouts: {'numbers': UsEnKeymap.numbersLayout},
-    layers: {
-      'default': KeyboardLayer.rows('default', rows),
-      'symbols': usLayers['symbols']!,
-      'symbolsAlt': usLayers['symbolsAlt']!,
-      'numbers': usLayers['numbers']!,
-    },
+    layouts: [UsEnKeymap.numbersLayout],
+    layers: [
+      KeyboardLayer.rows('default', rows),
+      us.layer('symbols')!,
+      us.layer('symbolsAlt')!,
+      us.layer('numbers')!,
+    ],
   );
 }
 
@@ -186,7 +186,7 @@ String? _usLetterOf(RowItem item) {
   if (item is! KeyBinding) return null;
   final action = item.action;
   if (action is! CharacterAction) return null;
-  final value = action.value;
+  final value = action.character;
   if (value.length != 1) return null;
   final unit = value.codeUnitAt(0);
   return unit >= 0x61 && unit <= 0x7A ? value : null;
@@ -265,7 +265,7 @@ List<KeyAlternate> _alternatesFor(
 bool _isDigitAlternate(KeyAlternate alternate) {
   final action = alternate.action;
   if (action is! CharacterAction) return false;
-  final unit = action.value.codeUnitAt(0);
+  final unit = action.character.codeUnitAt(0);
   return unit >= 0x30 && unit <= 0x39;
 }
 

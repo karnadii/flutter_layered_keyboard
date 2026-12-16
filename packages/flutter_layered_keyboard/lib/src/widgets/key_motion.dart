@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -9,21 +8,25 @@ import '../theme/keyboard_theme.dart';
 import 'layered_keyboard_scope.dart';
 
 /// Builds a keycap from [slide], how far its first alternate has replaced the
-/// label, from 0 to 1. It is null while the key is not sliding.
+/// label, from 0 to 1, and [press], how far the key is pressed. Both are null
+/// while they are not moving. It returns the keycap.
 typedef KeyMotionBuilder =
-    Widget Function(BuildContext context, Animation<double>? slide);
+    Widget Function(
+      BuildContext context,
+      Animation<double>? slide,
+      Animation<double>? press,
+    );
 
 /// Moves a keycap as it is pressed and as a finger slides down on it.
 ///
 /// A press sinks the key and lets it spring back. A tap is often shorter than
 /// the way down, so a release waits for the key to arrive. A slide follows the
 /// finger, and the label returns after it.
-@internal
 class KeyMotion extends StatefulWidget {
   /// Creates the motion of one key.
   const KeyMotion({
     super.key,
-    required this.definition,
+    required this.binding,
     required this.isEnabled,
     required this.isPressed,
     required this.slide,
@@ -44,7 +47,7 @@ class KeyMotion extends StatefulWidget {
   static const Duration slideReturnDuration = Duration(milliseconds: 200);
 
   /// The key. Another one in its place does not take over a slide.
-  final KeyBinding definition;
+  final KeyBinding binding;
 
   /// Whether the key moves at all.
   final bool isEnabled;
@@ -68,8 +71,16 @@ class KeyMotion extends StatefulWidget {
 class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
   /// The motion theme in scope, or an empty one (every built-in
   /// timing) when there is no scope above this key.
+  ///
+  /// Read without depending on the scope: it is read from
+  /// `initState` and `didUpdateWidget`, where depending on an
+  /// inherited widget is not allowed, and a theme change rebuilds
+  /// the key above this one anyway.
   KeyboardMotionTheme get _motion =>
-      LayeredKeyboardScope.maybeOf(context)?.theme.effectiveMotion ??
+      context
+          .getInheritedWidgetOfExactType<LayeredKeyboardScope>()
+          ?.theme
+          .effectiveMotion ??
       const KeyboardMotionTheme();
   // Most keys of a layer are never pressed, so they get no controllers.
   AnimationController? _press;
@@ -90,7 +101,7 @@ class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
       _slide?.value = 0;
       return;
     }
-    if (widget.definition != oldWidget.definition) _slide?.value = 0;
+    if (widget.binding != oldWidget.binding) _slide?.value = 0;
     if (widget.isPressed != oldWidget.isPressed) {
       widget.isPressed ? _moveDown() : _moveUp();
     }
@@ -156,10 +167,13 @@ class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final slide = _slide;
     final isSliding = slide != null && (widget.slide > 0 || !slide.isDismissed);
+    // Reduced motion draws the end state. A controller held at 0 would paint
+    // the cap unpressed while the key is still down.
+    final press = widget.isEnabled ? _press : null;
     return _SinkingKey(
-      press: _press,
+      press: press,
       depth: widget.depth,
-      child: widget.builder(context, isSliding ? slide : null),
+      child: widget.builder(context, isSliding ? slide : null, press),
     );
   }
 }

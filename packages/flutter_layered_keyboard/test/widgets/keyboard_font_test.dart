@@ -7,7 +7,7 @@ import 'keyboard_harness.dart';
 
 /// A theme whose key labels are lettered in a picked font, the way a
 /// host merges a font option into the theme.
-final pickedFontTheme = KeyboardThemes.materialLight.copyWith(
+final pickedFontTheme = KeyboardTheme.materialLight.copyWith(
   keyTextStyle: const TextStyle(fontFamily: 'CustomFont'),
   hintTextStyle: const TextStyle(fontFamily: 'CustomFont'),
 );
@@ -51,13 +51,11 @@ void main() {
     testWidgets('suggestions and bar labels inherit the key font', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await pumpHosted(
         tester,
-        LayeredKeyboardHost(
+        LayeredKeyboardOverlay(
           controller: controller,
           theme: pickedFontTheme,
           feedback: KeyboardFeedback.none,
@@ -82,6 +80,29 @@ void main() {
       expect(suggestion.style?.fontFamily, 'CustomFont');
       final barLabel = tester.widget<Text>(find.text('Menu'));
       expect(barLabel.style?.fontFamily, 'CustomFont');
+    });
+
+    testWidgets('keyTextStyle without fontSize still scales key labels', (
+      tester,
+    ) async {
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+      addTearDown(controller.dispose);
+      await pumpHosted(
+        tester,
+        SizedBox(
+          width: 400,
+          child: LayeredKeyboard(
+            controller: controller,
+            theme: pickedFontTheme,
+            feedback: KeyboardFeedback.none,
+          ),
+        ),
+      );
+
+      final text = tester.widget<Text>(find.text('a'));
+      expect(text.style?.fontFamily, 'CustomFont');
+      expect(text.style?.fontSize, isNotNull);
+      expect(text.style!.fontSize!, greaterThan(14));
     });
   });
 }

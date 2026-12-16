@@ -24,7 +24,12 @@ class TextInputClientTarget with TextTargetEditing {
   /// only while that widget owns the field. A host gets the target from the
   /// input's handle.
   @internal
-  TextInputClientTarget({
+  factory TextInputClientTarget.internal({
+    required TextInputClient client,
+    required TextInputConfiguration configuration,
+  }) => TextInputClientTarget._(client: client, configuration: configuration);
+
+  TextInputClientTarget._({
     required TextInputClient client,
     required TextInputConfiguration configuration,
   }) : _client = client,
@@ -109,16 +114,6 @@ class TextInputClientTarget with TextTargetEditing {
     if (value == _lastSeen) return;
     _lastSeen = value;
     if (!_changes.isClosed) _changes.add(value);
-  }
-
-  /// Writes [value] to the field as one edit.
-  ///
-  /// Used by the keyboard to apply an event's result; it is not part of
-  /// [TextTarget].
-  @internal
-  void applyValue(TextEditingValue value) {
-    if (_disposed) return;
-    applyEdit(value);
   }
 
   @override

@@ -384,7 +384,7 @@ void main() {
       create: (initial) {
         final client = FakeTextInputClient(initial);
         attachClient(client, const TextInputConfiguration());
-        return TextInputClientTarget(
+        return TextInputClientTarget.internal(
           client: client,
           configuration: const TextInputConfiguration(),
         );
@@ -400,7 +400,7 @@ void main() {
     }) {
       client = FakeTextInputClient(value ?? TextEditingValue.empty);
       attachClient(client, configuration);
-      final target = TextInputClientTarget(
+      final target = TextInputClientTarget.internal(
         client: client,
         configuration: configuration,
       );
@@ -649,5 +649,43 @@ void main() {
       expect(focus.hasFocus, isFalse);
       expect(controller.text, 'x');
     });
+
+    test('batch does not write on exit when disposed mid-batch', () {
+      final target = _DisposableBatchTarget();
+      target.batch(() {
+        target.commitText('a');
+        target.dispose();
+      });
+      expect(target.writeCount, 0);
+    });
   });
+}
+
+class _DisposableBatchTarget with TextTargetEditing {
+  TextEditingValue _value = TextEditingValue.empty;
+  bool _disposed = false;
+  int writeCount = 0;
+
+  @override
+  bool get isDisposed => _disposed;
+
+  @override
+  TextTargetHints get hints => const TextTargetHints();
+
+  @override
+  Stream<TextEditingValue> get externalChanges => const Stream.empty();
+
+  @override
+  TextEditingValue readValue() => _value;
+
+  @override
+  void writeValue(TextEditingValue value) {
+    writeCount++;
+    _value = value;
+  }
+
+  @override
+  void performAction(TextInputAction action) {}
+
+  void dispose() => _disposed = true;
 }

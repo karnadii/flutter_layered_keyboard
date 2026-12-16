@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 import 'package:flutter/widgets.dart' show IconData;
 
-import '../devices/emulated_gamepad.dart';
+import '../devices/gamepad_button.dart';
 import '../devices/engines/hat_switch_composer.dart';
 import 'keyboard_action.dart';
 import 'radial_menu_item.dart';
@@ -12,35 +12,35 @@ part 'touchpad_binding.dart';
 
 /// What a sensor does on a layer.
 ///
-/// A keymap installs its sensors in `KeyboardKeymap.sensors`, and each layer
+/// A keymap installs its sensors in `Keymap.sensors`, and each layer
 /// says what they do in `KeyboardLayer.sensorBindings`, by sensor id. A sensor
 /// that the top layer does not bind does what the next lower active layer
 /// says, as a transparent key does. A sensor that no active layer binds is
 /// still drawn and reports to the app, but drives nothing.
 ///
 /// ```dart
-/// KeyboardKeymap(
+/// Keymap(
 ///   sensors: const {'volume': RotaryEncoderSensor()},
-///   layers: {
-///     'base': KeyboardLayer.rows('base', rows, sensorBindings: const {
+///   layers: [
+///     KeyboardLayer.rows('base', rows, sensorBindings: const {
 ///       'volume': StepBinding(
-///         increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-///         decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+///         increase: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
+///         decrease: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
 ///       ),
 ///     }),
-///     'fn': KeyboardLayer.rows('fn', fnRows, sensorBindings: const {
+///     KeyboardLayer.rows('fn', fnRows, sensorBindings: const {
 ///       'volume': StepBinding(
-///         increase: KeyboardAction.key(ConsumerKeys.scanNext),
-///         decrease: KeyboardAction.key(ConsumerKeys.scanPrevious),
+///         increase: KeyboardAction.deviceKey(ConsumerKeys.scanNext),
+///         decrease: KeyboardAction.deviceKey(ConsumerKeys.scanPrevious),
 ///       ),
 ///     }),
-///   },
+///   ],
 ///   ...
 /// );
 /// ```
 ///
 /// Pressing a sensor is not part of its binding: the sensor names a key with
-/// its `pressKey`, and layers bind that key like any other.
+/// its `pressKeyId`, and layers bind that key like any other.
 @immutable
 sealed class SensorBinding {
   /// Creates a binding.
@@ -171,10 +171,10 @@ final class DirectionBinding extends SensorBinding {
   /// The W, A, S and D keys of the emulated keyboard, as games use them.
   const DirectionBinding.wasd({DirectionRepeat? repeat, String? label})
     : this(
-        up: const KeyboardAction.key(PhysicalKeyboardKey.keyW),
-        down: const KeyboardAction.key(PhysicalKeyboardKey.keyS),
-        left: const KeyboardAction.key(PhysicalKeyboardKey.keyA),
-        right: const KeyboardAction.key(PhysicalKeyboardKey.keyD),
+        up: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyW),
+        down: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyS),
+        left: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
+        right: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyD),
         repeat: repeat,
         label: label,
       );
@@ -289,6 +289,10 @@ final class DirectionBinding extends SensorBinding {
 ///
 /// Which sensor can drive what is up to the sensor, see
 /// `KeyboardSensor.supports`.
+///
+/// Closed on purpose: a continuous motion of your own is a
+/// `CustomSensorBinding` on a sensor that accepts it, driven by the
+/// sensor's own engine instead.
 sealed class MotionBinding extends SensorBinding {
   /// Creates a motion binding.
   const MotionBinding({super.label});
@@ -518,4 +522,32 @@ final class RadialMenuBinding extends SensorBinding {
 
   @override
   String toString() => 'RadialMenuBinding($items)';
+}
+
+/// A binding of a host's own making, for a sensor of its own.
+///
+/// It may bind any sensor: a built-in engine treats it as no binding,
+/// and a `CustomSensor`'s engine reads it from its context's
+/// `currentBinding` and decides what [id] and [data] mean, so it changes
+/// with the layers like any other binding.
+final class CustomSensorBinding extends SensorBinding {
+  /// Creates a binding named [id], carrying [data] for the engine.
+  const CustomSensorBinding({required this.id, this.data});
+
+  /// The name of the binding, for the engine to match on.
+  final String id;
+
+  /// Whatever the engine needs, which the package never reads.
+  final Object? data;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CustomSensorBinding && other.id == id && other.data == data;
+
+  @override
+  int get hashCode => Object.hash(CustomSensorBinding, id, data);
+
+  @override
+  String toString() => 'CustomSensorBinding($id, data: $data)';
 }

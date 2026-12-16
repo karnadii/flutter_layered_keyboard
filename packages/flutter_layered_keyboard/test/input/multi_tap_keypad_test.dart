@@ -2,10 +2,10 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../devices/device_harness.dart';
+import '../devices/fake_device_output.dart';
 import '../keymaps/keypad_text_fixture.dart';
 import 'input_harness.dart';
-import 'word_composer.dart';
+import 'dictionary_input_stage.dart';
 
 /// The multi-tap key labelled [label] on the keypad's letters layer.
 Finder multiTapKey(String label) =>
@@ -30,16 +30,16 @@ Future<TextEditingController> pumpKeypadField(
   bool obscure = false,
   TextCapitalization textCapitalization = TextCapitalization.none,
   SuggestionProvider? suggestionProvider,
-  TextInputHandler? handler,
+  InputComposer? composer,
 }) async {
   final text = controller ?? TextEditingController();
   addTearDown(text.dispose);
   await tester.pumpWidget(
     inputApp(
-      textInputHandler: handler,
+      composer: composer,
       suggestionProvider: suggestionProvider,
       body: LayeredKeyboardInputOptions(
-        keymap: KeypadTextKeymap.defaultKeymap,
+        keymap: KeypadTextKeymap.standard,
         child: TextField(
           controller: text,
           obscureText: obscure,
@@ -303,11 +303,11 @@ void main() {
             child: Column(
               children: [
                 LayeredKeyboardInputOptions(
-                  keymap: KeypadTextKeymap.defaultKeymap,
+                  keymap: KeypadTextKeymap.standard,
                   child: TextField(controller: first),
                 ),
                 LayeredKeyboardInputOptions(
-                  keymap: KeypadTextKeymap.defaultKeymap,
+                  keymap: KeypadTextKeymap.standard,
                   child: TextField(controller: second),
                 ),
               ],
@@ -370,11 +370,13 @@ void main() {
       await waitForSettle(tester);
     });
 
-    testWidgets('the word stage sees each settled letter once', (tester) async {
-      final words = DictionaryWordComposer();
-      final handler = TextInputHandler(wordComposer: words);
-      addTearDown(handler.dispose);
-      final text = await pumpKeypadField(tester, handler: handler);
+    testWidgets('the typing stage sees each settled letter once', (
+      tester,
+    ) async {
+      final words = DictionaryInputStage();
+      final composer = InputComposer(stages: [words]);
+      addTearDown(composer.dispose);
+      final text = await pumpKeypadField(tester, composer: composer);
 
       await tapKey(tester, multiTapKey('8'));
       await tapKey(tester, multiTapKey('3'));
@@ -416,20 +418,20 @@ void main() {
     });
   });
 
-  group('multi-tap through a TextInputHandler and its own keyboard', () {
-    Future<({TextEditingController text, TextInputHandler handler})>
+  group('multi-tap through an attached target and its own keyboard', () {
+    Future<({TextEditingController text, InputComposer composer})>
     pumpHandlerKeyboard(
       WidgetTester tester, {
       required TextEditingController text,
     }) async {
-      final handler = TextInputHandler();
-      addTearDown(handler.dispose);
-      late final LayeredKeyboardController keyboard;
-      keyboard = LayeredKeyboardController(
-        keymap: KeypadTextKeymap.defaultKeymap,
-        onKeyEvent: (event) =>
-            handler.applyAndCapitalize(text, keyboard, event),
+      final composer = InputComposer();
+      addTearDown(composer.dispose);
+      final keyboard = LayeredKeyboardController(
+        keymap: KeypadTextKeymap.standard,
       );
+      final target = TextEditingControllerTarget(text);
+      addTearDown(target.dispose);
+      keyboard.attachTarget(target, composer: composer);
       addTearDown(keyboard.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -451,7 +453,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      return (text: text, handler: handler);
+      return (text: text, composer: composer);
     }
 
     testWidgets('arrowRight settles without moving the cursor mid-text', (
@@ -520,16 +522,13 @@ void main() {
 
   group('multi-tap with device output', () {
     testWidgets('the host gets the last character, the digit', (tester) async {
-      final devices = EmulatedDevices(
-        keyboard: const EmulatedKeyboardConfig(
-          hostLayout: HostKeyboardLayout.us,
-        ),
+      final fakeOutput = FakeDeviceOutput(
+        targetLayout: TargetKeyboardLayout.us,
       );
-      addTearDown(devices.dispose);
-      final events = recordEvents(devices);
+      addTearDown(fakeOutput.dispose);
       final keyboard = LayeredKeyboardController(
-        keymap: KeypadTextKeymap.defaultKeymap,
-        devices: devices,
+        keymap: KeypadTextKeymap.standard,
+        deviceOutput: fakeOutput,
       );
       addTearDown(keyboard.dispose);
       await tester.pumpWidget(
@@ -549,7 +548,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       final edges = [
-        for (final event in events.whereType<EmulatedKeyEvent>())
+        for (final event in fakeOutput.keyEvents)
           '${event.isPressed ? 'down' : 'up'} '
               '${(event.key.usbHidUsage & 0xFFFF).toRadixString(16)}',
       ];
@@ -575,17 +574,17 @@ void main() {
     });
 
     test('the keypad layers and keys follow the plan', () {
-      final keymap = KeypadTextKeymap.defaultKeymap;
-      expect(keymap.layers.keys, ['default', 'digits', 'symbols']);
+      final keymap = KeypadTextKeymap.standard;
+      expect(keymap.layerNames, ['default', 'digits', 'symbols']);
 
-      final defaults = keymap.layers['default']!.bindings.values.toList();
+      final defaults = keymap.layer('default')!.bindings.values.toList();
       final twos = defaults.whereType<KeyBinding>().where(
         (key) => key.label == '2',
       );
       expect(twos, hasLength(1));
       final two = twos.single;
       expect(two.action, const KeyboardAction.multiTap(['a', 'b', 'c', '2']));
-      expect(two.caption, 'ABC');
+      expect(two.legends[KeyLegendPosition.bottomCenter]?.text, 'ABC');
       expect(two.alternates, hasLength(1));
       expect(two.alternates.single.action, const KeyboardAction.character('2'));
       expect(
@@ -608,11 +607,11 @@ void main() {
     });
 
     test('every ASCII character is reachable, held symbols included', () {
-      final keymap = KeypadTextKeymap.defaultKeymap;
+      final keymap = KeypadTextKeymap.standard;
       final reachable = <String>{};
       void collect(KeyboardAction action) {
         switch (action) {
-          case CharacterAction(:final value):
+          case CharacterAction(character: final value):
             reachable.add(value);
           case MultiTapAction(:final characters):
             reachable.addAll(characters);
@@ -621,7 +620,7 @@ void main() {
         }
       }
 
-      for (final layer in keymap.layers.values) {
+      for (final layer in keymap.layers) {
         for (final key in layer.bindings.values) {
           collect(key.action);
           if (key.shiftedAction != null) collect(key.shiftedAction!);

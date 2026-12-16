@@ -12,7 +12,7 @@ LayeredKeyboardEvent keyEvent(
   LayeredKeyboardEventType type = LayeredKeyboardEventType.keyTap,
 }) => LayeredKeyboardEvent(
   type: type,
-  key: KeyBinding(action: action),
+  binding: KeyBinding(action: action),
   layerName: 'default',
   character: character,
   isCapsLocked: isCapsLocked,
@@ -37,7 +37,7 @@ void main() {
   void start({
     TextTargetHints hints = const TextTargetHints(),
     bool enableDoubleSpacePeriod = false,
-    WordComposer? wordComposer,
+    List<InputStage>? stages,
     DateTime Function()? clock,
   }) {
     final text = TextEditingController();
@@ -46,7 +46,7 @@ void main() {
     target = textTarget;
     composer = InputComposer(
       enableDoubleSpacePeriod: enableDoubleSpacePeriod,
-      wordComposer: wordComposer,
+      stages: stages ?? const [],
       clock: clock,
     );
     addTearDown(() {
@@ -109,7 +109,7 @@ void main() {
       composer.handle(
         const LayeredKeyboardEvent(
           type: LayeredKeyboardEventType.keyTap,
-          key: KeyBinding(
+          binding: KeyBinding(
             action: KeyboardAction.macroSequence([
               KeyboardAction.character('x'),
             ]),
@@ -324,7 +324,7 @@ void main() {
     });
   });
 
-  group('word stage', () {
+  group('default stage', () {
     test('typing extends the composing word', () {
       start();
       target.setComposing('te');
@@ -359,13 +359,13 @@ void main() {
     });
   });
 
-  group('word composer plug-in', () {
-    late _RecordingWordComposer words;
+  group('input stage plug-in', () {
+    late _RecordingInputStage words;
 
-    setUp(() => words = _RecordingWordComposer());
+    setUp(() => words = _RecordingInputStage());
 
-    test('replaces the word stage', () {
-      start(wordComposer: words);
+    test('runs the given stage', () {
+      start(stages: [words]);
       composer.handle(char('a'), target);
       expect(words.handled, 1);
     });
@@ -377,7 +377,7 @@ void main() {
         TextTargetHints(inputType: TextInputType.emailAddress),
         TextTargetHints(inputType: TextInputType.number),
       ]) {
-        start(hints: hints, wordComposer: words);
+        start(hints: hints, stages: [words]);
         composer.handle(char('a'), target);
         expect(words.handled, 0, reason: '$hints');
         expect(controller.text, 'a');
@@ -386,7 +386,7 @@ void main() {
     });
 
     test('Shift, Caps Lock and layers keep the word', () {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       final resets = words.resets;
       for (final action in const [
@@ -400,12 +400,12 @@ void main() {
     });
 
     test('undo, redo and dismissal end the word', () {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       for (final action in const [
         KeyboardAction.undo(),
         KeyboardAction.redo(),
-        KeyboardAction.dismiss(),
+        KeyboardAction.dismissKeyboard(),
       ]) {
         final before = words.resets;
         composer.handle(keyEvent(action), target);
@@ -414,7 +414,7 @@ void main() {
     });
 
     test('cursor moves and select all end the word', () {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       for (final action in const [
         KeyboardAction.arrowLeft(),
@@ -427,7 +427,7 @@ void main() {
     });
 
     test('an outside edit ends the word', () async {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       final resets = words.resets;
       controller.value = const TextEditingValue(
@@ -439,7 +439,7 @@ void main() {
     });
 
     test('a new target ends the word', () {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       final resets = words.resets;
       final other = TextEditingControllerTarget(TextEditingController());
@@ -449,7 +449,7 @@ void main() {
     });
 
     test('reset() ends the word', () {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       final resets = words.resets;
       composer.reset();
@@ -457,7 +457,7 @@ void main() {
     });
 
     test('runs inside the pipeline batch', () {
-      start(wordComposer: words..consume = true);
+      start(stages: [words..consume = true]);
       var notifications = 0;
       controller.addListener(() => notifications++);
       composer.handle(char('a'), target);
@@ -466,7 +466,7 @@ void main() {
     });
 
     test('a consumed event does not type', () {
-      start(wordComposer: words..consume = true);
+      start(stages: [words..consume = true]);
       composer.handle(char('a'), target);
       expect(controller.text, 'ab');
     });
@@ -495,10 +495,186 @@ void main() {
       expect(second.hasExternalListener, isTrue);
     });
   });
+
+  group('fresh target and settling regressions', () {
+    test(
+      'macro text + paste lands on the first event of a fresh target',
+      () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
+          if (call.method == 'Clipboard.getData') {
+            return <String, Object?>{'text': 'world'};
+          }
+          return null;
+        });
+        addTearDown(
+          () =>
+              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+        );
+
+        final textController = TextEditingController();
+        final freshTarget = TextEditingControllerTarget(textController);
+        final freshComposer = InputComposer();
+        addTearDown(() {
+          freshComposer.dispose();
+          freshTarget.dispose();
+          textController.dispose();
+        });
+
+        freshComposer.applyEventToTarget(
+          freshTarget,
+          keyEvent(
+            const KeyboardAction.macroSequence([
+              KeyboardAction.character('a'),
+              KeyboardAction.paste(),
+            ]),
+          ),
+        );
+        await pumpEventQueue();
+
+        expect(textController.text, 'aworld');
+      },
+    );
+
+    test(
+      'external edit right after first event on a fresh target resets state',
+      () {
+        var now = DateTime(2026);
+        final textController = TextEditingController.fromValue(
+          const TextEditingValue(
+            text: 'hi',
+            selection: TextSelection.collapsed(offset: 2),
+          ),
+        );
+        final freshTarget = TextEditingControllerTarget(textController);
+        final freshComposer = InputComposer(
+          enableDoubleSpacePeriod: true,
+          clock: () => now,
+        );
+        addTearDown(() {
+          freshComposer.dispose();
+          freshTarget.dispose();
+          textController.dispose();
+        });
+
+        freshComposer.applyEventToTarget(freshTarget, space());
+        expect(textController.text, 'hi ');
+
+        // Mutate the controller synchronously before the stream delivers.
+        textController.value = const TextEditingValue(
+          text: 'yo ',
+          selection: TextSelection.collapsed(offset: 3),
+        );
+        now = now.add(const Duration(milliseconds: 50));
+        freshComposer.applyEventToTarget(freshTarget, space());
+
+        // Double-space period must not trigger after the external edit.
+        expect(textController.text, 'yo  ');
+      },
+    );
+
+    test(
+      'applyToValue preserves settled multi-tap edits on cursor movement, select all, and non-editing actions',
+      () {
+        final localComposer = InputComposer();
+        addTearDown(localComposer.dispose);
+        final multiTap = keyEvent(
+          const KeyboardAction.multiTap(['a', 'b', 'c']),
+        );
+
+        final pendingForMove = localComposer.applyToValue(
+          TextEditingValue.empty,
+          multiTap,
+        );
+        expect(pendingForMove.text, 'a');
+        expect(pendingForMove.composing, const TextRange(start: 0, end: 1));
+        final afterMove = localComposer.applyToValue(
+          pendingForMove,
+          keyEvent(const KeyboardAction.arrowLeft()),
+        );
+        expect(afterMove.composing, TextRange.empty);
+        expect(afterMove.selection, const TextSelection.collapsed(offset: 0));
+
+        final pendingForSelectAll = localComposer.applyToValue(
+          TextEditingValue.empty,
+          multiTap,
+        );
+        expect(
+          pendingForSelectAll.composing,
+          const TextRange(start: 0, end: 1),
+        );
+        final afterSelectAll = localComposer.applyToValue(
+          pendingForSelectAll,
+          keyEvent(const KeyboardAction.selectAll()),
+        );
+        expect(afterSelectAll.composing, TextRange.empty);
+        expect(
+          afterSelectAll.selection,
+          const TextSelection(baseOffset: 0, extentOffset: 1),
+        );
+
+        final pendingForNonEditing = localComposer.applyToValue(
+          TextEditingValue.empty,
+          multiTap,
+        );
+        expect(
+          pendingForNonEditing.composing,
+          const TextRange(start: 0, end: 1),
+        );
+        final afterNonEditing = localComposer.applyToValue(
+          pendingForNonEditing,
+          keyEvent(const KeyboardAction.dismissKeyboard()),
+        );
+        expect(afterNonEditing.composing, TextRange.empty);
+      },
+    );
+
+    test(
+      'default composing stage ignores out-of-range and reversed composing ranges',
+      () {
+        final localComposer = InputComposer();
+        final freshTarget = FakeTextTarget(
+          value: const TextEditingValue(
+            text: 'hi',
+            selection: TextSelection.collapsed(offset: 2),
+            composing: TextRange(start: 0, end: 10),
+          ),
+        );
+        addTearDown(() {
+          localComposer.dispose();
+          freshTarget.dispose();
+        });
+
+        expect(
+          () => localComposer.handle(char('!'), freshTarget),
+          returnsNormally,
+        );
+
+        freshTarget.emitExternal(
+          const TextEditingValue(
+            text: 'hi',
+            selection: TextSelection.collapsed(offset: 2),
+            composing: TextRange(start: 2, end: 1),
+          ),
+        );
+        expect(
+          () => localComposer.handle(
+            keyEvent(const KeyboardAction.backspace()),
+            freshTarget,
+          ),
+          returnsNormally,
+        );
+      },
+    );
+  });
 }
 
 /// Records calls and edits two characters when it consumes an event.
-class _RecordingWordComposer implements WordComposer {
+class _RecordingInputStage implements InputStage {
   int handled = 0;
   int resets = 0;
   bool consume = false;
@@ -514,4 +690,7 @@ class _RecordingWordComposer implements WordComposer {
 
   @override
   void reset() => resets++;
+
+  @override
+  void dispose() {}
 }

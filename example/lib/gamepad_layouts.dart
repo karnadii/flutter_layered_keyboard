@@ -1,9 +1,9 @@
-import 'package:flutter/widgets.dart' show Axis, BorderSide, Brightness, Color;
+import 'package:flutter/widgets.dart' show Axis, BorderSide, Color;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// The four gamepad demo styles.
 ///
-/// Each style places shaped keys and touch regions freely on its own
+/// Each style places shaped keys and touch sensors freely on its own
 /// [CanvasNode], so together they show the layout features. They also
 /// differ in behaviour, not only in where things sit: the symmetric pad's
 /// sticks have a dead zone and a bent curve, the handheld's left stick
@@ -20,7 +20,11 @@ enum GamepadStyle {
   handheld('Handheld'),
 
   /// Two touchpads under small sticks, with a radial edit menu.
-  twinTouchpads('Twin touchpads');
+  twinTouchpads('Twin touchpads'),
+
+  /// Key groups: a partitioned D-pad, an inverted-T and ABXY
+  /// face buttons on a round plate, all ordinary keys.
+  keyGroups('Key groups');
 
   const GamepadStyle(this.label);
 
@@ -28,11 +32,12 @@ enum GamepadStyle {
   final String label;
 
   /// The keymap of this style.
-  KeyboardKeymap get keymap => switch (this) {
+  Keymap get keymap => switch (this) {
     offsetSticks => _offsetKeymap,
     symmetricSticks => _symmetricKeymap,
     handheld => _handheldKeymap,
     twinTouchpads => _twinTouchpadKeymap,
+    keyGroups => _groupsKeymap,
   };
 
   /// The layout of this style.
@@ -41,6 +46,7 @@ enum GamepadStyle {
     symmetricSticks => _symmetricLayout,
     handheld => _handheldLayout,
     twinTouchpads => _twinTouchpadLayout,
+    keyGroups => _groupsLayout,
   };
 
   /// The width to height ratio of this style's canvas.
@@ -51,9 +57,9 @@ enum GamepadStyle {
 }
 
 /// A round face button [id] at ([x], [y]).
-PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
-    PlacedChild(
-      KeySlot(KeyId(id), shape: const KeyShape.ellipse()),
+CanvasChild _button(String id, double x, double y, {double size = 1.2}) =>
+    CanvasChild(
+      KeySlot(id, shape: const KeyShape.ellipse()),
       x: x,
       y: y,
       width: size,
@@ -61,23 +67,23 @@ PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
     );
 
 /// A pill key [id] at ([x], [y]), for shoulders and Select/Start.
-PlacedChild _pill(
+CanvasChild _pill(
   String id,
   double x,
   double y, {
   double width = 1.3,
   double height = 0.8,
-}) => PlacedChild(
-  KeySlot(KeyId(id), shape: const KeyShape.stadium()),
+}) => CanvasChild(
+  KeySlot(id, shape: const KeyShape.stadium()),
   x: x,
   y: y,
   width: width,
   height: height,
 );
 
-/// A round stick region [id] at ([x], [y]).
-PlacedChild _stick(String id, double x, double y, {double size = 2.8}) =>
-    _region(
+/// A round stick sensor [id] at ([x], [y]).
+CanvasChild _stick(String id, double x, double y, {double size = 2.8}) =>
+    _sensor(
       id,
       x: x,
       y: y,
@@ -86,24 +92,24 @@ PlacedChild _stick(String id, double x, double y, {double size = 2.8}) =>
       shape: const KeyShape.ellipse(),
     );
 
-/// A region [id] at ([x], [y]) with an optional [shape].
-PlacedChild _region(
+/// A sensor [id] at ([x], [y]) with an optional [shape].
+CanvasChild _sensor(
   String id, {
   required double x,
   required double y,
   required double width,
   required double height,
   KeyShape shape = const KeyShape.roundedRectangle(radius: 0.18),
-}) => PlacedChild(
-  RegionSlot(id, shape: shape),
+}) => CanvasChild(
+  SensorSlot(id, shape: shape),
   x: x,
   y: y,
   width: width,
   height: height,
 );
 
-/// The round D-pad region at ([x], [y]).
-PlacedChild _dpad(double x, double y, {double size = 2.9}) => _region(
+/// The round D-pad sensor at ([x], [y]).
+CanvasChild _dpad(double x, double y, {double size = 2.9}) => _sensor(
   'dpad',
   x: x,
   y: y,
@@ -113,7 +119,7 @@ PlacedChild _dpad(double x, double y, {double size = 2.9}) => _region(
 );
 
 /// Four face buttons in a diamond around ([x], [y]), from the top clockwise.
-List<PlacedChild> _diamond(
+List<CanvasChild> _diamond(
   List<String> ids,
   double x,
   double y, {
@@ -127,9 +133,9 @@ List<PlacedChild> _diamond(
 ];
 
 /// The analog triggers over the shoulder buttons of a 12 wide pad.
-List<PlacedChild> get _shoulders => [
+List<CanvasChild> get _shoulders => [
   for (final (id, x) in const [('leftTrigger', 0.3), ('rightTrigger', 8.1)])
-    _region(
+    _sensor(
       id,
       x: x,
       y: 0.1,
@@ -171,7 +177,7 @@ final _symmetricLayout = KeyboardLayout(
     children: [
       ..._shoulders,
       _dpad(0.3, 2.5, size: 3.1),
-      _region(
+      _sensor(
         'touchpad',
         x: 3.8,
         y: 2.3,
@@ -198,7 +204,7 @@ final _handheldLayout = KeyboardLayout(
     width: 16,
     height: 9,
     children: [
-      _region(
+      _sensor(
         'leftTrigger',
         x: 0.4,
         y: 0.1,
@@ -206,7 +212,7 @@ final _handheldLayout = KeyboardLayout(
         height: 0.95,
         shape: const KeyShape.stadium(),
       ),
-      _region(
+      _sensor(
         'rightTrigger',
         x: 12,
         y: 0.1,
@@ -218,7 +224,7 @@ final _handheldLayout = KeyboardLayout(
       _pill('l1', 0.4, 1.2, width: 3.6, height: 0.9),
       _pill('r1', 12.0, 1.2, width: 3.6, height: 0.9),
       _stick('leftStick', 0.6, 2.4, size: 3.1),
-      _region(
+      _sensor(
         'throttle',
         x: 5.3,
         y: 2.4,
@@ -226,7 +232,7 @@ final _handheldLayout = KeyboardLayout(
         height: 4.4,
         shape: const KeyShape.stadium(),
       ),
-      _region(
+      _sensor(
         'volume',
         x: 7.1,
         y: 2.4,
@@ -242,7 +248,7 @@ final _handheldLayout = KeyboardLayout(
         size: 1.3,
         spread: 1.3,
       ),
-      _region(
+      _sensor(
         'pointingStick',
         x: 12.7,
         y: 6.3,
@@ -266,7 +272,7 @@ final _twinTouchpadLayout = KeyboardLayout(
     children: [
       ..._shoulders,
       _dpad(0.3, 2.4),
-      _region(
+      _sensor(
         'radial',
         x: 5,
         y: 2.4,
@@ -286,7 +292,7 @@ final _twinTouchpadLayout = KeyboardLayout(
       _pill('start', 7.0, 4.7, width: 1.4, height: 0.65),
       _stick('leftStick', 3.4, 5.5, size: 2.2),
       _stick('rightStick', 6.3, 5.5, size: 2.2),
-      _region(
+      _sensor(
         'leftTouchpad',
         x: 0.2,
         y: 8.0,
@@ -294,7 +300,7 @@ final _twinTouchpadLayout = KeyboardLayout(
         height: 2.5,
         shape: const KeyShape.roundedRectangle(radius: 0.12),
       ),
-      _region(
+      _sensor(
         'rightTouchpad',
         x: 6.2,
         y: 8.0,
@@ -306,6 +312,71 @@ final _twinTouchpadLayout = KeyboardLayout(
   ),
 );
 
+/// Key groups: a partitioned D-pad with chord touch, an inverted-T of
+/// arrows, and ABXY face buttons on a round plate. Every member is an
+/// ordinary key: the arms press the gamepad's D-pad buttons and the
+/// arrows type arrow keys like any others.
+final _groupsLayout = KeyboardLayout(
+  'keyGroups',
+  CanvasNode(
+    width: 11,
+    height: 3,
+    children: [
+      CanvasChild(KeyGroups.dPad(id: 'dpad'), x: 0, y: 0, width: 3, height: 3),
+      CanvasChild(
+        KeyGroups.invertedT(id: 'arrows'),
+        x: 4,
+        y: 0.5,
+        width: 3,
+        height: 2,
+      ),
+      CanvasChild(
+        KeyGroups.diamond(
+          id: 'face',
+          top: 'y',
+          right: 'b',
+          bottom: 'a',
+          left: 'x',
+        ),
+        x: 8,
+        y: 0,
+        width: 3,
+        height: 3,
+      ),
+    ],
+  ),
+);
+
+/// A D-pad direction key with a short label.
+KeyBinding _dpadKey(DPadDirection direction, String label) =>
+    KeyBinding(action: KeyboardAction.gamepadDPad(direction), label: label);
+
+final _groupsKeymap = _keymap(
+  GamepadStyle.keyGroups,
+  _groupsLayout,
+  keys: {
+    'dpad.up': _dpadKey(DPadDirection.up, '\u2191'),
+    'dpad.right': _dpadKey(DPadDirection.right, '\u2192'),
+    'dpad.down': _dpadKey(DPadDirection.down, '\u2193'),
+    'dpad.left': _dpadKey(DPadDirection.left, '\u2190'),
+    'up': const KeyBinding(action: KeyboardAction.arrowUp(), label: '\u2191'),
+    'left': const KeyBinding(
+      action: KeyboardAction.arrowLeft(),
+      label: '\u2190',
+    ),
+    'down': const KeyBinding(
+      action: KeyboardAction.arrowDown(),
+      label: '\u2193',
+    ),
+    'right': const KeyBinding(
+      action: KeyboardAction.arrowRight(),
+      label: '\u2192',
+    ),
+    ..._padKeys,
+  },
+  controls: const {},
+);
+
 /// A gamepad button key with a short label.
 KeyBinding _buttonKey(GamepadButton button, String label) =>
     KeyBinding(action: KeyboardAction.gamepadButton(button), label: label);
@@ -313,9 +384,9 @@ KeyBinding _buttonKey(GamepadButton button, String label) =>
 /// A face button in its pad's colour, as an Xbox pad prints them:
 /// green A, red B, blue X, yellow Y.
 ///
-/// Gamepad buttons are action-role keys, so they take their colours from
-/// the override's action fields — setting only the character fields would
-/// leave the seed theme's muted tones showing through.
+/// A face button in its pad's colour, as an Xbox pad prints them: the
+/// key style carries the printed base and pressed colours and the label
+/// colour, whatever theme the keyboard is showing.
 KeyBinding _faceKey(
   GamepadButton button,
   String label,
@@ -325,25 +396,12 @@ KeyBinding _faceKey(
 }) => KeyBinding(
   action: KeyboardAction.gamepadButton(button),
   label: label,
-  themeOverride:
-      KeyboardTheme.fromSeed(
-        seedColor: base,
-        brightness: Brightness.dark,
-      ).copyWith(
-        keyColor: base,
-        keyPressedColor: pressed,
-        textColor: text,
-        actionKeyColor: base,
-        actionKeyPressedColor: pressed,
-        actionKeyTextColor: text,
-        keyBorder: BorderSide(color: pressed),
-        // The pad theme's square 4/4 spacing, so the keycap margin is
-        // even and an ellipse stays a circle; the seed defaults are
-        // 4.4 across and 9 down, which would squash it into an oval.
-        keySpacing: 4,
-        horizontalKeySpacing: 4,
-        verticalKeySpacing: 4,
-      ),
+  style: KeyStyle(
+    color: base,
+    pressedColor: pressed,
+    textColor: text,
+    border: BorderSide(color: pressed),
+  ),
 );
 
 /// The A/B/X/Y face buttons, by id.
@@ -401,7 +459,7 @@ KeyBinding get _rtClick => _buttonKey(GamepadButton.misc3, 'R2');
 
 /// A four-way hat D-pad, drawn as a cross.
 const _Control _hatCross = (
-  DPadSensor(pressKey: KeyId('dpadCentre'), semanticLabel: 'Direction pad'),
+  DPadSensor(pressKeyId: 'dpadCentre', semanticLabel: 'Direction pad'),
   DirectionBinding.hat(),
 );
 
@@ -409,7 +467,7 @@ const _Control _hatCross = (
 const _Control _hatDisc = (
   DPadSensor(
     directions: 8,
-    pressKey: KeyId('dpadCentre'),
+    pressKeyId: 'dpadCentre',
     semanticLabel: 'Direction pad',
   ),
   DirectionBinding.hat(),
@@ -422,7 +480,7 @@ const _triggers = <String, _Control>{
     TriggerSensor(
       axis: Axis.horizontal,
       pressThreshold: 0.8,
-      pressKey: KeyId('ltClick'),
+      pressKeyId: 'ltClick',
       label: 'LT',
       semanticLabel: 'Left trigger',
     ),
@@ -432,7 +490,7 @@ const _triggers = <String, _Control>{
     TriggerSensor(
       axis: Axis.horizontal,
       pressThreshold: 0.8,
-      pressKey: KeyId('rtClick'),
+      pressKeyId: 'rtClick',
       label: 'RT',
       semanticLabel: 'Right trigger',
     ),
@@ -445,21 +503,13 @@ typedef _Control = (KeyboardSensor, SensorBinding);
 
 /// The left stick, which clicks on a tap.
 const _Control _leftStick = (
-  JoystickSensor(
-    pressKey: KeyId('l3'),
-    label: 'L',
-    semanticLabel: 'Left stick',
-  ),
+  JoystickSensor(pressKeyId: 'l3', label: 'L', semanticLabel: 'Left stick'),
   MotionBinding.leftStick(),
 );
 
 /// The right stick, which clicks on a tap.
 const _Control _rightStick = (
-  JoystickSensor(
-    pressKey: KeyId('r3'),
-    label: 'R',
-    semanticLabel: 'Right stick',
-  ),
+  JoystickSensor(pressKeyId: 'r3', label: 'R', semanticLabel: 'Right stick'),
   MotionBinding.rightStick(),
 );
 
@@ -467,7 +517,7 @@ const _Control _rightStick = (
 const _Control _leftStickShaped = (
   JoystickSensor(
     response: StickResponse(deadZone: 0.18, exponent: 1.4),
-    pressKey: KeyId('l3'),
+    pressKeyId: 'l3',
     label: 'L',
     semanticLabel: 'Left stick',
   ),
@@ -478,7 +528,7 @@ const _Control _leftStickShaped = (
 const _Control _rightStickShaped = (
   JoystickSensor(
     response: StickResponse(deadZone: 0.18, exponent: 1.4),
-    pressKey: KeyId('r3'),
+    pressKeyId: 'r3',
     label: 'R',
     semanticLabel: 'Right stick',
   ),
@@ -489,7 +539,7 @@ const _Control _rightStickShaped = (
 const _Control _leftStickFloating = (
   JoystickSensor(
     origin: StickOrigin.floating,
-    pressKey: KeyId('l3'),
+    pressKeyId: 'l3',
     label: 'L',
     semanticLabel: 'Left stick',
   ),
@@ -508,28 +558,26 @@ const _Control _throttle = (
 );
 
 /// Builds a one-layer keymap for [style] and [layout].
-KeyboardKeymap _keymap(
+Keymap _keymap(
   GamepadStyle style,
   KeyboardLayout layout, {
   required Map<String, KeyBinding> keys,
   required Map<String, _Control> controls,
-}) => KeyboardKeymap(
+}) => Keymap(
   name: style.name,
   defaultLayerName: 'default',
-  layouts: {layout.id: layout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: [layout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: layout.id,
-      bindings: {
-        for (final entry in keys.entries) KeyId(entry.key): entry.value,
-      },
+      bindings: {for (final entry in keys.entries) entry.key: entry.value},
       sensorBindings: {
         for (final MapEntry(:key, value: (_, binding)) in controls.entries)
           key: binding,
       },
     ),
-  },
+  ],
   sensors: {
     for (final MapEntry(:key, value: (sensor, _)) in controls.entries)
       key: sensor,
@@ -618,8 +666,8 @@ final _handheldKeymap = _keymap(
     'volume': const (
       WheelSensor(semanticLabel: 'Volume'),
       StepBinding(
-        increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-        decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+        increase: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
+        decrease: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
       ),
     ),
   },

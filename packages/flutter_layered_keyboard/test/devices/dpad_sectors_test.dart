@@ -10,6 +10,20 @@ void main() {
       expect(const DPadSectors().resolve(0, 0), isEmpty);
     });
 
+    test('non-finite coordinates hold nothing', () {
+      const sectors4 = DPadSectors();
+      const sectors8 = DPadSectors(directions: 8);
+      for (final pair in const [
+        (double.nan, 0.0),
+        (0.0, double.nan),
+        (double.infinity, 0.0),
+        (0.0, double.negativeInfinity),
+      ]) {
+        expect(sectors4.resolve(pair.$1, pair.$2), isEmpty);
+        expect(sectors8.resolve(pair.$1, pair.$2), isEmpty);
+      }
+    });
+
     test('four directions hold one cardinal', () {
       const sectors = DPadSectors();
       expect(sectors.resolve(0, -1), {DPadDirection.up});

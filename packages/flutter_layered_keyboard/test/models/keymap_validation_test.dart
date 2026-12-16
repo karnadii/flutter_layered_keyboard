@@ -5,30 +5,28 @@ KeyboardLayout _layout(String id, List<String> slots) => KeyboardLayout(
   id,
   ColumnNode([
     LayoutChild.flex(
-      RowNode([
-        for (final slot in slots) LayoutChild.flex(KeySlot(KeyId(slot)), 1),
-      ]),
+      RowNode([for (final slot in slots) LayoutChild.flex(KeySlot(slot), 1)]),
       1,
     ),
   ]),
 );
 
 void main() {
-  group('KeyboardKeymap validation', () {
+  group('Keymap validation', () {
     test('rejects a layer with an unknown layout id', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'bad',
         defaultLayerName: 'default',
-        layouts: {
-          'letters': _layout('letters', ['a']),
-        },
-        layers: {
-          'default': KeyboardLayer(
+        layouts: [
+          _layout('letters', ['a']),
+        ],
+        layers: [
+          KeyboardLayer(
             name: 'default',
             layoutId: 'missing',
-            bindings: {const KeyId('a'): KeyBinding.char('a')},
+            bindings: {'a': KeyBinding.character('a')},
           ),
-        },
+        ],
       );
 
       expect(
@@ -44,19 +42,19 @@ void main() {
     });
 
     test('rejects a binding with no slot', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'bad',
         defaultLayerName: 'default',
-        layouts: {
-          'letters': _layout('letters', ['a']),
-        },
-        layers: {
-          'default': KeyboardLayer(
+        layouts: [
+          _layout('letters', ['a']),
+        ],
+        layers: [
+          KeyboardLayer(
             name: 'default',
             layoutId: 'letters',
-            bindings: {const KeyId('b'): KeyBinding.char('b')},
+            bindings: {'b': KeyBinding.character('b')},
           ),
-        },
+        ],
       );
 
       expect(
@@ -72,36 +70,36 @@ void main() {
     });
 
     test('a slot without a binding is empty space', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'partial',
         defaultLayerName: 'default',
-        layouts: {
-          'letters': _layout('letters', ['a', 'b']),
-        },
-        layers: {
-          'default': KeyboardLayer(
+        layouts: [
+          _layout('letters', ['a', 'b']),
+        ],
+        layers: [
+          KeyboardLayer(
             name: 'default',
             layoutId: 'letters',
-            bindings: {const KeyId('a'): KeyBinding.char('a')},
+            bindings: {'a': KeyBinding.character('a')},
           ),
-        },
+        ],
       );
 
       expect(keymap.validate, returnsNormally);
     });
 
     test('rejects two different layouts with one id', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'bad',
         defaultLayerName: 'default',
-        layouts: {
-          'default': _layout('default', ['a']),
-        },
-        layers: {
-          'default': KeyboardLayer.rows('default', [
-            [KeyBinding.char('b')],
+        layouts: [
+          _layout('default', ['a']),
+        ],
+        layers: [
+          KeyboardLayer.rows('default', [
+            [KeyBinding.character('b')],
           ]),
-        },
+        ],
       );
 
       expect(
@@ -117,41 +115,37 @@ void main() {
     });
 
     test('rejects an invalid layout tree', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'bad',
         defaultLayerName: 'default',
-        layouts: {
-          'letters': const KeyboardLayout(
+        layouts: [
+          const KeyboardLayout(
             'letters',
             RowNode([
-              LayoutChild.flex(KeySlot(KeyId('a')), 1),
-              LayoutChild.flex(KeySlot(KeyId('a')), 1),
+              LayoutChild.flex(KeySlot('a'), 1),
+              LayoutChild.flex(KeySlot('a'), 1),
             ]),
           ),
-        },
-        layers: {
-          'default': KeyboardLayer(
+        ],
+        layers: [
+          KeyboardLayer(
             name: 'default',
             layoutId: 'letters',
-            bindings: {const KeyId('a'): KeyBinding.char('a')},
+            bindings: {'a': KeyBinding.character('a')},
           ),
-        },
+        ],
       );
 
       expect(keymap.validate, throwsArgumentError);
     });
 
     test('the controller validates its keymap', () {
-      final keymap = const KeyboardKeymap(
+      final keymap = const Keymap(
         name: 'bad',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer(
-            name: 'default',
-            layoutId: 'missing',
-            bindings: {},
-          ),
-        },
+        layers: [
+          KeyboardLayer(name: 'default', layoutId: 'missing', bindings: {}),
+        ],
       );
 
       expect(
@@ -159,25 +153,165 @@ void main() {
         throwsArgumentError,
       );
     });
-  });
 
-  group('KeyboardKeymap layouts', () {
-    test('collects the layouts rows layers built', () {
-      final keymap = KeyboardKeymap(
-        name: 'rows',
-        defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
-            [KeyBinding.char('a')],
+    test('rejects an explicit defaultLayerName that does not exist', () {
+      final keymap = Keymap(
+        name: 'bad',
+        defaultLayerName: 'missing',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [KeyBinding.character('a')],
           ]),
-          'symbols': KeyboardLayer.rows('symbols', [
-            [KeyBinding.char('1')],
-            [KeyBinding.char('2')],
-          ]),
-        },
+        ],
       );
 
-      expect(keymap.layouts.keys, unorderedEquals(['default', 'symbols']));
+      expect(
+        keymap.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('Unknown default layer "missing"'),
+          ),
+        ),
+      );
+    });
+
+    test('rejects a conditional layer with empty ifLayerNames', () {
+      final keymap = Keymap(
+        name: 'bad',
+        defaultLayerName: 'base',
+        conditionalLayers: const [
+          ConditionalLayer(ifLayerNames: {}, thenLayerName: 'adjust'),
+        ],
+        layers: [
+          KeyboardLayer.rows('base', [
+            [KeyBinding.character('a')],
+          ]),
+          KeyboardLayer.rows('adjust', [
+            [KeyBinding.character('b')],
+          ]),
+        ],
+      );
+
+      expect(
+        keymap.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('has no ifLayerNames'),
+          ),
+        ),
+      );
+    });
+
+    test('rejects a conditional layer with an unknown ifLayerNames entry', () {
+      final keymap = Keymap(
+        name: 'bad',
+        defaultLayerName: 'base',
+        conditionalLayers: const [
+          ConditionalLayer(
+            ifLayerNames: {'base', 'missing'},
+            thenLayerName: 'adjust',
+          ),
+        ],
+        layers: [
+          KeyboardLayer.rows('base', [
+            [KeyBinding.character('a')],
+          ]),
+          KeyboardLayer.rows('adjust', [
+            [KeyBinding.character('b')],
+          ]),
+        ],
+      );
+
+      expect(
+        keymap.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('unknown layer "missing"'),
+          ),
+        ),
+      );
+    });
+
+    test('rejects a conditional layer with an unknown thenLayerName', () {
+      final keymap = Keymap(
+        name: 'bad',
+        defaultLayerName: 'base',
+        conditionalLayers: const [
+          ConditionalLayer(ifLayerNames: {'base'}, thenLayerName: 'missing'),
+        ],
+        layers: [
+          KeyboardLayer.rows('base', [
+            [KeyBinding.character('a')],
+          ]),
+        ],
+      );
+
+      expect(
+        keymap.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('unknown layer "missing"'),
+          ),
+        ),
+      );
+    });
+
+    test('rejects TapDanceBehavior with empty taps', () {
+      final keymap = Keymap(
+        name: 'bad',
+        defaultLayerName: 'default',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [
+              const KeyBinding(
+                action: KeyboardAction.behavior(TapDanceBehavior(taps: [])),
+              ),
+            ],
+          ]),
+        ],
+      );
+
+      expect(
+        keymap.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('TapDanceBehavior'),
+          ),
+        ),
+      );
+    });
+  });
+
+  group('Keymap layouts', () {
+    test('collects the layouts rows layers built', () {
+      final keymap = Keymap(
+        name: 'rows',
+        defaultLayerName: 'default',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [KeyBinding.character('a')],
+          ]),
+          KeyboardLayer.rows('symbols', [
+            [KeyBinding.character('1')],
+            [KeyBinding.character('2')],
+          ]),
+        ],
+      );
+
+      expect(
+        keymap.layouts.map((layout) => layout.id),
+        unorderedEquals(['default', 'symbols']),
+      );
       expect(keymap.defaultLayoutId, isNull);
       expect(keymap.resolvedDefaultLayoutId, 'default');
       expect(keymap.layoutFor(null)!.id, 'default');
@@ -185,32 +319,32 @@ void main() {
     });
 
     test('a layer without a layout id uses the keymap default', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'defaults',
         defaultLayerName: 'second',
-        layouts: {
-          'one': _layout('one', ['a']),
-          'two': _layout('two', ['b']),
-        },
-        layers: {
-          'second': KeyboardLayer(
+        layouts: [
+          _layout('one', ['a']),
+          _layout('two', ['b']),
+        ],
+        layers: [
+          KeyboardLayer(
             name: 'second',
-            bindings: {const KeyId('b'): KeyBinding.char('b')},
+            bindings: {'b': KeyBinding.character('b')},
           ),
-        },
+        ],
       );
 
       expect(keymap.resolvedDefaultLayoutId, 'one');
-      expect(keymap.layoutFor(null), keymap.layouts['one']);
+      expect(keymap.layoutFor(null), keymap.layout('one'));
     });
 
     test('bodyUnits is the tallest layout', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'tall',
         defaultLayerName: 'default',
-        layouts: {
-          'short': _layout('short', ['a']),
-          'tall': const KeyboardLayout(
+        layouts: [
+          _layout('short', ['a']),
+          const KeyboardLayout(
             'tall',
             ColumnNode([
               LayoutChild.flex(RowNode([]), 1),
@@ -218,8 +352,8 @@ void main() {
               LayoutChild.flex(RowNode([]), 1),
             ]),
           ),
-        },
-        layers: {'default': const KeyboardLayer(name: 'default', bindings: {})},
+        ],
+        layers: [const KeyboardLayer(name: 'default', bindings: {})],
       );
 
       expect(keymap.bodyUnits, 3);

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'letters_keymap.dart';
@@ -44,24 +45,24 @@ class AppKeyboard extends StatelessWidget {
       listenable: settings,
       child: child,
       builder: (context, child) => LayeredKeyboardInput(
-        enabled: settings.isFieldsTabOpen && settings.useAppKeyboard,
+        isEnabled: settings.isFieldsTabOpen && settings.useAppKeyboard,
         onEnabledChanged: settings.isFieldsTabOpen
             ? (value) => settings.useAppKeyboard = value
             : null,
         keyboardBuilder: _buildKeyboard,
         resolveKeymap: _resolveKeymap,
-        clipboard: _clipboardController,
+        clipboardHistory: _clipboardController,
         child: child!,
       ),
     );
   }
 
-  static final KeyboardKeymap _letters = lettersKeymap();
+  static final Keymap _letters = lettersKeymap();
 
   /// Adds the stick and the edit menu to fields for ordinary text.
-  static KeyboardKeymap _resolveKeymap(TextInputConfiguration configuration) {
-    final keymap = LayeredKeyboardInput.defaultKeymap(configuration);
-    return identical(keymap, UsEnKeymap.defaultKeymap) ? _letters : keymap;
+  static Keymap _resolveKeymap(TextInputConfiguration configuration) {
+    final keymap = LayeredKeyboardInput.standard(configuration);
+    return identical(keymap, UsEnKeymap.standard) ? _letters : keymap;
   }
 
   /// The panels of the keyboard's emoji key, kept here so the recent emoji
@@ -95,15 +96,17 @@ class AppKeyboard extends StatelessWidget {
     );
     return LayeredKeyboard(
       controller: details.controller,
-      theme: KeyboardThemes.forPlatform(
+      theme: KeyboardTheme.forPlatform(
         defaultTargetPlatform,
         configuration.keyboardAppearance,
       ),
-      bodyUnits: bodyUnits > 0 ? bodyUnits : null,
+      sizing: KeyboardSizing.stretched(
+        bodyUnits: bodyUnits > 0 ? bodyUnits : null,
+      ),
       textInputAction: configuration.inputAction,
       textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,
-      showPressPopups: !configuration.obscureText,
+      behavior: KeyboardBehavior(showPressPopups: !configuration.obscureText),
       panels: _panels,
       footer: footer,
       toolbar: KeyboardToolbar(
@@ -113,7 +116,7 @@ class AppKeyboard extends StatelessWidget {
             semanticLabel: 'Menu',
             icon: KeyboardIcons.gridView,
             fill: 1,
-            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+            action: KeyboardAction.openPanel(KeyboardPanelIds.menu),
           ),
         ],
         // The middle buttons spread evenly across the bar; the
@@ -135,7 +138,7 @@ class AppKeyboard extends StatelessWidget {
           const KeyboardToolbarItem(
             semanticLabel: 'Clipboard',
             icon: KeyboardIcons.assignment,
-            action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
+            action: KeyboardAction.openPanel(KeyboardPanelIds.clipboard),
           ),
           // Desktops have no footer, so the switch goes above the keys there.
           if (switchToSystem != null && footer == null)
@@ -295,7 +298,7 @@ class _FieldsExampleViewState extends State<FieldsExampleView> {
           _Field(
             label: 'Code, with its own keymap',
             child: LayeredKeyboardInputOptions(
-              keymap: ProgrammerKeymap.defaultKeymap,
+              keymap: ProgrammerKeymap.standard,
               child: TextField(),
             ),
           ),

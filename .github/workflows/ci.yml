@@ -34,6 +34,21 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --fatal-infos lib test
       - run: flutter test
+      - name: Upload golden failures
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failures
+          path: packages/flutter_layered_keyboard/test/widgets/failures/
+          if-no-files-found: ignore
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard/example
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard/example
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard/example
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard/example
       - run: dart doc --dry-run
       - run: dart pub publish --dry-run
 
@@ -48,7 +63,7 @@ jobs:
           flutter-version: 3.44.0
           cache: true
       # The example app's dependencies need a newer Flutter than the
-      # packages do, so the floor check runs the two packages in a
+      # packages do, so the floor check runs the packages in a
       # standalone workspace without it.
       - name: Build the standalone floor workspace
         run: |
@@ -56,13 +71,34 @@ jobs:
           mkdir -p "$floor/packages"
           cp -R packages/flutter_layered_keyboard "$floor/packages/"
           cp -R packages/flutter_layered_keyboard_haptics "$floor/packages/"
+          cp -R packages/flutter_layered_keyboard_panels "$floor/packages/"
+          cp -R packages/flutter_layered_keyboard_devices "$floor/packages/"
+          cp -R packages/flutter_layered_keyboard_kle "$floor/packages/"
+          cp -R packages/flutter_layered_keyboard_ergo "$floor/packages/"
           rm -rf "$floor/packages/flutter_layered_keyboard/build" \
                  "$floor/packages/flutter_layered_keyboard/.dart_tool" \
                  "$floor/packages/flutter_layered_keyboard_haptics/build" \
                  "$floor/packages/flutter_layered_keyboard_haptics/.dart_tool" \
-                 "$floor/packages/flutter_layered_keyboard_haptics/example"
+                 "$floor/packages/flutter_layered_keyboard_haptics/example" \
+                 "$floor/packages/flutter_layered_keyboard_panels/build" \
+                 "$floor/packages/flutter_layered_keyboard_panels/.dart_tool" \
+                 "$floor/packages/flutter_layered_keyboard_devices/build" \
+                 "$floor/packages/flutter_layered_keyboard_devices/.dart_tool" \
+                 "$floor/packages/flutter_layered_keyboard_kle/build" \
+                 "$floor/packages/flutter_layered_keyboard_kle/.dart_tool" \
+                 "$floor/packages/flutter_layered_keyboard_ergo/build" \
+                 "$floor/packages/flutter_layered_keyboard_ergo/.dart_tool" \
+                 "$floor/packages/flutter_layered_keyboard/example" \
+                 "$floor/packages/flutter_layered_keyboard_panels/example" \
+                 "$floor/packages/flutter_layered_keyboard_devices/example" \
+                 "$floor/packages/flutter_layered_keyboard_kle/example" \
+                 "$floor/packages/flutter_layered_keyboard_ergo/example"
           rm -f "$floor/packages/flutter_layered_keyboard/pubspec.lock" \
-                "$floor/packages/flutter_layered_keyboard_haptics/pubspec.lock"
+                "$floor/packages/flutter_layered_keyboard_haptics/pubspec.lock" \
+                "$floor/packages/flutter_layered_keyboard_panels/pubspec.lock" \
+                "$floor/packages/flutter_layered_keyboard_devices/pubspec.lock" \
+                "$floor/packages/flutter_layered_keyboard_kle/pubspec.lock" \
+                "$floor/packages/flutter_layered_keyboard_ergo/pubspec.lock"
           cat > "$floor/pubspec.yaml" <<'EOF'
           name: flutter_layered_keyboard_floor_workspace
           description: Standalone floor check workspace (packages only).
@@ -76,10 +112,18 @@ jobs:
           workspace:
             - packages/flutter_layered_keyboard
             - packages/flutter_layered_keyboard_haptics
+            - packages/flutter_layered_keyboard_panels
+            - packages/flutter_layered_keyboard_devices
+            - packages/flutter_layered_keyboard_kle
+            - packages/flutter_layered_keyboard_ergo
           EOF
       - run: cd "$RUNNER_TEMP/floor-workspace" && flutter pub get
       - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard" && flutter analyze --fatal-infos && flutter test
       - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_haptics" && flutter analyze --fatal-infos && flutter test
+      - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_panels" && flutter analyze --fatal-infos && flutter test
+      - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_devices" && flutter analyze --fatal-infos && flutter test
+      - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_kle" && flutter analyze --fatal-infos && flutter test
+      - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_ergo" && flutter analyze --fatal-infos && flutter test
 
   example-web:
     name: Example and web build
@@ -101,12 +145,13 @@ jobs:
       - run: flutter build web --release --wasm --base-href /flutter_layered_keyboard/
       # Held as a plain artifact and merged with the LayerBoy build
       # by the site job below; deploy-pages takes one artifact only.
-      - if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy') && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
+      - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy'
+        uses: actions/upload-artifact@v7
         with:
           name: example-web
           path: example/build/web
           include-hidden-files: true
+          if-no-files-found: error
 
   layerboy-web:
     name: LayerBoy and web build
@@ -126,12 +171,13 @@ jobs:
       - run: flutter analyze --fatal-infos
       - run: flutter test
       - run: flutter build web --release --wasm --base-href /flutter_layered_keyboard/layerboy/
-      - if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy') && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
+      - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy'
+        uses: actions/upload-artifact@v7
         with:
           name: layerboy-web
           path: examples/layerboy/build/web
           include-hidden-files: true
+          if-no-files-found: error
 
   haptics:
     name: Haptics package and Android example
@@ -146,7 +192,7 @@ jobs:
           channel: stable
           flutter-version: 3.50.2
           cache: true
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -159,15 +205,121 @@ jobs:
       - run: flutter build apk --debug
         working-directory: packages/flutter_layered_keyboard_haptics/example
 
+  panels:
+    name: Panels package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/flutter_layered_keyboard_panels
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard_panels/example
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard_panels/example
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard_panels/example
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard_panels/example
+
+  kle:
+    name: KLE package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/flutter_layered_keyboard_kle
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard_kle/example
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard_kle/example
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard_kle/example
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard_kle/example
+      - run: dart pub publish --dry-run
+
+  ergo:
+    name: Ergo package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/flutter_layered_keyboard_ergo
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard_ergo/example
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard_ergo/example
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard_ergo/example
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard_ergo/example
+      - run: dart pub publish --dry-run
+
+  devices:
+    name: Devices package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/flutter_layered_keyboard_devices
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard_devices/example
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard_devices/example
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard_devices/example
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard_devices/example
+
   site:
     name: Assemble Pages site
     needs:
       - example-web
       - layerboy-web
-    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy') && github.event_name != 'pull_request'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: staging
       # The main example stays at the site root; LayerBoy sits
@@ -176,8 +328,12 @@ jobs:
           mkdir -p _site/layerboy
           cp -R staging/example-web/. _site/
           cp -R staging/layerboy-web/. _site/layerboy/
+          test -s _site/index.html
+          test -s _site/layerboy/index.html
       - uses: actions/configure-pages@v6
+        if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
         with:
           path: _site
 

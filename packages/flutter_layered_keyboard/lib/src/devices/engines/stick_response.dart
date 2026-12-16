@@ -59,7 +59,7 @@ class StickResponse {
 
   /// Throws an [ArgumentError] when an option is out of range.
   ///
-  /// A keymap validates every region it binds, so an invalid response is
+  /// A keymap validates every sensor it binds, so an invalid response is
   /// caught before it is used.
   void validate() {
     if (!(deadZone >= 0 && deadZone < 1)) {
@@ -105,13 +105,20 @@ class StickResponse {
   }
 
   ({double x, double y}) _shapeRadial(double x, double y) {
-    final length = math.sqrt(x * x + y * y);
-    if (!(length > deadZone) || length == 0) return (x: 0, y: 0);
-    final scale = _shapeMagnitude(length) / length;
-    return (x: x * scale, y: y * scale);
+    if (!x.isFinite || !y.isFinite) return (x: 0, y: 0);
+    final maxAbs = math.max(x.abs(), y.abs());
+    if (maxAbs == 0) return (x: 0, y: 0);
+    final nx = x / maxAbs;
+    final ny = y / maxAbs;
+    final unitLength = math.sqrt(nx * nx + ny * ny);
+    final length = maxAbs * unitLength;
+    if (!(length > deadZone)) return (x: 0, y: 0);
+    final magnitude = _shapeMagnitude(length);
+    return (x: (nx / unitLength) * magnitude, y: (ny / unitLength) * magnitude);
   }
 
   double _shapeAxis(double value) {
+    if (!value.isFinite) return 0;
     final magnitude = value.abs();
     if (!(magnitude > deadZone)) return 0;
     return value.sign * _shapeMagnitude(magnitude);
@@ -128,6 +135,7 @@ class StickResponse {
   }
 
   static ({double x, double y}) _clampToUnitCircle(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return (x: 0, y: 0);
     final length = math.sqrt(x * x + y * y);
     if (length <= 1 || length == 0) return (x: x, y: y);
     return (x: x / length, y: y / length);

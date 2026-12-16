@@ -3,25 +3,21 @@ import 'dart:math' as math;
 import '../../devices/engines/hat_switch_composer.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
-import '../region_direction.dart';
+import '../sensor_direction.dart';
 import 'direction_output.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 
 /// Sectors with an optional centre button.
 final class DPadEngine extends SensorEngine {
-  /// Creates a D-pad engine for [sensor].
-  DPadEngine({
-    required super.sensorId,
-    required super.controller,
-    required DPadSensor super.sensor,
-  });
+  /// Creates a D-pad engine for the sensor of [context].
+  DPadEngine({required super.context});
 
   late final DirectionOutput _output = DirectionOutput(
-    controller: controller,
+    context: context,
     defaultRepeat: DirectionRepeat.hold,
   );
-  Set<RegionDirection> _directions = const {};
+  Set<SensorDirection> _directions = const {};
   bool _isInCenter = false;
   int? _primaryPointer;
 
@@ -32,26 +28,27 @@ final class DPadEngine extends SensorEngine {
   bool canSwitch(SensorBinding? from, SensorBinding? to) => true;
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _update(contact);
-    final key = pressKey;
+    final key = pressKeyBinding;
     if (_isInCenter && key != null) press.down(key, feedback);
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
+  void onPointerMove(SensorContact contact, SensorContact previous) {
     if (contact.pointer != _primaryPointer) return;
     _update(contact);
   }
 
-  void _update(RegionContact contact) {
+  void _update(SensorContact contact) {
     final sensor = _sensor;
-    final bounds = contact.regionRect;
+    final bounds = contact.sensorRect;
     final radius = math.min(bounds.width, bounds.height) / 2;
-    final offset = contact.globalPosition - bounds.center;
+    // In the sensor's own frame, so a turned pad's up is its own up.
+    final offset = contact.localPosition - (bounds.center - bounds.topLeft);
     _isInCenter =
-        sensor.pressKey != null &&
+        sensor.pressKeyId != null &&
         radius > 0 &&
         offset.distance <= sensor.centerRadius * radius;
     if (!_isInCenter) press.cancel();
@@ -61,11 +58,11 @@ final class DPadEngine extends SensorEngine {
           : DPadSectors(
               directions: sensor.directions,
               diagonalAngle: sensor.diagonalAngle,
-            ).resolve(offset.dx, offset.dy).map(RegionDirection.ofDPad).toSet(),
+            ).resolve(offset.dx, offset.dy).map(SensorDirection.ofDPad).toSet(),
     );
   }
 
-  void _setDirections(Set<RegionDirection> directions) {
+  void _setDirections(Set<SensorDirection> directions) {
     _directions = directions;
     final current = binding;
     _output.update(
@@ -76,7 +73,7 @@ final class DPadEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(RegionContact contact, {required bool isLast}) {
+  void onPointerUp(SensorContact contact, {required bool isLast}) {
     if (!isLast) return;
     if (press.isDown) {
       press.up(feedback);
@@ -101,10 +98,19 @@ final class DPadEngine extends SensorEngine {
   void onAttach() => _output.resume(feedback);
 
   @override
+  void releaseAll() {
+    super.releaseAll();
+    _output.stop();
+    _directions = const {};
+    _isInCenter = false;
+    _primaryPointer = null;
+  }
+
+  @override
   void onDispose() => _output.stop();
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(
+  SensorPressVisuals get visuals => SensorPressVisuals(
     direction: _directions.length == 1 ? _directions.single : null,
     directions: _directions,
     isCenterPressed: _isInCenter,

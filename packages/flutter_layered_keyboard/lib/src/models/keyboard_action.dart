@@ -1,10 +1,13 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show IconData;
 
-import '../devices/emulated_gamepad.dart';
+import '../behaviors/key_behavior.dart';
+import '../devices/gamepad_button.dart';
+import '../devices/device_output.dart';
 import '../devices/emulated_key.dart';
-import '../devices/emulated_mouse.dart';
+import '../devices/mouse_button.dart';
 import '../devices/engines/hat_switch_composer.dart';
 
 /// How a [KeyboardAction.holdTap] key decides between its tap and hold
@@ -34,7 +37,7 @@ sealed class KeyboardAction {
   const KeyboardAction();
 
   /// Inserts a character string into the text output.
-  const factory KeyboardAction.character(String value) = CharacterAction._;
+  const factory KeyboardAction.character(String character) = CharacterAction._;
 
   /// Types the next of [characters] each time the key is pressed again, as on
   /// a phone keypad: the first press inserts `characters[0]`, the next
@@ -91,6 +94,26 @@ sealed class KeyboardAction {
   /// pressed first. When [requirePriorIdle] is set and another key was
   /// pressed more recently than that, the key always taps: fast rolling
   /// typing past a dual-function key cannot strand a layer or modifier.
+  ///
+  /// This one action covers ZMK's layer-tap (`&lt`, written "layer-tap"):
+  /// tap types, hold shows a layer until the key is released.
+  ///
+  /// ```dart
+  /// KeyboardAction.holdTap(
+  ///   tap: KeyboardAction.space(),
+  ///   hold: KeyboardAction.layerMomentary('nav'),
+  /// )
+  /// ```
+  ///
+  /// It also covers ZMK's mod-tap (`&mt`, written "mod-tap"): tap types,
+  /// hold keeps a modifier down until the key is released.
+  ///
+  /// ```dart
+  /// KeyboardAction.holdTap(
+  ///   tap: KeyboardAction.tab(),
+  ///   hold: KeyboardAction.modifier(ModifierType.ctrl),
+  /// )
+  /// ```
   const factory KeyboardAction.holdTap({
     required KeyboardAction tap,
     required KeyboardAction hold,
@@ -99,35 +122,19 @@ sealed class KeyboardAction {
     Duration? requirePriorIdle,
   }) = HoldTapAction._;
 
-  /// Runs [tapAction] when tapped and shows [layerName] while held (`&lt`).
-  factory KeyboardAction.layerTap(
-    String layerName,
-    KeyboardAction tapAction, {
-    Duration? tappingTerm,
-    HoldTapFlavor? flavor,
-    Duration? requirePriorIdle,
-  }) => HoldTapAction._layerTap(
-    layerName,
-    tapAction,
-    tappingTerm: tappingTerm,
-    flavor: flavor,
-    requirePriorIdle: requirePriorIdle,
-  );
-
-  /// Runs [tapAction] when tapped and holds [modifier] while held (`&mt`).
-  factory KeyboardAction.modTap(
-    ModifierType modifier,
-    KeyboardAction tapAction, {
-    Duration? tappingTerm,
-    HoldTapFlavor? flavor,
-    Duration? requirePriorIdle,
-  }) => HoldTapAction._modTap(
-    modifier,
-    tapAction,
-    tappingTerm: tappingTerm,
-    flavor: flavor,
-    requirePriorIdle: requirePriorIdle,
-  );
+  /// Runs [behavior] for the press, letting it decide over time what the
+  /// press means.
+  ///
+  /// The behaviour receives the press, its release, other keys pressed
+  /// meanwhile and its own timers, and emits the actions it chooses through
+  /// its context. A behaviour action works anywhere an action does — a key,
+  /// an alternate, a toolbar item, a radial menu item and a sensor's press
+  /// key — but not inside a macro, a hold-tap or the actions another
+  /// behaviour emits, because those would nest timelines. `Keymap.validate`
+  /// rejects those, and the context rejects a behaviour action emitted at
+  /// runtime.
+  const factory KeyboardAction.behavior(KeyBehavior behavior) =
+      BehaviorAction._;
 
   /// Does nothing (ZMK `&none`).
   const factory KeyboardAction.noop() = NoopAction._;
@@ -172,10 +179,12 @@ sealed class KeyboardAction {
 
   /// A user-defined custom action identified by [id].
   ///
-  /// The controller emits an event with this action intact; the consumer is
-  /// responsible for handling it. Use [data] to attach an arbitrary payload.
+  /// Builds a [NamedCustomAction]. The controller emits an event with this
+  /// action intact; the consumer is responsible for handling it. Use [data]
+  /// to attach an arbitrary payload. For an action of your own type, subclass
+  /// [CustomAction] instead.
   const factory KeyboardAction.custom(String id, {Map<String, Object?>? data}) =
-      CustomAction._;
+      NamedCustomAction._;
 
   /// Inserts a tab character.
   const factory KeyboardAction.tab() = TabAction._;
@@ -185,12 +194,12 @@ sealed class KeyboardAction {
 
   /// Reverts the last text edit.
   ///
-  /// `TextInputHandler` applies this through an `UndoHistoryController`.
+  /// The text pipeline applies this through an `UndoHistoryController`.
   const factory KeyboardAction.undo() = UndoAction._;
 
   /// Restores the last undone text edit.
   ///
-  /// `TextInputHandler` applies this through an `UndoHistoryController`.
+  /// The text pipeline applies this through an `UndoHistoryController`.
   const factory KeyboardAction.redo() = RedoAction._;
 
   /// Cuts the selected text to the system clipboard, deleting it from the
@@ -208,7 +217,7 @@ sealed class KeyboardAction {
   const factory KeyboardAction.clear() = ClearAction._;
 
   /// Asks to close the keyboard. Your code decides how.
-  const factory KeyboardAction.dismiss() = DismissKeyboardAction._;
+  const factory KeyboardAction.dismissKeyboard() = DismissKeyboardAction._;
 
   /// Opens the panel named [panelId] on the keyboard.
   ///
@@ -239,33 +248,34 @@ sealed class KeyboardAction {
   /// Presses a physical key while the action is held.
   ///
   /// [key] is a HID usage, such as [PhysicalKeyboardKey.keyA] or one of the
-  /// [ConsumerKeys] and [SystemKeys] aliases. The emulated keyboard validates
-  /// it like any key.
-  const factory KeyboardAction.key(PhysicalKeyboardKey key) = KeyAction._;
+  /// [ConsumerKeys] and [SystemKeys] aliases. The controller validates it
+  /// like any key.
+  const factory KeyboardAction.deviceKey(PhysicalKeyboardKey key) =
+      DeviceKeyAction._;
 
   /// Presses [keys] together while the action is held.
   ///
   /// They go down in list order and up in reverse order, so `[Ctrl, C]` is
   /// held as Ctrl+C. A tap holds them for the controller's
   /// `minimumTapDuration`.
-  const factory KeyboardAction.keyChord(List<PhysicalKeyboardKey> keys) =
-      KeyChordAction._;
+  const factory KeyboardAction.deviceKeyChord(List<PhysicalKeyboardKey> keys) =
+      DeviceKeyChordAction._;
 
   /// Presses a mouse button while the action is held.
   ///
-  /// Needs a mouse in the controller's `EmulatedDevices`.
+  /// Needs a mouse in the controller's [DeviceOutput].
   const factory KeyboardAction.mouseButton(MouseButton button) =
       MouseButtonAction._;
 
   /// Presses a gamepad button while the action is held.
   ///
-  /// Needs a gamepad in the controller's `EmulatedDevices`.
+  /// Needs a gamepad in the controller's [DeviceOutput].
   const factory KeyboardAction.gamepadButton(GamepadButton button) =
       GamepadButtonAction._;
 
   /// Presses a D-pad direction while the action is held, feeding the hat.
   ///
-  /// Needs a gamepad in the controller's `EmulatedDevices`.
+  /// Needs a gamepad in the controller's [DeviceOutput].
   const factory KeyboardAction.gamepadDPad(DPadDirection direction) =
       GamepadDPadAction._;
 
@@ -286,7 +296,7 @@ sealed class KeyboardAction {
 
   /// The text a key with this action shows when it has no label.
   String get defaultLabel => switch (this) {
-    CharacterAction(:final value) => value,
+    CharacterAction(character: final value) => value,
     MultiTapAction(:final characters) =>
       characters.isEmpty ? '' : characters.last,
     BackspaceAction() => '⌫',
@@ -314,6 +324,7 @@ sealed class KeyboardAction {
     LayerStickyAction(:final layerName) => layerName,
     TransparentAction() => '',
     HoldTapAction(:final tap) => tap.defaultLabel,
+    BehaviorAction() => '',
     ArrowLeftAction() => '←',
     ArrowRightAction() => '→',
     ArrowUpAction() => '↑',
@@ -323,7 +334,8 @@ sealed class KeyboardAction {
     PageUpAction() => 'PgUp',
     PageDownAction() => 'PgDn',
     NoopAction() => '',
-    CustomAction(:final id) => id,
+    CustomAction(:final label, :final semanticLabel) =>
+      label ?? semanticLabel ?? '',
     TabAction() => '⇥',
     SelectAllAction() => 'Sel All',
     UndoAction() => '↶',
@@ -338,10 +350,10 @@ sealed class KeyboardAction {
     MacroAction(:final value) => value,
     MacroSequenceAction(:final actions) =>
       actions
-          .map((a) => a is CharacterAction ? a.value : a.defaultLabel)
+          .map((a) => a is CharacterAction ? a.character : a.defaultLabel)
           .join(),
-    KeyAction(:final key) => emulatedKeyLabel(key)?.label ?? 'Key',
-    KeyChordAction(:final keys) =>
+    DeviceKeyAction(:final key) => emulatedKeyLabel(key)?.label ?? 'Key',
+    DeviceKeyChordAction(:final keys) =>
       keys.map((key) => emulatedKeyLabel(key)?.label ?? '?').join('+'),
     MouseButtonAction(:final button) => _mouseButtonLabel(button),
     GamepadButtonAction(:final button) => _gamepadButtonLabel(button),
@@ -352,7 +364,7 @@ sealed class KeyboardAction {
   /// The English name screen readers say, such as `Backspace` where
   /// [defaultLabel] is `⌫`.
   String get defaultSemanticLabel => switch (this) {
-    CharacterAction(:final value) => value,
+    CharacterAction(character: final value) => value,
     MultiTapAction(:final characters) =>
       characters.isEmpty ? '' : characters.last,
     BackspaceAction() => 'Backspace',
@@ -380,6 +392,7 @@ sealed class KeyboardAction {
     LayerStickyAction(:final layerName) => 'Sticky $layerName layer',
     TransparentAction() => '',
     HoldTapAction(:final tap) => tap.defaultSemanticLabel,
+    BehaviorAction(:final behavior) => behavior.semanticLabel ?? '',
     ArrowLeftAction() => 'Left arrow',
     ArrowRightAction() => 'Right arrow',
     ArrowUpAction() => 'Up arrow',
@@ -389,7 +402,8 @@ sealed class KeyboardAction {
     PageUpAction() => 'Page up',
     PageDownAction() => 'Page down',
     NoopAction() => 'No action',
-    CustomAction(:final id) => id,
+    CustomAction(:final semanticLabel, :final label) =>
+      semanticLabel ?? label ?? '',
     TabAction() => 'Tab',
     SelectAllAction() => 'Select all',
     UndoAction() => 'Undo',
@@ -404,11 +418,13 @@ sealed class KeyboardAction {
     MacroAction(:final value) => value,
     MacroSequenceAction(:final actions) =>
       actions
-          .map((a) => a is CharacterAction ? a.value : a.defaultSemanticLabel)
+          .map(
+            (a) => a is CharacterAction ? a.character : a.defaultSemanticLabel,
+          )
           .where((s) => s.isNotEmpty)
           .join(' '),
-    KeyAction(:final key) => emulatedKeyLabel(key)?.spokenLabel ?? 'Key',
-    KeyChordAction(:final keys) =>
+    DeviceKeyAction(:final key) => emulatedKeyLabel(key)?.spokenLabel ?? 'Key',
+    DeviceKeyChordAction(:final keys) =>
       keys
           .map((key) => emulatedKeyLabel(key)?.spokenLabel ?? 'Key')
           .join(' plus '),
@@ -462,18 +478,18 @@ String _dPadLabel(DPadDirection direction) => switch (direction) {
 /// Inserts a character string.
 @immutable
 final class CharacterAction extends KeyboardAction {
-  const CharacterAction._(this.value);
+  const CharacterAction._(this.character);
 
   /// The character to insert.
-  final String value;
+  final String character;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CharacterAction && other.value == value;
+      other is CharacterAction && other.character == character;
 
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => character.hashCode;
 }
 
 /// Types the next of [characters] on each repeated press of the same key.
@@ -607,24 +623,6 @@ final class HoldTapAction extends KeyboardAction {
     HoldTapFlavor? flavor,
     this.requirePriorIdle,
   }) : flavor = flavor ?? HoldTapFlavor.tapPreferred;
-
-  HoldTapAction._layerTap(
-    String layerName,
-    this.tap, {
-    this.tappingTerm,
-    HoldTapFlavor? flavor,
-    this.requirePriorIdle,
-  }) : hold = LayerMomentaryAction._(layerName),
-       flavor = flavor ?? HoldTapFlavor.tapPreferred;
-
-  HoldTapAction._modTap(
-    ModifierType modifier,
-    this.tap, {
-    this.tappingTerm,
-    HoldTapFlavor? flavor,
-    this.requirePriorIdle,
-  }) : hold = ModifierAction._(modifier),
-       flavor = flavor ?? HoldTapFlavor.tapPreferred;
 
   /// Action dispatched when the key is released before [tappingTerm].
   final KeyboardAction tap;
@@ -786,14 +784,82 @@ final class DelayAction extends KeyboardAction {
   int get hashCode => duration.hashCode;
 }
 
-/// A user-defined custom action identified by [id].
-///
-/// The controller emits a keyboard event with this action intact; consumers
-/// should inspect [id] and handle it accordingly. The optional [data] map can
-/// carry arbitrary key-value pairs for the handler.
+/// Runs a [KeyBehavior] for a press: see [KeyboardAction.behavior].
 @immutable
-final class CustomAction extends KeyboardAction {
-  const CustomAction._(this.id, {this.data});
+final class BehaviorAction extends KeyboardAction {
+  const BehaviorAction._(this.behavior);
+
+  /// The behaviour that decides what the press means.
+  final KeyBehavior behavior;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BehaviorAction && other.behavior == behavior;
+
+  @override
+  int get hashCode => behavior.hashCode;
+}
+
+/// A user-defined action of a host's own type.
+///
+/// Subclass it to give an action its own type, presentation and behavior:
+///
+/// ```dart
+/// final class ToggleTorchAction extends CustomAction {
+///   const ToggleTorchAction();
+///   @override
+///   String get semanticLabel => 'Torch';
+/// }
+/// ```
+///
+/// A subclass works everywhere an action does: in a `KeyBinding`, a
+/// `KeyAlternate`, a [HoldTapAction], a macro, a toolbar item, a radial menu
+/// item and every sensor binding. The controller reports it intact through
+/// `LayeredKeyboardEvent` and the activation listeners. A subclass with
+/// fields overrides `==` and `hashCode` for them, as the other actions do.
+///
+/// For a quick action named by a string, use `KeyboardAction.custom`, which
+/// builds a [NamedCustomAction].
+@immutable
+abstract base class CustomAction extends KeyboardAction {
+  /// Creates a custom action.
+  const CustomAction();
+
+  /// What screen readers say for a key with this action, or null to fall
+  /// back to [label] and then to nothing.
+  String? get semanticLabel => null;
+
+  /// The text a key with this action shows when the binding has no label of
+  /// its own, or null for none.
+  String? get label => null;
+
+  /// An icon a key with this action shows when the binding has no icon of
+  /// its own, or null for none.
+  IconData? get icon => null;
+
+  /// Whether holding a key with this action repeats it, like Backspace and
+  /// the arrow keys do.
+  bool get isRepeatable => false;
+
+  /// Whether this action also goes to the controller's device output: the
+  /// output's `handleCustomAction` hears its press and its release, when
+  /// the output includes devices.
+  bool get isDeviceAction => false;
+}
+
+/// A [CustomAction] named by an [id], built by `KeyboardAction.custom`.
+///
+/// Match it to recognise an action by name:
+///
+/// ```dart
+/// if (event.effectiveAction case NamedCustomAction(id: 'emoji')) {
+///   // Open the emoji panel.
+/// }
+/// ```
+@immutable
+final class NamedCustomAction extends CustomAction {
+  const NamedCustomAction._(this.id, {this.data});
 
   /// Says which action this is, such as `copy` or `paste`.
   final String id;
@@ -802,9 +868,15 @@ final class CustomAction extends KeyboardAction {
   final Map<String, Object?>? data;
 
   @override
+  String get semanticLabel => id;
+
+  @override
+  String get label => id;
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CustomAction &&
+      other is NamedCustomAction &&
           other.id == id &&
           const DeepCollectionEquality().equals(other.data, data);
 
@@ -922,15 +994,15 @@ final class MacroSequenceAction extends KeyboardAction {
 
 /// Presses a physical key while held.
 @immutable
-final class KeyAction extends KeyboardAction {
-  const KeyAction._(this.key);
+final class DeviceKeyAction extends KeyboardAction {
+  const DeviceKeyAction._(this.key);
 
   /// The HID usage to press.
   final PhysicalKeyboardKey key;
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || other is KeyAction && other.key == key;
+      identical(this, other) || other is DeviceKeyAction && other.key == key;
 
   @override
   int get hashCode => key.hashCode;
@@ -938,8 +1010,8 @@ final class KeyAction extends KeyboardAction {
 
 /// Presses several keys together while held.
 @immutable
-final class KeyChordAction extends KeyboardAction {
-  const KeyChordAction._(this.keys);
+final class DeviceKeyChordAction extends KeyboardAction {
+  const DeviceKeyChordAction._(this.keys);
 
   /// The keys, pressed in order and released in reverse.
   final List<PhysicalKeyboardKey> keys;
@@ -947,7 +1019,7 @@ final class KeyChordAction extends KeyboardAction {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is KeyChordAction &&
+      other is DeviceKeyChordAction &&
           const ListEquality<PhysicalKeyboardKey>().equals(other.keys, keys);
 
   @override

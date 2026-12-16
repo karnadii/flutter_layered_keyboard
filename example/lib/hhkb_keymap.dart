@@ -18,33 +18,33 @@ import 'package:material_ui/material_ui.dart';
 /// Backspace on the Delete key. The Studio's Bluetooth profile keys
 /// ride on Fn+Q/W/E as custom actions for the host to answer.
 abstract final class HhkbKeymap {
-  /// The region and sensor id of the pointing stick.
+  /// The sensor and sensor id of the pointing stick.
   static const String stickId = 'pointingStick';
 
   /// The HHKB board with its Fn layer and mouse buttons.
-  static final KeyboardKeymap keymap = _build();
+  static final Keymap keymap = _build();
 
-  static KeyboardKeymap _build() {
+  static Keymap _build() {
     final base = _baseBindings();
-    return KeyboardKeymap(
+    return Keymap(
       name: 'hhkb',
       defaultLayerName: 'base',
-      layouts: {'hhkb': _layout()},
+      layouts: [_layout()],
       sensors: {stickId: const PointingStickSensor()},
-      layers: {
-        'base': KeyboardLayer(
+      layers: [
+        KeyboardLayer(
           name: 'base',
           layoutId: 'hhkb',
           bindings: base,
           sensorBindings: {stickId: const MotionBinding.mouse()},
         ),
-        'fn': KeyboardLayer(
+        KeyboardLayer(
           name: 'fn',
           layoutId: 'hhkb',
           bindings: _fnBindings(base),
           sensorBindings: {stickId: const MotionBinding.mouse()},
         ),
-      },
+      ],
     );
   }
 
@@ -115,19 +115,18 @@ abstract final class HhkbKeymap {
     'mouseR',
   ];
 
-  static Map<KeyId, KeyBinding> _baseBindings() {
-    final bindings = <KeyId, KeyBinding>{};
-    void put(String slot, KeyBinding binding) =>
-        bindings[KeyId(slot)] = binding;
+  static Map<String, KeyBinding> _baseBindings() {
+    final bindings = <String, KeyBinding>{};
+    void put(String slot, KeyBinding binding) => bindings[slot] = binding;
 
-    KeyBinding letter(String value) => KeyBinding.char(
+    KeyBinding letter(String value) => KeyBinding.character(
       value,
       label: value.toUpperCase(),
       shifted: value.toUpperCase(),
-      hintLabel: '',
+      legends: const {KeyLegendPosition.topRight: KeyLegend('')},
       semanticLabel: value.toUpperCase(),
     );
-    KeyBinding dual(String value, String shifted) => KeyBinding.char(
+    KeyBinding dual(String value, String shifted) => KeyBinding.character(
       value,
       label: value,
       shifted: shifted,
@@ -138,7 +137,7 @@ abstract final class HhkbKeymap {
       String label, {
       String? semanticLabel,
     }) => KeyBinding(
-      action: KeyboardAction.key(usage),
+      action: KeyboardAction.deviceKey(usage),
       label: label,
       role: KeyRole.action,
       semanticLabel: semanticLabel ?? label,
@@ -191,7 +190,7 @@ abstract final class HhkbKeymap {
     put(
       'delete',
       const KeyBinding(
-        action: KeyboardAction.key(PhysicalKeyboardKey.delete),
+        action: KeyboardAction.deviceKey(PhysicalKeyboardKey.delete),
         labelBuilder: _deleteLabel,
         label: '',
         role: KeyRole.action,
@@ -292,9 +291,9 @@ abstract final class HhkbKeymap {
     return bindings;
   }
 
-  static Map<KeyId, KeyBinding> _fnBindings(Map<KeyId, KeyBinding> base) {
-    final bindings = <KeyId, KeyBinding>{
-      for (final slot in _slots) KeyId(slot): const KeyBinding.transparent(),
+  static Map<String, KeyBinding> _fnBindings(Map<String, KeyBinding> base) {
+    final bindings = <String, KeyBinding>{
+      for (final slot in _slots) slot: const KeyBinding.transparent(),
       // Fn itself, the modifiers, the spacebar and the mouse buttons
       // stay what they are on the base layer.
       for (final slot in const [
@@ -310,17 +309,16 @@ abstract final class HhkbKeymap {
         'mouseM',
         'mouseR',
       ])
-        KeyId(slot): base[KeyId(slot)]!,
+        slot: base[slot]!,
     };
 
-    void put(String slot, KeyBinding binding) =>
-        bindings[KeyId(slot)] = binding;
+    void put(String slot, KeyBinding binding) => bindings[slot] = binding;
     KeyBinding key(
       PhysicalKeyboardKey usage,
       String label, {
       String? semanticLabel,
     }) => KeyBinding(
-      action: KeyboardAction.key(usage),
+      action: KeyboardAction.deviceKey(usage),
       label: label,
       role: KeyRole.action,
       semanticLabel: semanticLabel ?? label,
@@ -405,9 +403,12 @@ abstract final class HhkbKeymap {
     put('f', key(PhysicalKeyboardKey.eject, 'Eject'));
     put(
       'h',
-      KeyBinding.char('*', label: '*', semanticLabel: 'Keypad asterisk'),
+      KeyBinding.character('*', label: '*', semanticLabel: 'Keypad asterisk'),
     );
-    put('j', KeyBinding.char('/', label: '/', semanticLabel: 'Keypad divide'));
+    put(
+      'j',
+      KeyBinding.character('/', label: '/', semanticLabel: 'Keypad divide'),
+    );
     put('k', action(const KeyboardAction.home(), 'Home'));
     put('l', action(const KeyboardAction.pageUp(), 'PgUp'));
     put('semicolon', action(const KeyboardAction.arrowLeft(), '←'));
@@ -422,8 +423,14 @@ abstract final class HhkbKeymap {
       ),
     );
 
-    put('n', KeyBinding.char('+', label: '+', semanticLabel: 'Keypad plus'));
-    put('m', KeyBinding.char('-', label: '−', semanticLabel: 'Keypad minus'));
+    put(
+      'n',
+      KeyBinding.character('+', label: '+', semanticLabel: 'Keypad plus'),
+    );
+    put(
+      'm',
+      KeyBinding.character('-', label: '−', semanticLabel: 'Keypad minus'),
+    );
     put('comma', action(const KeyboardAction.end(), 'End'));
     put('period', action(const KeyboardAction.pageDown(), 'PgDn'));
     put('slash', action(const KeyboardAction.arrowDown(), '↓'));
@@ -432,7 +439,7 @@ abstract final class HhkbKeymap {
   }
 
   static LayoutChild _key(String id, [double flex = 1]) =>
-      LayoutChild.flex(KeySlot(KeyId(id)), flex);
+      LayoutChild.flex(KeySlot(id), flex);
 
   static LayoutChild _gap(double flex) => LayoutChild.flex(const Gap(), flex);
 
@@ -500,24 +507,15 @@ abstract final class HhkbKeymap {
           RowNode([
             _gap(4.75),
             LayoutChild.flex(
-              KeySlot(
-                const KeyId('mouseL'),
-                shape: KeyShape.custom(_leftButtonShape),
-              ),
+              KeySlot('mouseL', shape: KeyShape.custom(_leftButtonShape)),
               1.5,
             ),
             LayoutChild.flex(
-              KeySlot(
-                const KeyId('mouseM'),
-                shape: KeyShape.custom(_middleButtonShape),
-              ),
+              KeySlot('mouseM', shape: KeyShape.custom(_middleButtonShape)),
               1.5,
             ),
             LayoutChild.flex(
-              KeySlot(
-                const KeyId('mouseR'),
-                shape: KeyShape.custom(_rightButtonShape),
-              ),
+              KeySlot('mouseR', shape: KeyShape.custom(_rightButtonShape)),
               1.5,
             ),
             _gap(5.75),
@@ -525,12 +523,8 @@ abstract final class HhkbKeymap {
           0.55,
         ),
       ]),
-      floatingRegions: const [
-        FloatingRegion(
-          stickId,
-          between: [KeyId('g'), KeyId('h'), KeyId('b')],
-          size: 0.5,
-        ),
+      floatingSensors: const [
+        FloatingSensor(stickId, between: ['g', 'h', 'b'], size: 0.5),
       ],
     );
   }

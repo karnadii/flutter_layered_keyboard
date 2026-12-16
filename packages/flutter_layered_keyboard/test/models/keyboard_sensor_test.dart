@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _press = KeyId('press');
+const _press = 'press';
 const _a = KeyboardAction.character('a');
 const _b = KeyboardAction.character('b');
 
@@ -39,7 +39,7 @@ void main() {
       const [
         JoystickSensor(response: StickResponse(deadZone: 0.2)),
         JoystickSensor(directions: 4),
-        JoystickSensor(pressKey: _press),
+        JoystickSensor(pressKeyId: _press),
       ],
     );
     _expectValues<KeyboardSensor>(
@@ -48,14 +48,14 @@ void main() {
       const [
         PointingStickSensor(directions: 8),
         PointingStickSensor(curve: PointingStickCurve.fast),
-        PointingStickSensor(middleButton: MiddleButtonScrolling.byHost),
-        PointingStickSensor(pressKey: _press),
+        PointingStickSensor(middleButton: MiddleButtonScrolling.byTarget),
+        PointingStickSensor(pressKeyId: _press),
       ],
     );
     _expectValues<KeyboardSensor>(
       const DPadSensor(),
       DPadSensor(directions: int.parse('4')),
-      const [DPadSensor(directions: 8), DPadSensor(pressKey: _press)],
+      const [DPadSensor(directions: 8), DPadSensor(pressKeyId: _press)],
     );
     _expectValues<KeyboardSensor>(
       const TriggerSensor(),
@@ -63,7 +63,7 @@ void main() {
       const [
         TriggerSensor(axis: Axis.horizontal),
         TriggerSensor(pressThreshold: 0.7),
-        TriggerSensor(pressKey: _press),
+        TriggerSensor(pressKeyId: _press),
       ],
     );
     _expectValues<KeyboardSensor>(
@@ -71,7 +71,7 @@ void main() {
       RotaryEncoderSensor(detentsPerTurn: int.parse('20')),
       const [
         RotaryEncoderSensor(detentsPerTurn: 12),
-        RotaryEncoderSensor(detentsPerTurn: 20, pressKey: _press),
+        RotaryEncoderSensor(detentsPerTurn: 20, pressKeyId: _press),
       ],
     );
     expect(const WheelSensor(isNotched: true), isNot(const WheelSensor()));
@@ -140,27 +140,27 @@ void main() {
     const layout = KeyboardLayout(
       'sensors',
       RowNode([
-        LayoutChild.flex(KeySlot(KeyId('a')), 1),
-        LayoutChild.flex(RegionSlot('pad'), 1),
+        LayoutChild.flex(KeySlot('a'), 1),
+        LayoutChild.flex(SensorSlot('pad'), 1),
       ]),
     );
     const key = KeyBinding(action: _a, label: 'a');
     const layer = KeyboardLayer(
       name: 'default',
       layoutId: 'sensors',
-      bindings: {KeyId('a'): key},
+      bindings: {'a': key},
       sensorBindings: {'pad': TouchpadBinding()},
     );
 
-    KeyboardKeymap keymap(
+    Keymap keymap(
       KeyboardLayer layer, [
       Map<String, KeyboardSensor> sensors = const {'pad': TouchpadSensor()},
-    ]) => KeyboardKeymap(
+    ]) => Keymap(
       name: 'sensors',
       defaultLayerName: 'default',
-      layouts: const {'sensors': layout},
+      layouts: const [layout],
       sensors: sensors,
-      layers: {'default': layer},
+      layers: [layer],
     );
 
     Matcher rejectsWith(String message) => throwsA(
@@ -191,12 +191,12 @@ void main() {
 
     test('a press key is a key without a slot', () {
       final pressable = layer.copyWith(
-        bindings: const {KeyId('a'): key, _press: key},
+        bindings: const {'a': key, _press: key},
         sensorBindings: const {'pad': MotionBinding.leftStick()},
       );
       expect(
         keymap(pressable, const {
-          'pad': JoystickSensor(pressKey: _press),
+          'pad': JoystickSensor(pressKeyId: _press),
         }).validate,
         returnsNormally,
       );
@@ -206,7 +206,7 @@ void main() {
       );
     });
 
-    test('a sensor needs a region slot', () {
+    test('a sensor needs a sensor slot', () {
       expect(
         keymap(layer, const {
           'pad': TouchpadSensor(),

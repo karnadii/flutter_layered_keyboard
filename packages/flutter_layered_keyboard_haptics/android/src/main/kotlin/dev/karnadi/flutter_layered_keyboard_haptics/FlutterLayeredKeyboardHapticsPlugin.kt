@@ -91,6 +91,7 @@ class FlutterLayeredKeyboardHapticsPlugin :
         amplitude: Int,
         strength: Double,
     ) {
+        if (strength <= 0.0) return
         if (mode == "always") {
             vibrateAlways(durationMs, amplitude, strength)
         } else {
@@ -128,29 +129,29 @@ class FlutterLayeredKeyboardHapticsPlugin :
         val vibrator = vibrator() ?: return
         if (!vibrator.hasVibrator()) return
         val milliseconds = durationMs.coerceAtLeast(1L)
+        val grown = (milliseconds * (0.5 + strength.coerceIn(0.0, 1.0)))
+            .toLong()
+            .coerceAtLeast(1L)
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
         if (Build.VERSION.SDK_INT >= 26) {
             val effect = if (vibrator.hasAmplitudeControl()) {
                 VibrationEffect.createOneShot(milliseconds, amplitude.coerceIn(1, 255))
             } else {
                 // Without amplitude control a setting can only say how
                 // long: stronger asks for longer.
-                val grown = (milliseconds * (0.5 + strength.coerceIn(0.0, 1.0)))
-                    .toLong()
-                    .coerceAtLeast(1L)
                 VibrationEffect.createOneShot(grown, VibrationEffect.DEFAULT_AMPLITUDE)
             }
             if (Build.VERSION.SDK_INT >= 33) {
                 vibrator.vibrate(effect, VibrationAttributes.createForUsage(ALWAYS_USAGE))
             } else {
                 // The same usage, in the spelling these levels take.
-                val attributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
                 vibrator.vibrate(effect, attributes)
             }
         } else {
-            vibrator.vibrate(milliseconds)
+            vibrator.vibrate(grown, attributes)
         }
     }
 

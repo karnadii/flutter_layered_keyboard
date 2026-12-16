@@ -6,9 +6,30 @@ import 'text_target_edits.dart';
 
 /// The editing rules shared by [TextTarget] adapters.
 ///
-/// A subclass supplies [readValue], [writeValue] and [isDisposed]. This handles
-/// selections, composing ranges, grapheme-aware deletion and batching, so an
-/// adapter only has to move values in and out of its field.
+/// A custom target mixes this in and supplies only how values move in and
+/// out of its field: [readValue], [writeValue] and [isDisposed] (the
+/// `@protected` members below), plus the [TextTarget] members this mixin
+/// does not implement — [TextTarget.hints], [TextTarget.externalChanges]
+/// and [TextTarget.performAction]. In return it gets the whole editing
+/// surface of [TextTarget]: [TextTarget.value], selections, composing
+/// ranges, grapheme-aware deletion and batching, with the batch rules of
+/// [TextTarget.batch]. That is what cursor movement and select-all need
+/// too: the composer writes a whole new value through [applyValue] on
+/// targets that use this mixin, and a target that does not use it cannot
+/// be given a new selection that way.
+///
+/// ```dart
+/// class MyTarget with TextTargetEditing {
+///   MyTarget(this.controller);
+///   final TextEditingController controller;
+///   bool _disposed = false;
+///   @override bool get isDisposed => _disposed;
+///   @override TextEditingValue readValue() => controller.value;
+///   @override void writeValue(TextEditingValue value) =>
+///       controller.value = value;
+///   // hints, externalChanges and performAction as TextTarget requires.
+/// }
+/// ```
 mixin TextTargetEditing implements TextTarget {
   int _batchDepth = 0;
   TextEditingValue? _batchValue;
@@ -42,11 +63,23 @@ mixin TextTargetEditing implements TextTarget {
     }
   }
 
+  /// Writes [value] whole, as one edit, keeping it in an open batch.
+  ///
+  /// The composer uses it for cursor movement and select all, which change
+  /// only the selection: no [TextTarget] method moves a selection without
+  /// also replacing text. It is not part of [TextTarget], so a target that
+  /// does not use this mixin cannot be given a new selection.
+  void applyValue(TextEditingValue value) {
+    if (isDisposed) return;
+    applyEdit(value);
+  }
+
   /// Writes what an open [batch] has edited so far.
   ///
   /// An action must see the text typed before it, so adapters call this first.
   @protected
   void flushBatch() {
+    if (isDisposed) return;
     final pending = _batchValue;
     if (pending == null) return;
     writeValue(pending);
@@ -131,7 +164,7 @@ mixin TextTargetEditing implements TextTarget {
       final result = _batchValue!;
       _batchDepth = 0;
       _batchValue = null;
-      writeValue(result);
+      if (!isDisposed) writeValue(result);
     }
   }
 }

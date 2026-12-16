@@ -16,14 +16,10 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// reachable.
 abstract final class KeypadTextKeymap {
   /// The keypad keymap.
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Keypad text',
     defaultLayerName: 'default',
-    layers: {
-      'default': _defaultLayer,
-      'digits': _digitsLayer,
-      'symbols': _symbolsLayer,
-    },
+    layers: [_defaultLayer, _digitsLayer, _symbolsLayer],
   );
 
   static final KeyboardLayer _defaultLayer = KeyboardLayer.rows(
@@ -108,7 +104,7 @@ abstract final class KeypadTextKeymap {
     showPressPopup: false,
     action: KeyboardAction.multiTap(['.', ',', '?', '!', '1']),
     label: '1',
-    caption: '.,?!',
+    legends: {KeyLegendPosition.bottomCenter: KeyLegend('.,?!')},
     semanticLabel: '1, punctuation',
     alternates: [
       KeyAlternate(action: KeyboardAction.character('1'), label: '1'),
@@ -130,7 +126,7 @@ abstract final class KeypadTextKeymap {
     showPressPopup: false,
     action: KeyboardAction.multiTap(['a', 'b', 'c', '2']),
     label: '2',
-    caption: 'ABC',
+    legends: {KeyLegendPosition.bottomCenter: KeyLegend('ABC')},
     semanticLabel: '2, ABC',
     alternates: [
       KeyAlternate(action: KeyboardAction.character('2'), label: '2'),
@@ -142,7 +138,7 @@ abstract final class KeypadTextKeymap {
     showPressPopup: false,
     action: KeyboardAction.multiTap(['d', 'e', 'f', '3']),
     label: '3',
-    caption: 'DEF',
+    legends: {KeyLegendPosition.bottomCenter: KeyLegend('DEF')},
     semanticLabel: '3, DEF',
     alternates: [
       KeyAlternate(action: KeyboardAction.character('3'), label: '3'),
@@ -154,7 +150,7 @@ abstract final class KeypadTextKeymap {
     showPressPopup: false,
     action: KeyboardAction.multiTap(['g', 'h', 'i', '4']),
     label: '4',
-    caption: 'GHI',
+    legends: {KeyLegendPosition.bottomCenter: KeyLegend('GHI')},
     semanticLabel: '4, GHI',
     alternates: [
       KeyAlternate(action: KeyboardAction.character('4'), label: '4'),
@@ -166,7 +162,7 @@ abstract final class KeypadTextKeymap {
     showPressPopup: false,
     action: KeyboardAction.multiTap(['j', 'k', 'l', '5']),
     label: '5',
-    caption: 'JKL',
+    legends: {KeyLegendPosition.bottomCenter: KeyLegend('JKL')},
     semanticLabel: '5, JKL',
     alternates: [
       KeyAlternate(action: KeyboardAction.character('5'), label: '5'),
@@ -178,7 +174,7 @@ abstract final class KeypadTextKeymap {
     showPressPopup: false,
     action: KeyboardAction.multiTap(['m', 'n', 'o', '6']),
     label: '6',
-    caption: 'MNO',
+    legends: {KeyLegendPosition.bottomCenter: KeyLegend('MNO')},
     semanticLabel: '6, MNO',
     alternates: [
       KeyAlternate(action: KeyboardAction.character('6'), label: '6'),
@@ -190,7 +186,7 @@ abstract final class KeypadTextKeymap {
     showPressPopup: false,
     action: KeyboardAction.multiTap(['p', 'q', 'r', 's', '7']),
     label: '7',
-    caption: 'PQRS',
+    legends: {KeyLegendPosition.bottomCenter: KeyLegend('PQRS')},
     semanticLabel: '7, PQRS',
     alternates: [
       KeyAlternate(action: KeyboardAction.character('7'), label: '7'),
@@ -202,7 +198,7 @@ abstract final class KeypadTextKeymap {
     showPressPopup: false,
     action: KeyboardAction.multiTap(['t', 'u', 'v', '8']),
     label: '8',
-    caption: 'TUV',
+    legends: {KeyLegendPosition.bottomCenter: KeyLegend('TUV')},
     semanticLabel: '8, TUV',
     alternates: [
       KeyAlternate(action: KeyboardAction.character('8'), label: '8'),
@@ -214,7 +210,7 @@ abstract final class KeypadTextKeymap {
     showPressPopup: false,
     action: KeyboardAction.multiTap(['w', 'x', 'y', 'z', '9']),
     label: '9',
-    caption: 'WXYZ',
+    legends: {KeyLegendPosition.bottomCenter: KeyLegend('WXYZ')},
     semanticLabel: '9, WXYZ',
     alternates: [
       KeyAlternate(action: KeyboardAction.character('9'), label: '9'),

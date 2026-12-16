@@ -47,7 +47,7 @@ void main() {
   final cases = <(String, KeyboardFeedbackEvent, (String, int)?)>[
     (
       'press',
-      event(KeyboardFeedbackType.press, key: KeyBinding.char('a')),
+      event(KeyboardFeedbackType.press, key: KeyBinding.character('a')),
       ('key', 20),
     ),
     (
@@ -57,7 +57,7 @@ void main() {
     ),
     (
       'release',
-      event(KeyboardFeedbackType.release, key: KeyBinding.char('a')),
+      event(KeyboardFeedbackType.release, key: KeyBinding.character('a')),
       null,
     ),
     ('long press', event(KeyboardFeedbackType.longPress), ('strong', 45)),
@@ -70,7 +70,7 @@ void main() {
     ('delete word', event(KeyboardFeedbackType.deleteWord), ('strong', 45)),
     (
       'repeat',
-      event(KeyboardFeedbackType.repeat, key: KeyBinding.char('a')),
+      event(KeyboardFeedbackType.repeat, key: KeyBinding.character('a')),
       ('key', 20),
     ),
     (
@@ -145,17 +145,37 @@ void main() {
       return _argsOf(calls.single)['amplitude']! as int;
     }
 
-    final press = event(KeyboardFeedbackType.press, key: KeyBinding.char('a'));
+    final press = event(
+      KeyboardFeedbackType.press,
+      key: KeyBinding.character('a'),
+    );
     final detent = event(KeyboardFeedbackType.detent);
 
     test('scales the amplitude a pulse carries', () {
       expect(amplitudeFor(1, press), 255);
       expect(amplitudeFor(0.5, press), 128);
       expect(amplitudeFor(0.25, press), 64);
-      expect(amplitudeFor(0, press), 1);
       // A tick is a fraction of a press at the same strength.
       expect(amplitudeFor(1, detent), 102);
       expect(amplitudeFor(0.5, detent), 51);
+    });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      for (final mode in KeyboardVibrationMode.values) {
+        test('zero is silent on $platform in $mode', () {
+          debugDefaultTargetPlatformOverride = platform;
+          now += const Duration(minutes: 1);
+          KeyboardVibrationFeedback(mode: mode, strength: 0).perform(press);
+          expect(calls, isEmpty);
+        });
+      }
+    }
+
+    test('a silent detent does not throttle the next audible detent', () {
+      now += const Duration(minutes: 1);
+      const KeyboardVibrationFeedback(strength: 0).perform(detent);
+      const KeyboardVibrationFeedback(strength: 1).perform(detent);
+      expect(calls, hasLength(1));
     });
 
     test('is asserted to 0 to 1', () {
@@ -187,7 +207,7 @@ void main() {
 
       // A press in between is not a detent and still answers.
       feedback.perform(
-        event(KeyboardFeedbackType.press, key: KeyBinding.char('a')),
+        event(KeyboardFeedbackType.press, key: KeyBinding.character('a')),
       );
       expect(calls, hasLength(2));
 
@@ -203,7 +223,9 @@ void main() {
       const KeyboardVibrationFeedback(
         mode: KeyboardVibrationMode.always,
         strength: 1,
-      ).perform(event(KeyboardFeedbackType.press, key: KeyBinding.char('a')));
+      ).perform(
+        event(KeyboardFeedbackType.press, key: KeyBinding.character('a')),
+      );
       expect(calls, hasLength(1));
       final args = _argsOf(calls.single);
       expect(args['mode'], 'always');
@@ -215,7 +237,9 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       const KeyboardVibrationFeedback(
         mode: KeyboardVibrationMode.always,
-      ).perform(event(KeyboardFeedbackType.press, key: KeyBinding.char('a')));
+      ).perform(
+        event(KeyboardFeedbackType.press, key: KeyBinding.character('a')),
+      );
       expect(calls, isEmpty);
     });
 
@@ -227,7 +251,7 @@ void main() {
       );
       expect(
         () => feedback.perform(
-          event(KeyboardFeedbackType.press, key: KeyBinding.char('a')),
+          event(KeyboardFeedbackType.press, key: KeyBinding.character('a')),
         ),
         returnsNormally,
       );

@@ -1,48 +1,44 @@
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../devices/device_harness.dart';
+import '../devices/fake_device_output.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late FakeEmulationScheduler scheduler;
-  late EmulatedDevices devices;
-  late List<EmulatedDeviceEvent> events;
+  late FakeDeviceOutput output;
 
-  EmulatedDevices createDevices({HostKeyboardLayout? hostLayout}) =>
-      EmulatedDevices(
-        keyboard: EmulatedKeyboardConfig(hostLayout: hostLayout),
-        clock: scheduler,
-        scheduler: scheduler,
-      );
+  FakeDeviceOutput createOutput({TargetKeyboardLayout? targetLayout}) =>
+      FakeDeviceOutput(targetLayout: targetLayout);
 
-  KeyboardKeymap keymapOf(KeyBinding binding) => KeyboardKeymap(
+  Keymap keymapOf(KeyBinding binding) => Keymap(
     name: 'test',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [binding],
       ]),
-    },
+    ],
   );
 
   LayeredKeyboardController controllerFor(
     KeyBinding binding, {
-    KeyboardOutput? output,
+    KeyboardOutput? initialOutput,
   }) {
     final controller = LayeredKeyboardController(
       keymap: keymapOf(binding),
-      devices: devices,
-      output: output,
+      deviceOutput: output,
+      output: initialOutput,
     );
     addTearDown(controller.dispose);
     return controller;
   }
 
   List<String> keyEdges() => [
-    for (final event in events.whereType<EmulatedKeyEvent>())
+    for (final event in output.keyEvents)
       '${event.isPressed ? "down" : "up"} '
           '${(event.key.usbHidUsage & 0xFFFF).toRadixString(16)}',
   ];
@@ -51,84 +47,90 @@ void main() {
       controller.keymap.defaultLayer.bindings.values.single;
 
   setUp(() {
-    scheduler = FakeEmulationScheduler();
-    devices = createDevices(hostLayout: HostKeyboardLayout.us);
-    events = recordEvents(devices);
+    output = createOutput(targetLayout: TargetKeyboardLayout.us);
   });
 
-  tearDown(() => devices.dispose());
+  tearDown(() => output.dispose());
 
   group('characters on the host', () {
     test('a character key types its key on the tap', () {
-      final controller = controllerFor(
-        const KeyBinding(action: KeyboardAction.character('a')),
-      );
-      final key = firstKey(controller);
+      fakeAsync((async) {
+        final controller = controllerFor(
+          const KeyBinding(action: KeyboardAction.character('a')),
+        );
+        final key = firstKey(controller);
 
-      controller.pressKey(key);
-      expect(keyEdges(), isEmpty);
+        KeyboardRuntime.of(controller).pressBinding(key);
+        expect(keyEdges(), isEmpty);
 
-      controller.tapKey(key);
-      scheduler.advance(const Duration(milliseconds: 10));
-      controller.releaseKey(key);
+        KeyboardRuntime.of(controller).tapBinding(key);
+        async.elapse(const Duration(milliseconds: 10));
+        KeyboardRuntime.of(controller).releaseBinding(key);
 
-      expect(keyEdges(), ['down 4', 'up 4']);
+        expect(keyEdges(), ['down 4', 'up 4']);
+      });
     });
 
     test('a capital adds Shift around the key', () {
-      final controller = controllerFor(
-        const KeyBinding(action: KeyboardAction.character('A')),
-      );
-      final key = firstKey(controller);
+      fakeAsync((async) {
+        final controller = controllerFor(
+          const KeyBinding(action: KeyboardAction.character('A')),
+        );
+        final key = firstKey(controller);
 
-      controller.tapKey(key);
-      scheduler.advance(const Duration(milliseconds: 10));
+        KeyboardRuntime.of(controller).tapBinding(key);
+        async.elapse(const Duration(milliseconds: 10));
 
-      expect(keyEdges(), ['down e1', 'down 4', 'up 4', 'up e1']);
+        expect(keyEdges(), ['down e1', 'down 4', 'up 4', 'up e1']);
+      });
     });
 
     test('a symbol types the key and Shift that make it', () {
-      final controller = controllerFor(
-        const KeyBinding(action: KeyboardAction.character('!')),
-      );
-      final key = firstKey(controller);
+      fakeAsync((async) {
+        final controller = controllerFor(
+          const KeyBinding(action: KeyboardAction.character('!')),
+        );
+        final key = firstKey(controller);
 
-      controller.tapKey(key);
-      scheduler.advance(const Duration(milliseconds: 10));
+        KeyboardRuntime.of(controller).tapBinding(key);
+        async.elapse(const Duration(milliseconds: 10));
 
-      expect(keyEdges(), ['down e1', 'down 1e', 'up 1e', 'up e1']);
+        expect(keyEdges(), ['down e1', 'down 1e', 'up 1e', 'up e1']);
+      });
     });
 
     test('a text macro types one character after another', () {
-      final controller = controllerFor(
-        const KeyBinding(action: KeyboardAction.macro('hi!')),
-      );
-      final key = firstKey(controller);
+      fakeAsync((async) {
+        final controller = controllerFor(
+          const KeyBinding(action: KeyboardAction.macro('hi!')),
+        );
+        final key = firstKey(controller);
 
-      controller.tapKey(key);
-      expect(keyEdges(), ['down b']);
-      scheduler.advance(const Duration(milliseconds: 10));
-      expect(keyEdges(), ['down b', 'up b', 'down c']);
-      scheduler.advance(const Duration(milliseconds: 10));
-      expect(keyEdges(), [
-        'down b',
-        'up b',
-        'down c',
-        'up c',
-        'down e1',
-        'down 1e',
-      ]);
-      scheduler.advance(const Duration(milliseconds: 10));
-      expect(keyEdges(), [
-        'down b',
-        'up b',
-        'down c',
-        'up c',
-        'down e1',
-        'down 1e',
-        'up 1e',
-        'up e1',
-      ]);
+        KeyboardRuntime.of(controller).tapBinding(key);
+        expect(keyEdges(), ['down b']);
+        async.elapse(const Duration(milliseconds: 10));
+        expect(keyEdges(), ['down b', 'up b', 'down c']);
+        async.elapse(const Duration(milliseconds: 10));
+        expect(keyEdges(), [
+          'down b',
+          'up b',
+          'down c',
+          'up c',
+          'down e1',
+          'down 1e',
+        ]);
+        async.elapse(const Duration(milliseconds: 10));
+        expect(keyEdges(), [
+          'down b',
+          'up b',
+          'down c',
+          'up c',
+          'down e1',
+          'down 1e',
+          'up 1e',
+          'up e1',
+        ]);
+      });
     });
 
     test('a character the layout cannot type is dropped whole', () {
@@ -141,9 +143,9 @@ void main() {
         const KeyBinding(action: KeyboardAction.character('é')),
       );
 
-      controller.tapKey(firstKey(controller));
+      KeyboardRuntime.of(controller).tapBinding(firstKey(controller));
 
-      expect(events.whereType<EmulatedKeyEvent>(), isEmpty);
+      expect(output.keyEvents, isEmpty);
       expect(logs.single, contains('cannot type "é"'));
     });
 
@@ -157,43 +159,46 @@ void main() {
         const KeyBinding(action: KeyboardAction.macro('abé')),
       );
 
-      controller.tapKey(firstKey(controller));
+      KeyboardRuntime.of(controller).tapBinding(firstKey(controller));
 
-      expect(events.whereType<EmulatedKeyEvent>(), isEmpty);
+      expect(output.keyEvents, isEmpty);
       expect(logs.single, contains('cannot type "abé"'));
     });
 
     test('without a layout, characters stay dropped', () {
-      devices.dispose();
-      devices = createDevices();
-      events = recordEvents(devices);
+      output.dispose();
+      output = createOutput();
 
       final controller = controllerFor(
         const KeyBinding(action: KeyboardAction.character('a')),
       );
 
-      controller.tapKey(firstKey(controller));
+      KeyboardRuntime.of(controller).tapBinding(firstKey(controller));
 
-      expect(events.whereType<EmulatedKeyEvent>(), isEmpty);
+      expect(output.keyEvents, isEmpty);
     });
   });
 
   group('Shift and Caps Lock', () {
     test('the local Shift turns the next character into a capital', () {
-      final controller = controllerFor(
-        const KeyBinding(action: KeyboardAction.character('a')),
-        output: KeyboardOutput.both,
-      );
-      final key = firstKey(controller);
+      fakeAsync((async) {
+        final controller = controllerFor(
+          const KeyBinding(action: KeyboardAction.character('a')),
+          initialOutput: KeyboardOutput.both,
+        );
+        final key = firstKey(controller);
 
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
-      expect(controller.isShifted, isTrue);
+        KeyboardRuntime.of(
+          controller,
+        ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
+        expect(controller.isShifted, isTrue);
 
-      controller.tapKey(key);
-      scheduler.advance(const Duration(milliseconds: 10));
+        KeyboardRuntime.of(controller).tapBinding(key);
+        async.elapse(const Duration(milliseconds: 10));
 
-      expect(keyEdges(), ['down e1', 'down 4', 'up 4', 'up e1']);
-      expect(controller.isShifted, isFalse);
+        expect(keyEdges(), ['down e1', 'down 4', 'up 4', 'up e1']);
+        expect(controller.isShifted, isFalse);
+      });
     });
 
     test('a Shift tap latches in device output when a layout is set', () {
@@ -201,55 +206,61 @@ void main() {
         const KeyBinding(action: KeyboardAction.shift()),
       );
 
-      controller.tapKey(firstKey(controller));
+      KeyboardRuntime.of(controller).tapBinding(firstKey(controller));
 
       expect(controller.isShifted, isTrue);
       expect(controller.isCapsLocked, isFalse);
     });
 
     test('Caps Lock stays with the host', () {
-      final controller = controllerFor(
-        const KeyBinding(action: KeyboardAction.character('a')),
-        output: KeyboardOutput.both,
-      );
-      final key = firstKey(controller);
+      fakeAsync((async) {
+        final controller = controllerFor(
+          const KeyBinding(action: KeyboardAction.character('a')),
+          initialOutput: KeyboardOutput.both,
+        );
+        final key = firstKey(controller);
 
-      controller.setCapsLock(true);
-      controller.tapKey(key);
-      scheduler.advance(const Duration(milliseconds: 10));
+        controller.setCapsLock(true);
+        KeyboardRuntime.of(controller).tapBinding(key);
+        async.elapse(const Duration(milliseconds: 10));
 
-      // The host flips the letter itself, so a Shift would flip it back.
-      expect(keyEdges(), ['down 4', 'up 4']);
+        // The host flips the letter itself, so a Shift would flip it back.
+        expect(keyEdges(), ['down 4', 'up 4']);
+      });
     });
   });
 
   group('both output', () {
     test('types the character once, not once per output', () {
-      final controller = controllerFor(
-        const KeyBinding(action: KeyboardAction.character('a')),
-        output: KeyboardOutput.both,
-      );
-      final key = firstKey(controller);
+      fakeAsync((async) {
+        final controller = controllerFor(
+          const KeyBinding(action: KeyboardAction.character('a')),
+          initialOutput: KeyboardOutput.both,
+        );
+        final key = firstKey(controller);
 
-      controller.tapKey(key);
-      scheduler.advance(const Duration(milliseconds: 10));
+        KeyboardRuntime.of(controller).tapBinding(key);
+        async.elapse(const Duration(milliseconds: 10));
 
-      expect(keyEdges(), ['down 4', 'up 4']);
+        expect(keyEdges(), ['down 4', 'up 4']);
+      });
     });
   });
 
   group('sensor taps', () {
     test('a tapped character types it once', () {
-      final controller = controllerFor(
-        const KeyBinding(action: KeyboardAction.character('a')),
-        output: KeyboardOutput.both,
-      );
-      final key = firstKey(controller);
+      fakeAsync((async) {
+        final controller = controllerFor(
+          const KeyBinding(action: KeyboardAction.character('a')),
+          initialOutput: KeyboardOutput.both,
+        );
+        final key = firstKey(controller);
 
-      controller.tapKeyForOutput(key);
-      scheduler.advance(const Duration(milliseconds: 10));
+        KeyboardRuntime.of(controller).tapBindingForOutput(key);
+        async.elapse(const Duration(milliseconds: 10));
 
-      expect(keyEdges(), ['down 4', 'up 4']);
+        expect(keyEdges(), ['down 4', 'up 4']);
+      });
     });
   });
 }

@@ -1,4 +1,4 @@
-import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Where the scene's rings appear, as fractions of its size, in order.

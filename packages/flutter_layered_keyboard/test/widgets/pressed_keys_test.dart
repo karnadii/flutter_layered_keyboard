@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,12 +21,12 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
       expect(
-        () => controller.pressedKeys.value.add(_a),
+        () => controller.pressedBindings.value.add(_a),
         throwsUnsupportedError,
       );
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
     });
 
     test('a key stays until every press of it is released', () {
@@ -36,25 +37,25 @@ void main() {
       );
       addTearDown(controller.dispose);
       final seen = <Set<KeyBinding>>[];
-      controller.pressedKeys.addListener(
-        () => seen.add(controller.pressedKeys.value),
+      controller.pressedBindings.addListener(
+        () => seen.add(controller.pressedBindings.value),
       );
 
-      controller.pressKey(_a);
-      controller.pressKey(_a);
-      expect(controller.pressedKeys.value, {_a});
+      KeyboardRuntime.of(controller).pressBinding(_a);
+      KeyboardRuntime.of(controller).pressBinding(_a);
+      expect(controller.pressedBindings.value, {_a});
 
-      controller.releaseKey(_a);
-      expect(controller.pressedKeys.value, {
+      KeyboardRuntime.of(controller).releaseBinding(_a);
+      expect(controller.pressedBindings.value, {
         _a,
       }, reason: 'one press of the same key is still down');
 
-      controller.releaseKey(_a);
-      expect(controller.pressedKeys.value, isEmpty);
+      KeyboardRuntime.of(controller).releaseBinding(_a);
+      expect(controller.pressedBindings.value, isEmpty);
 
       // A release without a press changes nothing.
-      controller.releaseKey(_a);
-      expect(controller.pressedKeys.value, isEmpty);
+      KeyboardRuntime.of(controller).releaseBinding(_a);
+      expect(controller.pressedBindings.value, isEmpty);
 
       expect(seen, [
         {_a},
@@ -68,12 +69,12 @@ void main() {
           [_a],
         ]),
       );
-      controller.pressKey(_a);
-      expect(controller.pressedKeys.value, {_a});
+      KeyboardRuntime.of(controller).pressBinding(_a);
+      expect(controller.pressedBindings.value, {_a});
 
       controller.dispose();
 
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
     });
   });
 
@@ -86,12 +87,12 @@ void main() {
         tester.getCenter(find.text('a')),
       );
       await tester.pump();
-      expect(harness.controller.pressedKeys.value, {_a});
+      expect(harness.controller.pressedBindings.value, {_a});
 
       await gesture.cancel();
       await tester.pumpAndSettle();
 
-      expect(harness.controller.pressedKeys.value, isEmpty);
+      expect(harness.controller.pressedBindings.value, isEmpty);
     });
 
     testWidgets('sliding off the key removes it', (tester) async {
@@ -102,12 +103,12 @@ void main() {
         tester.getCenter(find.text('a')),
       );
       await tester.pump();
-      expect(harness.controller.pressedKeys.value, {_a});
+      expect(harness.controller.pressedBindings.value, {_a});
 
       await gesture.moveBy(const Offset(0, -200));
       await tester.pumpAndSettle();
 
-      expect(harness.controller.pressedKeys.value, isEmpty);
+      expect(harness.controller.pressedBindings.value, isEmpty);
       await gesture.up();
       await tester.pumpAndSettle();
     });
@@ -117,17 +118,17 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'two',
           defaultLayerName: 'first',
-          layers: {
-            'first': KeyboardLayer.rows('first', [
+          layers: [
+            KeyboardLayer.rows('first', [
               [_a],
             ]),
-            'second': KeyboardLayer.rows('second', [
+            KeyboardLayer.rows('second', [
               [_at],
             ]),
-          },
+          ],
         ),
       );
       final gesture = await tester.startGesture(
@@ -137,13 +138,13 @@ void main() {
 
       harness.controller.switchLayer('second');
       await tester.pumpAndSettle();
-      expect(harness.controller.pressedKeys.value, {
+      expect(harness.controller.pressedBindings.value, {
         _a,
       }, reason: 'the press keeps the key it started on');
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(harness.controller.pressedKeys.value, isEmpty);
+      expect(harness.controller.pressedBindings.value, isEmpty);
     });
 
     testWidgets('removing the key widget keeps the press until the lift', (
@@ -151,17 +152,17 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'shrinking',
           defaultLayerName: 'tall',
-          layers: {
-            'tall': KeyboardLayer.rows('tall', [
+          layers: [
+            KeyboardLayer.rows('tall', [
               [_a],
             ]),
-            'short': KeyboardLayer.rows('short', [
+            KeyboardLayer.rows('short', [
               [_b],
             ]),
-          },
+          ],
         ),
       );
       final gesture = await tester.startGesture(
@@ -171,11 +172,11 @@ void main() {
 
       harness.controller.switchLayer('short');
       await tester.pumpAndSettle();
-      expect(harness.controller.pressedKeys.value, {_a});
+      expect(harness.controller.pressedBindings.value, {_a});
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(harness.controller.pressedKeys.value, isEmpty);
+      expect(harness.controller.pressedBindings.value, isEmpty);
     });
 
     testWidgets('focus activation presses and releases', (tester) async {
@@ -192,7 +193,7 @@ void main() {
                 width: 400,
                 child: LayeredKeyboard(
                   controller: harness.controller,
-                  enableFocusNavigation: true,
+                  behavior: const KeyboardBehavior(enableFocusNavigation: true),
                   feedback: KeyboardFeedback.none,
                 ),
               ),
@@ -206,11 +207,11 @@ void main() {
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(harness.controller.pressedKeys.value, {_a});
+      expect(harness.controller.pressedBindings.value, {_a});
 
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(harness.controller.pressedKeys.value, isEmpty);
+      expect(harness.controller.pressedBindings.value, isEmpty);
     });
   });
 
@@ -233,16 +234,14 @@ void main() {
               controller: controller,
               feedback: KeyboardFeedback.none,
             ),
-            LayeredKeyboardHost(
+            LayeredKeyboardOverlay(
               controller: controller,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
               child: const SizedBox(
                 height: 56,
                 child: Row(
-                  children: [
-                    Expanded(child: LayeredKeyboardKey(definition: _a)),
-                  ],
+                  children: [Expanded(child: LayeredKeyboardKey(binding: _a))],
                 ),
               ),
             ),
@@ -252,11 +251,11 @@ void main() {
 
       final hostScope = tester.widget<LayeredKeyboardScope>(
         find.descendant(
-          of: find.byType(LayeredKeyboardHost),
+          of: find.byType(LayeredKeyboardOverlay),
           matching: find.byType(LayeredKeyboardScope),
         ),
       );
-      expect(hostScope.pressedKeys, same(controller.pressedKeys));
+      expect(hostScope.pressedBindings, same(controller.pressedBindings));
 
       // Pressing the key in the grid also marks the standalone key.
       final gesture = await tester.startGesture(
@@ -266,7 +265,7 @@ void main() {
 
       final standalone = tester.widget<KeyGestureHandler>(
         find.descendant(
-          of: find.byType(LayeredKeyboardHost),
+          of: find.byType(LayeredKeyboardOverlay),
           matching: find.byType(KeyGestureHandler),
         ),
       );
@@ -274,7 +273,7 @@ void main() {
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
     });
   });
 }

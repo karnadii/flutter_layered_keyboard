@@ -14,7 +14,7 @@ part of 'sensor_binding.dart';
 ///
 /// ```dart
 /// final binding = const TouchpadBinding(
-///   threeFingerUp: KeyboardAction.key(ConsumerKeys.playPause),
+///   threeFingerUp: KeyboardAction.deviceKey(ConsumerKeys.playPause),
 /// ).over(TouchpadBinding.macos);
 /// ```
 ///
@@ -66,46 +66,46 @@ final class TouchpadBinding extends SensorBinding {
   /// fingers. A four-finger tap and a swipe in from the right edge open the
   /// notifications (Meta+N).
   static const TouchpadBinding windows = TouchpadBinding(
-    threeFingerUp: KeyboardAction.keyChord([
+    threeFingerUp: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.tab,
     ]),
-    threeFingerDown: KeyboardAction.keyChord([
+    threeFingerDown: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.keyD,
     ]),
-    threeFingerLeft: KeyboardAction.keyChord([
+    threeFingerLeft: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.altLeft,
       PhysicalKeyboardKey.shiftLeft,
       PhysicalKeyboardKey.tab,
     ]),
-    threeFingerRight: KeyboardAction.keyChord([
+    threeFingerRight: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.altLeft,
       PhysicalKeyboardKey.tab,
     ]),
-    fourFingerUp: KeyboardAction.keyChord([
+    fourFingerUp: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.tab,
     ]),
-    fourFingerDown: KeyboardAction.keyChord([
+    fourFingerDown: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.keyD,
     ]),
-    fourFingerLeft: KeyboardAction.keyChord([
+    fourFingerLeft: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.controlLeft,
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.arrowRight,
     ]),
-    fourFingerRight: KeyboardAction.keyChord([
+    fourFingerRight: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.controlLeft,
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.arrowLeft,
     ]),
-    rightEdgeSwipe: KeyboardAction.keyChord([
+    rightEdgeSwipe: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.keyN,
     ]),
-    fourFingerTap: KeyboardAction.keyChord([
+    fourFingerTap: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.keyN,
     ]),
@@ -120,52 +120,52 @@ final class TouchpadBinding extends SensorBinding {
   /// lists the apps, and moving them apart shows the desktop (F11).
   static const TouchpadBinding macos = TouchpadBinding(
     zoom: TouchpadZoom.actions(
-      zoomIn: KeyboardAction.keyChord([
+      zoomIn: KeyboardAction.deviceKeyChord([
         PhysicalKeyboardKey.metaLeft,
         PhysicalKeyboardKey.equal,
       ]),
-      zoomOut: KeyboardAction.keyChord([
+      zoomOut: KeyboardAction.deviceKeyChord([
         PhysicalKeyboardKey.metaLeft,
         PhysicalKeyboardKey.minus,
       ]),
     ),
-    threeFingerUp: KeyboardAction.keyChord([
+    threeFingerUp: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.controlLeft,
       PhysicalKeyboardKey.arrowUp,
     ]),
-    threeFingerDown: KeyboardAction.keyChord([
+    threeFingerDown: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.controlLeft,
       PhysicalKeyboardKey.arrowDown,
     ]),
-    threeFingerLeft: KeyboardAction.keyChord([
+    threeFingerLeft: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.controlLeft,
       PhysicalKeyboardKey.arrowRight,
     ]),
-    threeFingerRight: KeyboardAction.keyChord([
+    threeFingerRight: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.controlLeft,
       PhysicalKeyboardKey.arrowLeft,
     ]),
-    fourFingerUp: KeyboardAction.keyChord([
+    fourFingerUp: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.controlLeft,
       PhysicalKeyboardKey.arrowUp,
     ]),
-    fourFingerDown: KeyboardAction.keyChord([
+    fourFingerDown: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.controlLeft,
       PhysicalKeyboardKey.arrowDown,
     ]),
-    fourFingerLeft: KeyboardAction.keyChord([
+    fourFingerLeft: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.controlLeft,
       PhysicalKeyboardKey.arrowRight,
     ]),
-    fourFingerRight: KeyboardAction.keyChord([
+    fourFingerRight: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.controlLeft,
       PhysicalKeyboardKey.arrowLeft,
     ]),
-    fourFingerPinch: KeyboardAction.keyChord([
+    fourFingerPinch: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.space,
     ]),
-    fourFingerSpread: KeyboardAction.key(PhysicalKeyboardKey.f11),
+    fourFingerSpread: KeyboardAction.deviceKey(PhysicalKeyboardKey.f11),
   );
 
   /// The gestures of GNOME.
@@ -173,21 +173,23 @@ final class TouchpadBinding extends SensorBinding {
   /// Up opens the overview (Meta), and left and right switch workspaces
   /// (Meta+PageDown and Meta+PageUp), so the workspace follows the fingers.
   static const TouchpadBinding gnome = TouchpadBinding(
-    threeFingerUp: KeyboardAction.keyChord([PhysicalKeyboardKey.metaLeft]),
-    threeFingerLeft: KeyboardAction.keyChord([
+    threeFingerUp: KeyboardAction.deviceKeyChord([
+      PhysicalKeyboardKey.metaLeft,
+    ]),
+    threeFingerLeft: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.pageDown,
     ]),
-    threeFingerRight: KeyboardAction.keyChord([
+    threeFingerRight: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.pageUp,
     ]),
-    fourFingerUp: KeyboardAction.keyChord([PhysicalKeyboardKey.metaLeft]),
-    fourFingerLeft: KeyboardAction.keyChord([
+    fourFingerUp: KeyboardAction.deviceKeyChord([PhysicalKeyboardKey.metaLeft]),
+    fourFingerLeft: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.pageDown,
     ]),
-    fourFingerRight: KeyboardAction.keyChord([
+    fourFingerRight: KeyboardAction.deviceKeyChord([
       PhysicalKeyboardKey.metaLeft,
       PhysicalKeyboardKey.pageUp,
     ]),

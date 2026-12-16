@@ -106,7 +106,7 @@ class AnimatedPopupShell extends StatelessWidget {
     required this.scaleFactor,
     required this.backdropBlur,
     required this.child,
-    this.ignorePointer = false,
+    this.shouldIgnorePointer = false,
     this.growFrom,
   });
 
@@ -118,7 +118,7 @@ class AnimatedPopupShell extends StatelessWidget {
   final Rect? growFrom;
 
   /// Whether touches pass through to the keys under the popup.
-  final bool ignorePointer;
+  final bool shouldIgnorePointer;
 
   /// Geometry describing the popup's position and size.
   final PopupGeometry geometry;
@@ -165,7 +165,7 @@ class AnimatedPopupShell extends StatelessWidget {
         return Positioned.fromRect(
           rect: rect,
           child: IgnorePointer(
-            ignoring: ignorePointer,
+            ignoring: shouldIgnorePointer,
             child: Transform.scale(
               scale: start == null ? 0.9 + (value * 0.1) : 1.0,
               alignment: Alignment.bottomCenter,

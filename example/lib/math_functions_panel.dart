@@ -255,7 +255,7 @@ class MathFunctionsPanel extends StatefulWidget {
         MathPanelIds.functions: KeyboardPanel(
           // The panel header carries its own back button and aim toggle,
           // so the keyboard toolbar gives up its room while it is open.
-          keepsToolbar: false,
+          showToolbar: false,
           semanticLabel: 'Functions',
           keyLayerName: MathLayerIds.abc,
           headerHeight: 208,
@@ -283,7 +283,7 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
   late final TextEditingControllerTarget _target;
 
   bool get _typingInPanel =>
-      identical(widget.panelContext.controller.redirectedTextTarget, _target);
+      identical(widget.panelContext.redirectedTextTarget, _target);
 
   bool _caretVisible = true;
   Timer? _caretTimer;
@@ -412,7 +412,7 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
     final wasRedirected = _typingInPanel;
     if (wasRedirected) widget.panelContext.redirectTextTo(null);
     try {
-      widget.panelContext.controller.tapKey(
+      widget.panelContext.tap(
         KeyBinding(action: entry.action, label: entry.label),
       );
     } finally {
@@ -449,7 +449,7 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
         theme.hintColor ?? theme.textColor.withValues(alpha: 0.65);
 
     return ColoredBox(
-      color: theme.backgroundColor,
+      color: theme.board.backgroundColor,
       child: ValueListenableBuilder<TextEditingValue>(
         valueListenable: _search,
         builder: (context, value, _) {
@@ -503,7 +503,7 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
                                         .split(' ')
                                         .first
                                         .replaceAll(',', ''),
-                                    selected:
+                                    isSelected:
                                         i ==
                                         _activeSection.clamp(
                                           0,
@@ -618,7 +618,7 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
               ),
               Container(
                 height: 1.0,
-                color: theme.backgroundColor.withValues(alpha: 0.45),
+                color: theme.board.backgroundColor.withValues(alpha: 0.45),
               ),
               SizedBox(
                 height: 36.0 * scale,

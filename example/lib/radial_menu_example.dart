@@ -62,11 +62,21 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
   final _text = TextEditingController(text: 'Flick or hold the menu button');
   final _focusNode = FocusNode(debugLabel: 'Radial menu text field');
   final _undo = UndoHistoryController();
-  final _handler = TextInputHandler();
+  late final TextEditingControllerTarget _target = TextEditingControllerTarget(
+    _text,
+    focusNode: _focusNode,
+    undoController: _undo,
+  );
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: _keymapFor(_place, _menuSize),
     onKeyEvent: _onKeyEvent,
   );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.attachTarget(_target);
+  }
 
   // The edge between G and V: symmetric between the two rows.
   RadialMenuPlace _place = RadialMenuPlace.edge;
@@ -76,18 +86,18 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
   final List<String> _actions = [];
   String? _lastAction;
 
-  static KeyboardKeymap _keymapFor(RadialMenuPlace place, double size) =>
+  static Keymap _keymapFor(RadialMenuPlace place, double size) =>
       switch (place) {
         RadialMenuPlace.corner => _between(const ['g', 'h', 'v', 'b'], size),
         RadialMenuPlace.edge => _between(const ['g', 'v'], size),
         RadialMenuPlace.key => _asKey(),
       };
 
-  static KeyboardKeymap _between(List<String> letters, double size) =>
-      UsEnKeymap.withoutEmojiKey.withFloatingRegion(
-        FloatingRegion(
+  static Keymap _between(List<String> letters, double size) =>
+      UsEnKeymap.standard.withFloatingSensor(
+        FloatingSensor(
           _menuId,
-          between: [for (final letter in letters) KeyId(letter)],
+          between: [for (final letter in letters) letter],
           size: size,
         ),
         _sensor,
@@ -96,21 +106,20 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
 
   /// The letters with the menu as its own key beside the spacebar,
   /// where the emoji key sits in the full layout.
-  static KeyboardKeymap _asKey() => UsEnKeymap.withoutEmojiKey.copyWith(
+  static Keymap _asKey() => UsEnKeymap.standard.copyWith(
     name: 'English (US), menu key',
     sensors: const {_menuId: _sensor},
-    layers: {
-      ...UsEnKeymap.withoutEmojiKey.layers,
-      'default': KeyboardLayer.rows(
+    layers: [
+      KeyboardLayer.rows(
         'default',
         [
-          for (final row in UsEnKeymap.rowsWithoutEmojiKey)
-            if (identical(row, UsEnKeymap.rowsWithoutEmojiKey[3]))
+          for (final row in UsEnKeymap.defaultRows)
+            if (identical(row, UsEnKeymap.defaultRows[3]))
               [
                 for (final item in row)
                   if (item is RowSpan &&
                       item.binding.action is SpaceAction) ...[
-                    const RowRegion(_menuId),
+                    const RowSensor(_menuId),
                     RowSpan(KeyBinding.space(), 4),
                   ] else
                     item,
@@ -120,7 +129,9 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
         ],
         sensorBindings: const {_menuId: _binding},
       ),
-    },
+      for (final layer in UsEnKeymap.standard.layers)
+        if (layer.name != 'default') layer,
+    ],
   );
 
   void _configure({RadialMenuPlace? place, double? menuSize}) {
@@ -132,13 +143,6 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
   }
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
-    _handler.applyAndCapitalize(
-      _text,
-      _controller,
-      event,
-      undoController: _undo,
-      focusNode: _focusNode,
-    );
     if (event.type != LayeredKeyboardEventType.keyTap || !mounted) return;
     final name = _actionName(event.effectiveAction);
     setState(() {
@@ -150,7 +154,7 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
 
   /// A short name for [action], as the log shows it.
   static String _actionName(KeyboardAction action) => switch (action) {
-    CharacterAction(:final value) => 'type "$value"',
+    CharacterAction(character: final value) => 'type "$value"',
     SpaceAction() => 'space',
     BackspaceAction() => 'backspace',
     EnterAction() => 'enter',
@@ -168,7 +172,7 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
   @override
   void dispose() {
     _controller.dispose();
-    _handler.dispose();
+    _target.dispose();
     _text.dispose();
     _focusNode.dispose();
     _undo.dispose();

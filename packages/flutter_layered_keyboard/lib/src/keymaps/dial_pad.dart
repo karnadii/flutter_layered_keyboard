@@ -4,7 +4,6 @@ import '../icons/keyboard_icons.dart';
 import '../layout/key_shape.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
-import '../models/key_id.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_layer.dart';
@@ -46,7 +45,7 @@ const KeyBinding dialSpaceKey = KeyBinding(
   icon: KeyboardIcons.spaceBar,
   role: KeyRole.action,
   semanticLabel: 'Space',
-  id: KeyId('space'),
+  fallThroughId: 'space',
 );
 
 /// The `.` key of the dial pads, in the digit tone.

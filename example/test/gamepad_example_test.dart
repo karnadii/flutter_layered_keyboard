@@ -1,4 +1,5 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:flutter_layered_keyboard_example/gamepad_example.dart';
 import 'package:flutter_layered_keyboard_example/gamepad_layouts.dart';
 import 'package:flutter_layered_keyboard_example/gamepad_scene.dart';
@@ -39,8 +40,8 @@ String _eventsText(WidgetTester tester) => tester
     .map((text) => text.data ?? '')
     .join('\n');
 
-/// Finds the region whose semantics label is [label].
-Finder _regionFinder(String label) => find.byWidgetPredicate(
+/// Finds the sensor whose semantics label is [label].
+Finder _sensorFinder(String label) => find.byWidgetPredicate(
   (widget) => widget is Semantics && widget.properties.label == label,
 );
 
@@ -66,11 +67,25 @@ void main() {
     expect(_eventsText(tester), contains('pad south up'));
   });
 
+  testWidgets('key group face buttons press gamepad buttons', (tester) async {
+    await _pumpGamepad(tester);
+    await _selectStyle(tester, GamepadStyle.keyGroups);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(LayeredKeyboard),
+        matching: find.text('A'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_eventsText(tester), contains('pad south up'));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('dragging a stick moves it in the gamepad snapshot', (
     tester,
   ) async {
     await _pumpGamepad(tester);
-    final stick = _regionFinder('Left stick');
+    final stick = _sensorFinder('Left stick');
     expect(stick, findsOneWidget);
     expect(_readout(tester, 'gamepad-snapshot'), contains('left: 0.00, 0.00'));
     final gesture = await tester.startGesture(tester.getCenter(stick));
@@ -87,8 +102,8 @@ void main() {
 
   testWidgets('both sticks move at once', (tester) async {
     await _pumpGamepad(tester);
-    final left = _regionFinder('Left stick');
-    final right = _regionFinder('Right stick');
+    final left = _sensorFinder('Left stick');
+    final right = _sensorFinder('Right stick');
     final leftGesture = await tester.startGesture(tester.getCenter(left));
     final rightGesture = await tester.startGesture(tester.getCenter(right));
     await tester.pump();
@@ -108,7 +123,7 @@ void main() {
   testWidgets('tapping a stick clicks it', (tester) async {
     await _pumpGamepad(tester);
     final gesture = await tester.startGesture(
-      tester.getCenter(_regionFinder('Left stick')),
+      tester.getCenter(_sensorFinder('Left stick')),
     );
     await tester.pump();
     await gesture.up();
@@ -120,7 +135,7 @@ void main() {
 
   testWidgets('dragging the trigger raises it in the snapshot', (tester) async {
     await _pumpGamepad(tester);
-    final trigger = _regionFinder('Right trigger');
+    final trigger = _sensorFinder('Right trigger');
     expect(trigger, findsOneWidget);
     final rect = tester.getRect(trigger);
     expect(
@@ -146,7 +161,7 @@ void main() {
   testWidgets('the eight-way hat reports a diagonal', (tester) async {
     await _pumpGamepad(tester);
     await _selectStyle(tester, GamepadStyle.symmetricSticks);
-    final dpad = _regionFinder('Direction pad');
+    final dpad = _sensorFinder('Direction pad');
     final rect = tester.getRect(dpad);
     final gesture = await tester.startGesture(rect.center);
     await tester.pump();
@@ -159,7 +174,7 @@ void main() {
 
   testWidgets('starting a touch in the D-pad centre clicks it', (tester) async {
     await _pumpGamepad(tester);
-    final dpad = _regionFinder('Direction pad');
+    final dpad = _sensorFinder('Direction pad');
     final gesture = await tester.startGesture(tester.getCenter(dpad));
     await tester.pump(const Duration(milliseconds: 50));
     expect(_readout(tester, 'gamepad-snapshot'), contains('misc1'));
@@ -185,7 +200,7 @@ void main() {
   testWidgets('driving the dot to the ring scores', (tester) async {
     await _pumpGamepad(tester);
     final scene = tester.getRect(find.byType(GamepadScene));
-    final stickRect = tester.getRect(_regionFinder('Left stick'));
+    final stickRect = tester.getRect(_sensorFinder('Left stick'));
     final target = gamepadSceneTargets.first;
     final leanX =
         (target.dx * scene.width - scene.width / 2) / (scene.width / 2 - 20);
@@ -205,7 +220,7 @@ void main() {
   testWidgets('the throttle stays where the finger leaves it', (tester) async {
     await _pumpGamepad(tester);
     await _selectStyle(tester, GamepadStyle.handheld);
-    final throttle = _regionFinder('Throttle');
+    final throttle = _sensorFinder('Throttle');
     expect(throttle, findsOneWidget);
     final rect = tester.getRect(throttle);
     final gesture = await tester.startGesture(
@@ -224,7 +239,7 @@ void main() {
   testWidgets('the volume wheel sends consumer keys', (tester) async {
     await _pumpGamepad(tester);
     await _selectStyle(tester, GamepadStyle.handheld);
-    final wheel = _regionFinder('Volume');
+    final wheel = _sensorFinder('Volume');
     expect(wheel, findsOneWidget);
     final rect = tester.getRect(wheel);
     final gesture = await tester.startGesture(rect.center);
@@ -267,7 +282,7 @@ void main() {
     for (final style in GamepadStyle.values) {
       final controller = LayeredKeyboardController(
         keymap: style.keymap,
-        devices: devices,
+        deviceOutput: devices.attach(),
       );
       addTearDown(controller.dispose);
     }
@@ -321,12 +336,29 @@ void main() {
       final shapes = <Type>{};
       for (final child in canvas.children) {
         switch (child.node) {
-          case KeySlot(:final shape) || RegionSlot(:final shape):
+          case KeySlot(:final shape) || SensorSlot(:final shape):
             if (shape != null) shapes.add(shape.runtimeType);
+          case KeyGroupNode(:final members, :final shape):
+            if (shape != null) shapes.add(shape.runtimeType);
+            for (final member in members) {
+              final node = member.node;
+              if (node is KeySlot && node.shape != null) {
+                shapes.add(node.shape.runtimeType);
+              }
+            }
           case _:
         }
       }
-      expect(shapes.length, greaterThanOrEqualTo(2), reason: style.name);
+      // The key groups style shapes its D-pad slices as custom outlines
+      // only when the layout resolves, so at this level it shows the
+      // ellipse of its plate and buttons as one shape kind.
+      expect(
+        shapes.length,
+        greaterThanOrEqualTo(style == GamepadStyle.keyGroups ? 1 : 2),
+        reason: style.name,
+      );
+      // Key groups hold keys only, so that style demos no sensors.
+      if (style == GamepadStyle.keyGroups) continue;
       final kinds = style.keymap.sensors.values
           .map((sensor) => sensor.runtimeType)
           .toSet();

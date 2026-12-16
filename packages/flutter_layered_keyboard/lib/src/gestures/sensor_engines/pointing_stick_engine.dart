@@ -1,20 +1,20 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../../devices/emulated_devices.dart';
-import '../../devices/emulated_mouse.dart';
-import '../../devices/emulation_time.dart';
+import '../../devices/device_output.dart';
+import '../../devices/mouse_button.dart';
 import '../../devices/engines/hat_switch_composer.dart';
 import '../../devices/engines/pointing_stick_transfer.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
-import '../region_direction.dart';
+import '../sensor_direction.dart';
 import 'direction_output.dart';
 import 'motion_ticker.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 
 /// A small stick that moves the pointer, scrolls or runs directions while held.
@@ -27,12 +27,8 @@ import 'sensor_engine.dart';
 /// It releases everything it holds on lift, cancel, a forced end, disposal and
 /// an app pause.
 final class PointingStickEngine extends SensorEngine {
-  /// Creates a pointing stick engine for [sensor].
-  PointingStickEngine({
-    required super.sensorId,
-    required super.controller,
-    required PointingStickSensor super.sensor,
-  });
+  /// Creates a pointing stick engine for the sensor of [context].
+  PointingStickEngine({required super.context});
 
   /// The longest touch that still presses the stick.
   static const Duration _pressWindow = Duration(milliseconds: 200);
@@ -44,26 +40,31 @@ final class PointingStickEngine extends SensorEngine {
 
   Offset? _downPosition;
   Offset? _pointerPosition;
+
+  /// The same points in the sensor's own frame, for directions and
+  /// motion: a turned stick's up is its own up.
+  Offset? _downLocalPosition;
+  Offset? _pointerLocalPosition;
   int? _primaryPointer;
   Duration _downTime = Duration.zero;
   Duration _lastTimeStamp = Duration.zero;
 
   // Directions.
   late final DirectionOutput _output = DirectionOutput(
-    controller: controller,
+    context: context,
     defaultRepeat: DirectionRepeat.pulsed,
     pulseInterval: _pulseInterval,
   );
   bool _isDimmed = false;
 
   // Pointer and wheel.
-  late final MotionTicker _ticker = MotionTicker(controller, _move);
+  late final MotionTicker _ticker = MotionTicker(context, _move);
   bool _hasLeftRest = false;
   int _middlePresses = 0;
   bool _isMiddleHeld = false;
   bool _hasScrolled = false;
   bool _isMiddleClickDown = false;
-  EmulationTimer? _middleReleaseTimer;
+  Timer? _middleReleaseTimer;
 
   PointingStickSensor get _sensor => sensor as PointingStickSensor;
 
@@ -85,15 +86,15 @@ final class PointingStickEngine extends SensorEngine {
   bool get handlesMiddleButton =>
       _isMoving && _sensor.middleButton == MiddleButtonScrolling.onDevice;
 
-  Duration get _now => controller.devices?.clock.now ?? _lastTimeStamp;
-
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _downPosition = contact.globalPosition;
     _pointerPosition = contact.globalPosition;
+    _downLocalPosition = contact.localPosition;
+    _pointerLocalPosition = contact.localPosition;
     _lastTimeStamp = contact.timeStamp;
-    _downTime = _now;
+    _downTime = _lastTimeStamp;
     _hasLeftRest = false;
     _inertia = NegativeInertiaFilter(factor: _sensor.negativeInertia);
     if (_isMoving) _ticker.start();
@@ -101,13 +102,16 @@ final class PointingStickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
+  void onPointerMove(SensorContact contact, SensorContact previous) {
     if (contact.pointer != _primaryPointer) return;
-    final down = _downPosition;
+    final down = _downLocalPosition;
     if (down == null) return;
     _pointerPosition = contact.globalPosition;
+    _pointerLocalPosition = contact.localPosition;
     _lastTimeStamp = contact.timeStamp;
-    final offset = contact.globalPosition - down;
+    // The lean direction is the sensor's own: a turned stick reads its
+    // up as its own up, while its distance is the same either way.
+    final offset = contact.localPosition - down;
     final binding = this.binding;
     if (_isMoving) {
       if (offset.distance > _sensor.curve.deadZone) {
@@ -126,7 +130,7 @@ final class PointingStickEngine extends SensorEngine {
           ? const {}
           : DPadSectors(
               directions: _sensor.directions,
-            ).resolve(offset.dx, offset.dy).map(RegionDirection.ofDPad).toSet(),
+            ).resolve(offset.dx, offset.dy).map(SensorDirection.ofDPad).toSet(),
       binding,
       feedback,
       timeStamp: contact.timeStamp,
@@ -134,7 +138,7 @@ final class PointingStickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(RegionContact contact, {required bool isLast}) {
+  void onPointerUp(SensorContact contact, {required bool isLast}) {
     if (!isLast) return;
     _lastTimeStamp = contact.timeStamp;
     // A flick can be over before any move is reported, so the lift is the only
@@ -145,7 +149,7 @@ final class PointingStickEngine extends SensorEngine {
     if (!_hasLeftRest &&
         !_isMiddleHeld &&
         maxPointers == 1 &&
-        _now - _downTime <= _pressWindow) {
+        _lastTimeStamp - _downTime <= _pressWindow) {
       tapPressKey();
     }
   }
@@ -157,6 +161,8 @@ final class PointingStickEngine extends SensorEngine {
     _primaryPointer = null;
     _downPosition = null;
     _pointerPosition = null;
+    _downLocalPosition = null;
+    _pointerLocalPosition = null;
     _hasLeftRest = false;
     _releaseDim();
     // Contacts are still held when the keyboard goes away: nothing may stay
@@ -179,7 +185,7 @@ final class PointingStickEngine extends SensorEngine {
   void _syncDim() {
     if (_isDimmed || !isSequenceActive || binding is! DirectionBinding) return;
     _isDimmed = true;
-    controller.incrementDimmedPopupCount();
+    internals.incrementDimmedPopupCount();
   }
 
   double get _distance {
@@ -226,8 +232,8 @@ final class PointingStickEngine extends SensorEngine {
   }
 
   void _move(Duration elapsed) {
-    final down = _downPosition;
-    final position = _pointerPosition;
+    final down = _downLocalPosition;
+    final position = _pointerLocalPosition;
     if (down == null || position == null) return;
     final seconds = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
     final force = position - down;
@@ -236,33 +242,32 @@ final class PointingStickEngine extends SensorEngine {
     final magnitude = processed.distance;
     if (magnitude <= _sensor.curve.deadZone) return;
     final velocity = processed / magnitude * _sensor.curve.speedFor(magnitude);
-    final source = controller.deviceSource;
+    final output = context.deviceOutput;
     switch (binding) {
       case ScrollMotionBinding(:final speed):
         if (_isMiddleHeld) _hasScrolled = true;
-        _scroll(velocity * speed, seconds, source);
+        _scroll(velocity * speed, seconds, output);
       case MouseMotionBinding() when _isMiddleHeld:
         _hasScrolled = true;
-        _scroll(velocity, seconds, source);
+        _scroll(velocity, seconds, output);
       case MouseMotionBinding(:final speed):
         final delta = velocity * speed * seconds;
-        source?.moveMouse(delta.dx, delta.dy);
+        output?.moveMouse(delta.dx, delta.dy);
       default:
         break;
     }
   }
 
-  void _scroll(Offset velocity, double seconds, EmulatedInputSource? source) {
-    if (source == null) return;
-    final hasHorizontal =
-        controller.devices?.mouse?.config.hasHorizontalWheel ?? false;
+  void _scroll(Offset velocity, double seconds, DeviceOutput? output) {
+    if (output == null) return;
+    final hasHorizontal = output.hasHorizontalWheel;
     final horizontal = hasHorizontal
         ? velocity.dx * seconds / _sensor.scrollPixelsPerDetent
         : 0.0;
     // HID wheel signs: up and right are positive, screen Y is down.
     final vertical = -velocity.dy * seconds / _sensor.scrollPixelsPerDetent;
     if (vertical == 0 && horizontal == 0) return;
-    source.scrollMouse(vertical: vertical, horizontal: horizontal);
+    output.scrollMouse(vertical: vertical, horizontal: horizontal);
   }
 
   /// Takes a middle-button press for on-device scrolling.
@@ -273,7 +278,7 @@ final class PointingStickEngine extends SensorEngine {
   @internal
   bool pressMiddle() {
     if (isDisposed || !handlesMiddleButton) return false;
-    if (controller.devices?.mouse == null) return false;
+    if ((context.deviceOutput?.mouseButtonCount ?? 0) == 0) return false;
     _middlePresses++;
     if (_middlePresses == 1) {
       _isMiddleHeld = true;
@@ -296,17 +301,17 @@ final class PointingStickEngine extends SensorEngine {
       _hasScrolled = false;
       return;
     }
-    final source = controller.deviceSource;
-    if (source == null) return;
-    source.pressMouseButton(MouseButton.middle);
+    final output = context.deviceOutput;
+    if (output == null) return;
+    output.pressMouseButton(MouseButton.middle);
     _isMiddleClickDown = true;
     _scheduleMiddleRelease();
   }
 
   void _scheduleMiddleRelease() {
     _middleReleaseTimer?.cancel();
-    _middleReleaseTimer = controller.devices?.scheduler.schedule(
-      controller.minimumTapDuration,
+    _middleReleaseTimer = Timer(
+      internals.minimumTapDuration,
       _releaseMiddleClick,
     );
   }
@@ -316,7 +321,7 @@ final class PointingStickEngine extends SensorEngine {
     _middleReleaseTimer = null;
     if (!_isMiddleClickDown) return;
     _isMiddleClickDown = false;
-    controller.deviceSource?.releaseMouseButton(MouseButton.middle);
+    context.deviceOutput?.releaseMouseButton(MouseButton.middle);
   }
 
   void _releaseMouse() {
@@ -331,15 +336,15 @@ final class PointingStickEngine extends SensorEngine {
   void _releaseDim() {
     if (!_isDimmed) return;
     _isDimmed = false;
-    // A region can be removed while the tree is locked, so the count is
+    // A sensor can be removed while the tree is locked, so the count is
     // released after the frame, as an alternates popup does.
     SchedulerBinding.instance.addPostFrameCallback(
-      (_) => controller.decrementDimmedPopupCount(),
+      (_) => internals.decrementDimmedPopupCount(),
     );
   }
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(
+  SensorPressVisuals get visuals => SensorPressVisuals(
     direction: _output.directions.length == 1
         ? _output.directions.single
         : null,
@@ -349,9 +354,12 @@ final class PointingStickEngine extends SensorEngine {
   );
 
   /// How far the nub leans towards the finger, up to a length of 1.
+  ///
+  /// In the sensor's own frame: the face that draws it turns with the
+  /// sensor, so the lean lands where the finger leans.
   Offset get _lean {
-    final down = _downPosition;
-    final position = _pointerPosition;
+    final down = _downLocalPosition;
+    final position = _pointerLocalPosition;
     if (down == null || position == null) return Offset.zero;
     final lean =
         (position - down) / (_fullLeanPixels * environment.scaleFactor);

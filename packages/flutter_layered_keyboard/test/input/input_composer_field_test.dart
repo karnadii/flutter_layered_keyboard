@@ -26,7 +26,7 @@ void main() {
     final controller = TextEditingController();
     await tester.pumpWidget(
       inputApp(
-        textInputHandler: TextInputHandler(
+        composer: InputComposer(
           enableDoubleSpacePeriod: true,
           clock: () => now,
         ),

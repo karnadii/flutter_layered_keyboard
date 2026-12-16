@@ -64,13 +64,11 @@ class LayersKeymap {
     label: value,
     shiftedLabel: shifted,
     shiftedAction: shifted == null ? null : KeyboardAction.character(shifted),
-    hintLabel: shifted,
   );
 
   static KeyBinding _letter(String value, String digit) => KeyBinding(
     action: KeyboardAction.character(value),
     label: value,
-    hintLabel: digit,
     alternates: [
       KeyAlternate(action: KeyboardAction.character(digit), label: digit),
     ],
@@ -103,19 +101,14 @@ class LayersKeymap {
   }) => KeyBinding(action: action, label: label, semanticLabel: semanticLabel);
 
   /// The Layers example keymap.
-  static final KeyboardKeymap keymap = KeyboardKeymap(
+  static final Keymap keymap = Keymap(
     name: 'Layers example',
     defaultLayerName: LayersLayerIds.letters,
-    layers: {
-      LayersLayerIds.letters: _letters,
-      LayersLayerIds.numbers: _numbers,
-      LayersLayerIds.navigate: _navigate,
-      LayersLayerIds.code: _code,
-    },
+    layers: [_letters, _numbers, _navigate, _code],
     conditionalLayers: const [
       ConditionalLayer(
-        ifLayers: {LayersLayerIds.numbers, LayersLayerIds.navigate},
-        thenLayer: LayersLayerIds.code,
+        ifLayerNames: {LayersLayerIds.numbers, LayersLayerIds.navigate},
+        thenLayerName: LayersLayerIds.code,
       ),
     ],
   );
@@ -191,7 +184,7 @@ class LayersKeymap {
             hold: KeyboardAction.modifier(ModifierType.ctrl),
           ),
           label: 'Tab',
-          hintLabel: 'Ctrl',
+          legends: {KeyLegendPosition.topRight: KeyLegend('Ctrl')},
           role: KeyRole.action,
           semanticLabel: 'Tab, hold for Control',
         ),

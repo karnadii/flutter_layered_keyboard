@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_layered_keyboard/src/gestures/key_press_session.dart';
 import 'package:flutter_layered_keyboard/src/popup/key_popup.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 /// Sliding down on a key with alternates previews and types its first
 /// alternate, while keys that own the downward drag keep their gestures.
@@ -20,7 +21,9 @@ void main() {
     return KeyBinding(
       action: KeyboardAction.character(value),
       label: value,
-      hintLabel: hintLabel,
+      legends: hintLabel == null
+          ? const {}
+          : {KeyLegendPosition.topRight: KeyLegend(hintLabel)},
       alternates: alternates,
     );
   }
@@ -35,19 +38,19 @@ void main() {
     bool showPressPopups = false,
     bool enableKeyPressAnimation = true,
     double? alternateSlideThreshold,
-    Map<String, KeyboardLayer> extraLayers = const {},
+    List<KeyboardLayer> extraLayers = const [],
   }) async {
     final events = <LayeredKeyboardEvent>[];
     final controller = LayeredKeyboardController(
-      keymap: KeyboardKeymap(
+      keymap: Keymap(
         name: 'slide',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layers: [
+          KeyboardLayer.rows('default', [
             [key],
           ]),
           ...extraLayers,
-        },
+        ],
       ),
       onKeyEvent: events.add,
     );
@@ -64,10 +67,12 @@ void main() {
               child: LayeredKeyboard(
                 controller: controller,
                 feedback: KeyboardFeedback.none,
-                showPressPopups: showPressPopups,
-                enableAlternateSlide: enableAlternateSlide,
-                alternateSlideThreshold: alternateSlideThreshold,
-                enableKeyPressAnimation: enableKeyPressAnimation,
+                behavior: KeyboardBehavior(
+                  showPressPopups: showPressPopups,
+                  enableAlternateSlide: enableAlternateSlide,
+                  alternateSlideThreshold: alternateSlideThreshold,
+                  enableKeyPressAnimation: enableKeyPressAnimation,
+                ),
               ),
             ),
           ),
@@ -99,7 +104,8 @@ void main() {
   ) => events
       .where(
         (event) =>
-            event.type == LayeredKeyboardEventType.keyTap && event.key == key,
+            event.type == LayeredKeyboardEventType.keyTap &&
+            event.binding == key,
       )
       .toList();
 
@@ -153,7 +159,7 @@ void main() {
     expect(taps, hasLength(1));
     expect(taps.single.alternate, key.alternates.first);
     expect(taps.single.character, 'é');
-    expect(harness.controller.pressedKeys.value, isEmpty);
+    expect(harness.controller.pressedBindings.value, isEmpty);
     expect(
       harness.events
           .where((e) => e.type == LayeredKeyboardEventType.keyDown)
@@ -212,7 +218,9 @@ void main() {
   testWidgets('Shift uppercases a character alternate', (tester) async {
     final key = charKey();
     final harness = await pumpKeyboard(tester, key: key);
-    harness.controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+    KeyboardRuntime.of(
+      harness.controller,
+    ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
     await tester.pump();
 
     final gesture = await pressAndSlide(tester);
@@ -391,11 +399,11 @@ void main() {
     final harness = await pumpKeyboard(
       tester,
       key: const KeyBinding(action: KeyboardAction.noop(), label: 'x'),
-      extraLayers: {
-        'plain': KeyboardLayer.rows('plain', showKeyHints: false, [
+      extraLayers: [
+        KeyboardLayer.rows('plain', showKeyHints: false, [
           [key],
         ]),
-      },
+      ],
     );
     harness.controller.switchLayer('plain');
     await tester.pumpAndSettle();
@@ -498,11 +506,11 @@ void main() {
     final harness = await pumpKeyboard(
       tester,
       key: key,
-      extraLayers: {
-        'lower': KeyboardLayer.rows('lower', [
+      extraLayers: [
+        KeyboardLayer.rows('lower', [
           [const KeyBinding(action: KeyboardAction.character('1'))],
         ]),
-      },
+      ],
     );
     final gesture = await pressAndSlide(tester, dy: 20);
     await tester.pump(const Duration(milliseconds: 400));
@@ -532,11 +540,11 @@ void main() {
     final harness = await pumpKeyboard(
       tester,
       key: key,
-      extraLayers: {
-        'lower': KeyboardLayer.rows('lower', [
+      extraLayers: [
+        KeyboardLayer.rows('lower', [
           [const KeyBinding(action: KeyboardAction.character('1'))],
         ]),
-      },
+      ],
     );
     final gesture = await pressAndSlide(tester, dy: 20);
 

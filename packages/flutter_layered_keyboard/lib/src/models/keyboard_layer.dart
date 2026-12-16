@@ -1,13 +1,12 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
-import '../layout/floating_region.dart';
+import '../layout/floating_sensor.dart';
 import '../layout/key_shape.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_node.dart';
 import '../layout/rows_layout_builder.dart';
 import 'key_binding.dart';
-import 'key_id.dart';
 import 'sensor_binding.dart';
 
 /// One layer of a keymap: bindings placed on a layout.
@@ -19,7 +18,7 @@ import 'sensor_binding.dart';
 ///
 /// ```dart
 /// final letters = KeyboardLayer.rows('letters', [
-///   [KeyBinding.char('q'), KeyBinding.char('w')],
+///   [KeyBinding.character('q'), KeyBinding.character('w')],
 ///   [KeyBinding.shift(), KeyBinding.space()],
 /// ]);
 /// ```
@@ -44,41 +43,41 @@ class KeyboardLayer {
   /// indexes that count gaps, so a transparent key without an id falls
   /// through to the same position of the layer below, as rows did before.
   /// A [KeyBinding] is one unit wide; [RowSpan] sets another width,
-  /// [RowSplit] shares one cell between several keys, [RowRegion] puts a region
+  /// [RowSplit] shares one cell between several keys, [RowSensor] puts a sensor
   /// in a key's place and [RowGap] leaves space with no key. The parts of a split are named
   /// `auto:<row>:<column>:<part>`, so the ids of the other keys do not move.
   ///
-  /// The binding's own [KeyBinding.id] is what a transparent key with an id
+  /// The binding's own [KeyBinding.fallThroughId] is what a transparent key with an id
   /// matches, wherever the layers place it. Rows may repeat an id, such as a
   /// Shift on each side; the first real key in reading order wins.
   ///
-  /// The layout is named after [name]. `KeyboardKeymap` collects it.
+  /// The layout is named after [name]. `Keymap` collects it.
   ///
   /// [pinnedRowCount] keeps that many rows at the bottom, outside the part
   /// that scrolls when the keyboard is too short for it. They share the
   /// layer's bindings, theme, popups and touch ownership with the rest. Zero
   /// pins nothing and builds the same layout as before.
   ///
-  /// [floatingRegions] sit between the keys, which they name by character, key
+  /// [floatingSensors] sit between the keys, which they name by character, key
   /// id or slot id. The keymap's sensors with their ids and those of every
-  /// [RowRegion] are shown there, and [sensorBindings] says what they do.
+  /// [RowSensor] are shown there, and [sensorBindings] says what they do.
   ///
   /// [pressBindings] binds the keys that have no place in the rows, by the id a
-  /// sensor gives its `pressKey`.
+  /// sensor gives its `pressKeyId`.
   factory KeyboardLayer.rows(
     String name,
     List<List<RowItem>> rows, {
     int pinnedRowCount = 0,
-    List<FloatingRegion> floatingRegions = const [],
+    List<FloatingSensor> floatingSensors = const [],
     Map<String, SensorBinding> sensorBindings = const {},
-    Map<KeyId, KeyBinding> pressBindings = const {},
+    Map<String, KeyBinding> pressBindings = const {},
     bool showKeyHints = true,
   }) {
     final built = buildRowsLayout(
       name,
       rows,
       pinnedRowCount: pinnedRowCount,
-      floatingRegions: floatingRegions,
+      floatingSensors: floatingSensors,
     );
     return KeyboardLayer._(
       name: name,
@@ -110,7 +109,7 @@ class KeyboardLayer {
   ///
   /// A slot id without a binding is empty space. It also holds the keys that
   /// sensors press, whose ids have no slot.
-  final Map<KeyId, KeyBinding> bindings;
+  final Map<String, KeyBinding> bindings;
 
   /// What the keymap's sensors do on this layer, by sensor id.
   ///
@@ -127,7 +126,7 @@ class KeyboardLayer {
 
   /// The layout a [KeyboardLayer.rows] layer built, or null.
   ///
-  /// `KeyboardKeymap` registers it under [layoutId]. A keymap that provides
+  /// `Keymap` registers it under [layoutId]. A keymap that provides
   /// its layouts itself leaves this null.
   @internal
   final KeyboardLayout? layout;
@@ -139,7 +138,7 @@ class KeyboardLayer {
   KeyboardLayer copyWith({
     String? name,
     String? layoutId,
-    Map<KeyId, KeyBinding>? bindings,
+    Map<String, KeyBinding>? bindings,
     Map<String, SensorBinding>? sensorBindings,
     bool? showKeyHints,
   }) {
@@ -183,7 +182,8 @@ class KeyboardLayer {
         pinnedRoot: built.pinnedRoot == null
             ? null
             : _reshapedNode(built.pinnedRoot!, shape),
-        floatingRegions: built.floatingRegions,
+        floatingSensors: built.floatingSensors,
+        physicalKeys: built.physicalKeys,
       ),
     );
   }
@@ -207,9 +207,42 @@ class KeyboardLayer {
         : LayoutChild.fixed(node, child.units!);
   }
 
+  /// A copy with [binding] at [slotId], or with no binding there when
+  /// [binding] is null.
+  ///
+  /// This is the edit a keymap editor makes on one key. It does not
+  /// check [slotId] against the layout: put the layer back with
+  /// `Keymap.replaceLayer`, which validates the keymap, so a slot
+  /// the layout does not have is rejected there.
+  KeyboardLayer withBinding(String slotId, KeyBinding? binding) {
+    final next = {...bindings};
+    if (binding == null) {
+      next.remove(slotId);
+    } else {
+      next[slotId] = binding;
+    }
+    return copyWith(bindings: next);
+  }
+
+  /// A copy with [binding] for the sensor [sensorId], or with none
+  /// when [binding] is null.
+  ///
+  /// Like [withBinding], validation is the keymap's:
+  /// `Keymap.replaceLayer` rejects a sensor the keymap does not have
+  /// or that does not support the binding.
+  KeyboardLayer withSensorBinding(String sensorId, SensorBinding? binding) {
+    final next = {...sensorBindings};
+    if (binding == null) {
+      next.remove(sensorId);
+    } else {
+      next[sensorId] = binding;
+    }
+    return copyWith(sensorBindings: next);
+  }
+
   /// A copy with every binding replaced by what [transform] returns.
   KeyboardLayer mapBindings(
-    KeyBinding Function(KeyId id, KeyBinding binding) transform,
+    KeyBinding Function(String id, KeyBinding binding) transform,
   ) {
     return copyWith(
       bindings: {

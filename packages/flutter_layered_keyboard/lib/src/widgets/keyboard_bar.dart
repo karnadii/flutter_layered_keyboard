@@ -1,6 +1,5 @@
 import 'dart:math' show max, min;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../feedback/keyboard_feedback.dart';
@@ -12,14 +11,12 @@ import 'layered_keyboard_scope.dart';
 
 /// Height of the toolbar and the suggestion strip, before the keyboard's scale
 /// factor. The header of a panel adds the gap to its content.
-@internal
 const double keyboardBarHeight = 44;
 
 /// How long the surface of a bar button takes to change.
 const Duration _changeDuration = Duration(milliseconds: 160);
 
 /// Where a bar is, which decides the room around its buttons.
-@internal
 enum KeyboardBarPlacement {
   /// Right above the keys, whose own spacing is part of the gap below.
   aboveKeys,
@@ -34,7 +31,6 @@ enum KeyboardBarPlacement {
 
 /// The sizes that the strips above the keys share, so that one can take the
 /// place of another without anything moving.
-@internal
 @immutable
 class KeyboardBarMetrics {
   /// The sizes of a strip that is [height] tall before scaling.
@@ -53,7 +49,7 @@ class KeyboardBarMetrics {
     // The keycaps already sit half a row gap, plus any padding, below the bar.
     final gapToKeys =
         theme.effectiveVerticalKeySpacing / 2 +
-        theme.keyboardPadding.top * scope.scaleFactor;
+        theme.board.padding.top * scope.scaleFactor;
     final gap = min((space + gapToKeys) / 2, space);
     final (top, bottom) = switch (placement) {
       KeyboardBarPlacement.aboveKeys => (gap, space - gap),
@@ -85,7 +81,7 @@ class KeyboardBarMetrics {
 
   /// Room between the edges of the keyboard and the outer keycaps.
   static EdgeInsets keycapInsets(LayeredKeyboardScope scope) {
-    final padding = scope.theme.keyboardPadding * scope.scaleFactor;
+    final padding = scope.theme.board.padding * scope.scaleFactor;
     final gap = scope.theme.effectiveHorizontalKeySpacing;
     return EdgeInsets.only(
       left: padding.left + gap,
@@ -111,10 +107,23 @@ class KeyboardBarMetrics {
   /// Room at the ends of the bar, which lines the outer buttons up with the
   /// outer keycaps.
   final EdgeInsets padding;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardBarMetrics &&
+          other.scale == scale &&
+          other.height == height &&
+          other.buttonSize == buttonSize &&
+          other.buttonMargin == buttonMargin &&
+          other.padding == padding;
+
+  @override
+  int get hashCode =>
+      Object.hash(scale, height, buttonSize, buttonMargin, padding);
 }
 
 /// A strip of [KeyboardBarButton]s and other [children].
-@internal
 class KeyboardBar extends StatelessWidget {
   /// Creates a strip that is [height] tall before scaling.
   const KeyboardBar({
@@ -167,12 +176,12 @@ class _KeyboardBarScope extends InheritedWidget {
 /// [children].
 ///
 /// Its buttons are where those of the toolbar are, so a panel with
-/// `KeyboardPanel.keepsToolbar` off takes the toolbar's place without a jump.
+/// `KeyboardPanel.showToolbar` off takes the toolbar's place without a jump.
 /// The gap below them is part of the header, so content can follow right away.
 ///
 /// ```dart
 /// KeyboardPanel(
-///   keepsToolbar: false,
+///   showToolbar: false,
 ///   builder: (context, panel) => Column(
 ///     children: [
 ///       KeyboardPanelHeader(onBack: panel.close, title: 'Clipboard'),
@@ -227,7 +236,12 @@ class KeyboardPanelHeader extends StatelessWidget {
         if (title != null)
           Expanded(
             child: Padding(
-              padding: metrics.buttonMargin.copyWith(left: 8 * metrics.scale),
+              padding: EdgeInsetsDirectional.fromSTEB(
+                8 * metrics.scale,
+                metrics.buttonMargin.top,
+                metrics.buttonMargin.right,
+                metrics.buttonMargin.bottom,
+              ),
               child: Text(
                 title,
                 maxLines: 1,
@@ -249,6 +263,32 @@ class KeyboardPanelHeader extends StatelessWidget {
   }
 }
 
+/// The key a [KeyboardBarButton] below it reports to `KeyboardFeedback`.
+///
+/// The toolbar places one around the buttons it builds from its items,
+/// so each button's press is told about as a press of the item's key.
+/// Internal: not exported from `flutter_layered_keyboard.dart`.
+class KeyboardBarFeedbackScope extends InheritedWidget {
+  /// Creates a scope holding [feedbackKey] for the button in [child].
+  const KeyboardBarFeedbackScope({
+    super.key,
+    required this.feedbackKey,
+    required super.child,
+  });
+
+  /// The key `KeyboardFeedback` is told about.
+  final KeyBinding feedbackKey;
+
+  /// The feedback key above [context], or null for the plain noop key.
+  static KeyBinding? maybeOf(BuildContext context) => context
+      .getInheritedWidgetOfExactType<KeyboardBarFeedbackScope>()
+      ?.feedbackKey;
+
+  @override
+  bool updateShouldNotify(KeyboardBarFeedbackScope oldWidget) =>
+      feedbackKey != oldWidget.feedbackKey;
+}
+
 /// A button for the toolbar and the header of a panel.
 ///
 /// An icon is round and a text label is a pill. The fill says what the button
@@ -256,9 +296,9 @@ class KeyboardPanelHeader extends StatelessWidget {
 ///
 /// - An ordinary button, such as undo or clipboard, has no fill until it is
 ///   pressed or hovered.
-/// - A [selected] one, such as the current tab, has a light tint.
+/// - A [isSelected] one, such as the current tab, has a light tint.
 /// - A prominent one always has a fill. Keep it for going back and for the one
-///   main action of a bar, such as voice input. While [selected], for example
+///   main action of a bar, such as voice input. While [isSelected], for example
 ///   while recording, it takes the accent color.
 ///
 /// `KeyboardToolbar` makes its own from `KeyboardToolbarItem`s.
@@ -270,13 +310,11 @@ class KeyboardBarButton extends StatefulWidget {
     required this.onPressed,
     this.icon,
     this.label,
-    this.enabled = true,
-    this.selected = false,
+    this.isEnabled = true,
+    this.isSelected = false,
     this.isProminent = false,
     this.fill = 0,
-    @internal
-    this.feedbackKey = const KeyBinding(action: KeyboardAction.noop()),
-    @internal this.onHoldChanged,
+    this.onHoldChanged,
   }) : assert(icon != null || label != null, 'A button needs an icon or label');
 
   /// Spoken name of the button.
@@ -292,10 +330,10 @@ class KeyboardBarButton extends StatefulWidget {
   final String? label;
 
   /// Whether the button can be pressed.
-  final bool enabled;
+  final bool isEnabled;
 
   /// Whether the button is on, such as the current tab.
-  final bool selected;
+  final bool isSelected;
 
   /// Whether the button has a fill also at rest.
   final bool isProminent;
@@ -305,16 +343,11 @@ class KeyboardBarButton extends StatefulWidget {
   /// are affected.
   final double fill;
 
-  /// The key that `KeyboardFeedback` is told about.
-  @internal
-  final KeyBinding feedbackKey;
-
   /// Called as a pointer goes down on the button and leaves it, for a button
   /// that repeats.
   ///
   /// [onPressed] then runs only for screen readers and the keyboard, and the
   /// callbacks give the feedback.
-  @internal
   final ValueChanged<bool>? onHoldChanged;
 
   @override
@@ -325,14 +358,47 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
   bool _isPressed = false;
   bool _isFocused = false;
   bool _isHovered = false;
+  int? _holdPointer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_isFocused && !LayeredKeyboardScope.of(context).enableFocusNavigation) {
+      _isFocused = false;
+    }
+  }
+
+  @override
+  void didUpdateWidget(KeyboardBarButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_holdPointer != null &&
+        (!widget.isEnabled || widget.onHoldChanged == null)) {
+      _holdPointer = null;
+      _isPressed = false;
+      oldWidget.onHoldChanged?.call(false);
+    } else if (!widget.isEnabled && _isPressed) {
+      _isPressed = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_holdPointer != null) {
+      _holdPointer = null;
+      widget.onHoldChanged?.call(false);
+    }
+    super.dispose();
+  }
 
   void _press() {
-    if (!widget.enabled) return;
+    if (!widget.isEnabled) return;
     if (widget.onHoldChanged == null) {
       LayeredKeyboardScope.of(context).feedback.perform(
         KeyboardFeedbackEvent(
           KeyboardFeedbackType.press,
-          key: widget.feedbackKey,
+          key:
+              KeyboardBarFeedbackScope.maybeOf(context) ??
+              const KeyBinding(action: KeyboardAction.noop()),
         ),
       );
     }
@@ -347,17 +413,25 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
     if (mounted && _isHovered != value) setState(() => _isHovered = value);
   }
 
-  void _setHeld(bool value) {
-    if (value && !widget.enabled) return;
-    _setPressed(value);
-    widget.onHoldChanged!(value);
+  void _startHold(int pointer) {
+    if (!widget.isEnabled || _holdPointer != null) return;
+    _holdPointer = pointer;
+    _setPressed(true);
+    widget.onHoldChanged?.call(true);
   }
 
-  bool get _showHover => _isHovered && widget.enabled;
+  void _endHold(int pointer) {
+    if (_holdPointer != pointer) return;
+    _holdPointer = null;
+    _setPressed(false);
+    widget.onHoldChanged?.call(false);
+  }
+
+  bool get _showHover => _isHovered && widget.isEnabled;
 
   Color? _background(KeyboardTheme theme) {
-    final selected = widget.selected;
-    if (_isPressed && widget.enabled) {
+    final selected = widget.isSelected;
+    if (_isPressed && widget.isEnabled) {
       final pressed = switch ((widget.isProminent, selected)) {
         (true, true) => theme.primaryKeyPressedColor,
         (true, false) => theme.actionKeyPressedColor,
@@ -381,15 +455,15 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
   }
 
   Color _foreground(KeyboardTheme theme) {
-    final color = switch ((widget.isProminent, widget.selected)) {
+    final color = switch ((widget.isProminent, widget.isSelected)) {
       (true, true) when theme.primaryKeyColor != null =>
         theme.primaryKeyTextColor,
       (true, _) => theme.actionIconColor,
       (false, _) => null,
     };
-    final alpha = !widget.enabled
+    final alpha = !widget.isEnabled
         ? 0.3
-        : widget.isProminent || widget.selected || _showHover
+        : widget.isProminent || widget.isSelected || _showHover
         ? 1.0
         : 0.72;
     return (color ?? theme.textColor).withValues(alpha: alpha);
@@ -445,7 +519,7 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
                 style: TextStyle(
                   color: color,
                   fontSize: 14 * scale,
-                  fontWeight: widget.selected
+                  fontWeight: widget.isSelected
                       ? FontWeight.w600
                       : FontWeight.w500,
                   fontFamily: theme.keyTextStyle?.fontFamily,
@@ -468,15 +542,15 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
           )
         : Listener(
             behavior: HitTestBehavior.opaque,
-            onPointerDown: (_) => _setHeld(true),
-            onPointerUp: (_) => _setHeld(false),
-            onPointerCancel: (_) => _setHeld(false),
+            onPointerDown: (event) => _startHold(event.pointer),
+            onPointerUp: (event) => _endHold(event.pointer),
+            onPointerCancel: (event) => _endHold(event.pointer),
             child: button,
           );
 
     if (scope.enableFocusNavigation) {
       button = FocusableActionDetector(
-        enabled: widget.enabled,
+        enabled: widget.isEnabled,
         onShowFocusHighlight: (value) => setState(() => _isFocused = value),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
@@ -489,15 +563,15 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
 
     return Semantics(
       button: true,
-      enabled: widget.enabled,
-      selected: widget.selected,
+      enabled: widget.isEnabled,
+      selected: widget.isSelected,
       label: widget.semanticLabel,
       excludeSemantics: true,
-      onTap: widget.enabled ? _press : null,
+      onTap: widget.isEnabled ? _press : null,
       child: MouseRegion(
         onEnter: (_) => _setHovered(true),
         onExit: (_) => _setHovered(false),
-        cursor: widget.enabled
+        cursor: widget.isEnabled
             ? SystemMouseCursors.click
             : SystemMouseCursors.basic,
         child: button,

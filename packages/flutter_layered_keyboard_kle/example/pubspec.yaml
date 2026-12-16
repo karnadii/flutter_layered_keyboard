@@ -1,0 +1,24 @@
+name: flutter_layered_keyboard_kle_example
+description: A KLE layout written in Dart, shown in a KeymapView and exported.
+resolution: workspace
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.0
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_layered_keyboard: ^0.6.0-dev.1
+  flutter_layered_keyboard_kle: ^0.1.0-dev.2
+  material_ui: ^1.11.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

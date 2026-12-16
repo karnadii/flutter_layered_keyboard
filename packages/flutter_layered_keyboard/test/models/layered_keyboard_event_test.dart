@@ -11,7 +11,7 @@ void main() {
     }) {
       return LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: key,
+        binding: key,
         layerName: 'default',
         modifiers: modifiers,
         alternate: alternate,

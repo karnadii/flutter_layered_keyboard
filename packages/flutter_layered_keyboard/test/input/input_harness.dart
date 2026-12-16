@@ -33,10 +33,10 @@ List<String> recordPlatformTextInput(WidgetTester tester) {
 
 Widget inputApp({
   required Widget body,
-  bool enabled = true,
+  bool isEnabled = true,
   ValueChanged<bool>? onEnabledChanged,
   LayeredKeyboardKeyHandler? onKey,
-  TextInputHandler? textInputHandler,
+  InputComposer? composer,
   SuggestionProvider? suggestionProvider,
   KeyboardFeedback feedback = const KeyboardHapticFeedback(),
   GlobalKey<NavigatorState>? navigatorKey,
@@ -44,10 +44,10 @@ Widget inputApp({
   return MaterialApp(
     navigatorKey: navigatorKey,
     builder: (context, child) => LayeredKeyboardInput(
-      enabled: enabled,
+      isEnabled: isEnabled,
       onEnabledChanged: onEnabledChanged,
       onKey: onKey,
-      textInputHandler: textInputHandler,
+      composer: composer,
       suggestionProvider: suggestionProvider,
       feedback: feedback,
       child: child!,
@@ -59,12 +59,12 @@ Widget inputApp({
 Finder get keyboard => find.byType(LayeredKeyboard);
 
 Finder keyWhere(bool Function(KeyBinding key) test) => find.byWidgetPredicate(
-  (widget) => widget is LayeredKeyboardKey && test(widget.definition),
+  (widget) => widget is LayeredKeyboardKey && test(widget.binding),
 );
 
 Finder charKey(String value) => keyWhere(
   (key) => switch (key.action) {
-    CharacterAction(value: final v) => v == value,
+    CharacterAction(character: final v) => v == value,
     _ => false,
   },
 );
@@ -82,5 +82,5 @@ Future<void> press(WidgetTester tester, Finder key) async {
   await tester.pumpAndSettle();
 }
 
-KeyboardKeymap shownKeymap(WidgetTester tester) =>
+Keymap shownKeymap(WidgetTester tester) =>
     tester.widget<LayeredKeyboard>(keyboard).controller.keymap;

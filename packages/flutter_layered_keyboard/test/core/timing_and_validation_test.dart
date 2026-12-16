@@ -3,6 +3,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_geometry.dart';
 
 import '../controller/apply_event.dart';
@@ -10,7 +11,7 @@ import '../controller/apply_event.dart';
 void main() {
   group('Timing config', () {
     test('defaults preserve legacy behavior', () {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       expect(c.shiftLongPressDuration, const Duration(milliseconds: 600));
       expect(c.shiftDoubleTapTimeout, const Duration(milliseconds: 300));
       expect(c.repeatConfig, const KeyboardRepeatConfig());
@@ -33,14 +34,14 @@ void main() {
     test('fake clock controls double-tap window', () {
       var now = DateTime(2026, 1, 1);
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         clock: () => now,
       );
       const shift = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
-      c.tapKey(shift);
+      KeyboardRuntime.of(c).tapBinding(shift);
       expect(c.isShifted, isTrue);
       now = now.add(const Duration(milliseconds: 200));
-      c.tapKey(shift);
+      KeyboardRuntime.of(c).tapBinding(shift);
       expect(c.isCapsLocked, isTrue);
       c.dispose();
     });
@@ -48,14 +49,14 @@ void main() {
     test('double-tap outside window does not caps', () {
       var now = DateTime(2026, 1, 1);
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         clock: () => now,
         shiftDoubleTapTimeout: const Duration(milliseconds: 100),
       );
       const shift = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
-      c.tapKey(shift);
+      KeyboardRuntime.of(c).tapBinding(shift);
       now = now.add(const Duration(milliseconds: 200));
-      c.tapKey(shift);
+      KeyboardRuntime.of(c).tapBinding(shift);
       expect(c.isCapsLocked, isFalse);
       expect(c.isShifted, isFalse);
       c.dispose();
@@ -65,16 +66,16 @@ void main() {
       fakeAsync((async) {
         var now = DateTime(2026, 1, 1);
         final c = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
           shiftLongPressDuration: const Duration(milliseconds: 50),
           clock: () => now,
         );
         const shift = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
-        c.pressKey(shift);
+        KeyboardRuntime.of(c).pressBinding(shift);
         now = now.add(const Duration(milliseconds: 120));
         async.elapse(const Duration(milliseconds: 120));
         expect(c.isCapsLocked, isTrue);
-        c.releaseKey(shift);
+        KeyboardRuntime.of(c).releaseBinding(shift);
         c.dispose();
       });
     });
@@ -82,10 +83,10 @@ void main() {
 
   group('Text handling', () {
     test('OOB cursor clamped, reversed normalized', () {
-      final h = TextInputHandler();
+      final h = InputComposer();
       const ev = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
+        binding: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
@@ -97,10 +98,10 @@ void main() {
     });
 
     test('backspace deletes grapheme cluster', () {
-      final h = TextInputHandler();
+      final h = InputComposer();
       const ev = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.backspace()),
+        binding: KeyBinding(action: KeyboardAction.backspace()),
         layerName: 'default',
       );
       final r1 = h.applyEvent('a👨‍👩‍👧‍👦', ev);
@@ -110,16 +111,16 @@ void main() {
     });
 
     test('composing is adjusted by edits and preserved on move', () {
-      final h = TextInputHandler();
+      final h = InputComposer();
       const charEv = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
+        binding: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
       const leftEv = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.arrowLeft()),
+        binding: KeyBinding(action: KeyboardAction.arrowLeft()),
         layerName: 'default',
       );
       const value = TextEditingValue(
@@ -129,10 +130,10 @@ void main() {
       );
       // Typing at the end of the composing word extends it, instead of
       // clearing composing on every change.
-      final changed = h.applyEventToValue(value, charEv);
+      final changed = h.applyToValue(value, charEv);
       expect(changed.text, 'hix');
       expect(changed.composing, const TextRange(start: 0, end: 3));
-      final moved = h.applyEventToValue(value, leftEv);
+      final moved = h.applyToValue(value, leftEv);
       expect(moved.composing, value.composing);
       // An edit that overlaps the composing range still clears it.
       const inside = TextEditingValue(
@@ -140,33 +141,29 @@ void main() {
         selection: TextSelection.collapsed(offset: 1),
         composing: TextRange(start: 0, end: 2),
       );
-      expect(h.applyEventToValue(inside, charEv).composing, TextRange.empty);
+      expect(h.applyToValue(inside, charEv).composing, TextRange.empty);
     });
 
     test('tabSize clamped 1..8', () {
-      expect(TextInputHandler(tabSize: 0).tabSize, 1);
-      expect(TextInputHandler(tabSize: 100).tabSize, 8);
-      expect(TextInputHandler(tabSize: 2).tabSize, 2);
+      expect(InputComposer(tabSize: 0).tabSize, 1);
+      expect(InputComposer(tabSize: 100).tabSize, 8);
+      expect(InputComposer(tabSize: 2).tabSize, 2);
     });
   });
 
   group('Validation', () {
     test('empty keymap throws clear StateError', () {
-      const km = KeyboardKeymap(
-        name: 'empty',
-        layers: {},
-        defaultLayerName: 'default',
-      );
+      const km = Keymap(name: 'empty', layers: [], defaultLayerName: 'default');
       expect(() => km.defaultLayer, throwsStateError);
     });
 
     test('unknown LayerTo ignored', () {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       const bad = KeyBinding(
         action: KeyboardAction.layerTo('nope'),
         label: 'bad',
       );
-      c.tapKey(bad);
+      KeyboardRuntime.of(c).tapBinding(bad);
       expect(c.currentLayerName, 'default');
       c.dispose();
     });
@@ -199,9 +196,7 @@ void main() {
 
   group('Semantics + focus', () {
     testWidgets('keys expose button semantics with tap', (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -224,9 +219,7 @@ void main() {
     testWidgets('shift change updates label without parent rebuild hack', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -235,7 +228,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('a'), findsWidgets);
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       await tester.pump();

@@ -1,25 +1,22 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Cursor movement and auto-capitalization', () {
     late TextEditingController text;
-    late TextInputHandler handler;
+    late TextEditingControllerTarget target;
     late LayeredKeyboardController keyboard;
 
     setUp(() {
       text = TextEditingController();
-      handler = TextInputHandler();
-      keyboard = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-        onKeyEvent: (event) => handler.applyAndCapitalize(
-          text,
-          keyboard,
-          event,
-          textCapitalization: TextCapitalization.sentences,
-        ),
+      target = TextEditingControllerTarget(text);
+      keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+      keyboard.attachTarget(
+        target,
+        capitalization: TextCapitalization.sentences,
       );
     });
 
@@ -33,11 +30,19 @@ void main() {
         text: value,
         selection: TextSelection.collapsed(offset: offset),
       );
-      handler.syncAutoCapitalization(keyboard, text.value);
+      if (!keyboard.isCapsLocked) {
+        keyboard.setShift(
+          InputComposer.shouldCapitalize(
+            text.value,
+            textCapitalization: TextCapitalization.sentences,
+          ),
+          isAutomatic: true,
+        );
+      }
     }
 
     void tap(KeyboardAction action) =>
-        keyboard.tapKey(KeyBinding(action: action));
+        KeyboardRuntime.of(keyboard).tapBinding(KeyBinding(action: action));
 
     testWidgets('sliding the spacebar to the start leaves Shift off', (
       tester,
@@ -51,7 +56,7 @@ void main() {
               alignment: Alignment.bottomCenter,
               child: LayeredKeyboard(
                 controller: keyboard,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 spacebarLabel: 'English',
               ),
             ),
@@ -103,7 +108,7 @@ void main() {
 
     test('a manual Shift in the middle of a word survives cursor moves', () {
       placeCursor('hello', 3);
-      keyboard.tapKey(const KeyBinding.shift());
+      KeyboardRuntime.of(keyboard).tapBinding(const KeyBinding.shift());
 
       tap(const KeyboardAction.arrowLeft());
 

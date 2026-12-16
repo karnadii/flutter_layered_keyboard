@@ -14,14 +14,14 @@ void main() {
     label: 'b',
   );
 
-  KeyboardKeymap keymapWithSecondFlex(double secondFlex) => KeyboardKeymap(
+  Keymap keymapWithSecondFlex(double secondFlex) => Keymap(
     name: 'key-builder-test',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [firstKey, RowSpan(secondKey, secondFlex)],
       ]),
-    },
+    ],
   );
 
   Future<LayeredKeyboardController> pumpKeyboard(
@@ -40,11 +40,13 @@ void main() {
             width: 400,
             child: LayeredKeyboard(
               controller: controller,
-              width: 400,
-              minWidth: 400,
-              maxWidth: 400,
+              sizing: const KeyboardSizing.stretched(
+                width: 400,
+                minWidth: 400,
+                maxWidth: 400,
+              ),
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               keyBuilder: keyBuilder,
             ),
           ),
@@ -65,7 +67,7 @@ void main() {
     await pumpKeyboard(
       tester,
       secondFlex: 1,
-      keyBuilder: (context, definition, child) {
+      keyBuilder: (context, binding, child) {
         return Padding(padding: const EdgeInsets.all(2), child: child);
       },
     );
@@ -80,8 +82,8 @@ void main() {
     await pumpKeyboard(
       tester,
       secondFlex: 1,
-      keyBuilder: (context, definition, child) {
-        return Tooltip(message: 'tip-${definition.label}', child: child);
+      keyBuilder: (context, binding, child) {
+        return Tooltip(message: 'tip-${binding.label}', child: child);
       },
     );
 
@@ -95,8 +97,8 @@ void main() {
     await pumpKeyboard(
       tester,
       secondFlex: 1,
-      keyBuilder: (context, definition, child) {
-        return Semantics(label: 'wrap-${definition.label}', child: child);
+      keyBuilder: (context, binding, child) {
+        return Semantics(label: 'wrap-${binding.label}', child: child);
       },
     );
 
@@ -107,11 +109,11 @@ void main() {
   testWidgets('a plain builder widget honors KeyBinding.flex', (tester) async {
     Widget plainBuilder(
       BuildContext context,
-      KeyBinding definition,
+      KeyBinding binding,
       Widget child,
     ) {
       return ColoredBox(
-        key: ValueKey<String>(definition.label ?? ''),
+        key: ValueKey<String>(binding.label ?? ''),
         color: const Color(0xFF336699),
         child: const SizedBox(height: 40),
       );
@@ -142,13 +144,9 @@ void main() {
     expect(secondWidth / firstWidth, closeTo(2.0, 0.02));
   });
 
-  Widget plainBuilder(
-    BuildContext context,
-    KeyBinding definition,
-    Widget child,
-  ) {
+  Widget plainBuilder(BuildContext context, KeyBinding binding, Widget child) {
     return ColoredBox(
-      key: ValueKey<String>(definition.label ?? ''),
+      key: ValueKey<String>(binding.label ?? ''),
       color: const Color(0xFF336699),
       child: const SizedBox(height: 40),
     );
@@ -189,18 +187,18 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: Center(
-            child: LayeredKeyboardScope(
+            child: LayeredKeyboardScope.internal(
               controller: controller,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
               showPressPopups: false,
               enableFocusNavigation: false,
               scaleFactor: 1,
-              pressedKeys: pressed,
+              pressedBindings: pressed,
               child: const SizedBox(
                 width: 120,
                 height: 48,
-                child: LayeredKeyboardKey(definition: firstKey),
+                child: LayeredKeyboardKey(binding: firstKey),
               ),
             ),
           ),
@@ -234,7 +232,7 @@ void main() {
     await pumpKeyboard(
       tester,
       secondFlex: 1,
-      keyBuilder: (context, definition, child) {
+      keyBuilder: (context, binding, child) {
         return Expanded(child: child);
       },
     );

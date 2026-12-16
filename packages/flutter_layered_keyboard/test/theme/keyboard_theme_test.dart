@@ -5,7 +5,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 void main() {
   group('KeyboardTheme effective* fallbacks', () {
     const bare = KeyboardTheme(
-      backgroundColor: Color(0xFFF0F2F5),
+      board: KeyboardBoardTheme(backgroundColor: Color(0xFFF0F2F5)),
       keyColor: Color(0xFFE0E0E0),
       keyPressedColor: Color(0xFFC0C0C0),
       textColor: Color(0xFF000000),
@@ -30,16 +30,16 @@ void main() {
       expect(bare.effectiveFocus.border, isNull);
     });
 
-    test('bare theme resolves region colors from the keys', () {
-      expect(bare.effectiveRegion.backgroundColor, bare.keyColor);
-      expect(bare.effectiveRegion.pressedColor, bare.keyPressedColor);
-      expect(bare.effectiveRegion.border, bare.keyBorder);
-      expect(bare.effectiveRegion.borderRadius, bare.keyBorderRadius);
+    test('bare theme resolves sensor colors from the keys', () {
+      expect(bare.effectiveSensor.backgroundColor, bare.keyColor);
+      expect(bare.effectiveSensor.pressedColor, bare.keyPressedColor);
+      expect(bare.effectiveSensor.border, bare.keyBorder);
+      expect(bare.effectiveSensor.borderRadius, bare.keyBorderRadius);
     });
 
     test('fully specified sub-themes win over core-field fallbacks', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -57,7 +57,7 @@ void main() {
           scale: 1.2,
           textStyle: TextStyle(fontSize: 11),
         ),
-        region: KeyboardRegionTheme(
+        sensor: KeyboardSensorTheme(
           backgroundColor: Color(0xFF999999),
           pressedColor: Color(0xFFAAAAAA),
           border: BorderSide(color: Color(0xFFBBBBBB), width: 3),
@@ -78,7 +78,7 @@ void main() {
 
     test('partially specified sub-themes fall back per-field', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -103,7 +103,7 @@ void main() {
 
     test('focus keyColor falls back to keyPressedColor at 0.7 alpha', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -124,7 +124,7 @@ void main() {
       // apply — no analyzer suppression is needed.
       final colors = [0xFFFFFFFF, 0xFFE0E0E0, 0xFFC0C0C0, 0xFF000000];
       final theme = KeyboardTheme(
-        backgroundColor: Color(colors[0]),
+        board: KeyboardBoardTheme(backgroundColor: Color(colors[0])),
         keyColor: Color(colors[1]),
         keyPressedColor: Color(colors[2]),
         textColor: Color(colors[3]),
@@ -132,14 +132,37 @@ void main() {
 
       expect(theme.effectivePopup, same(theme.effectivePopup));
       expect(theme.effectiveFocus, same(theme.effectiveFocus));
-      expect(theme.effectiveRegion, same(theme.effectiveRegion));
+      expect(theme.effectiveSensor, same(theme.effectiveSensor));
       expect(theme.effectiveSuggestion, same(theme.effectiveSuggestion));
+    });
+
+    test('a transparent board reads as the keys it shows for marks', () {
+      const light = KeyboardTheme(
+        board: KeyboardBoardTheme(backgroundColor: Color(0x00000000)),
+        keyColor: Color(0xFFFFFFFF),
+        keyPressedColor: Color(0xFFDDDDDD),
+        textColor: Color(0xFF111111),
+      );
+      // A clear board has luminance 0 but is not dark: the light keys are
+      // what shows through it, so the mark takes the light palette.
+      expect(
+        light.effectiveMark.success.border!.color,
+        const Color(0xFF1E8E3E),
+      );
+
+      const dark = KeyboardTheme(
+        board: KeyboardBoardTheme(backgroundColor: Color(0x00000000)),
+        keyColor: Color(0xFF202020),
+        keyPressedColor: Color(0xFF303030),
+        textColor: Color(0xFFEEEEEE),
+      );
+      expect(dark.effectiveMark.success.border!.color, const Color(0xFF81C784));
     });
   });
 
   group('KeyboardSuggestionTheme', () {
     const bare = KeyboardTheme(
-      backgroundColor: Color(0xFFF0F2F5),
+      board: KeyboardBoardTheme(backgroundColor: Color(0xFFF0F2F5)),
       keyColor: Color(0xFFE0E0E0),
       keyPressedColor: Color(0xFFC0C0C0),
       textColor: Color(0xFF000000),
@@ -156,7 +179,7 @@ void main() {
 
     test('a set sub-theme wins over the fallbacks', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -223,12 +246,12 @@ void main() {
 
     test('every preset resolves a usable suggestion theme', () {
       for (final theme in <KeyboardTheme>[
-        KeyboardThemes.materialLight,
-        KeyboardThemes.materialDark,
-        KeyboardThemes.iosLight,
-        KeyboardThemes.iosDark,
-        KeyboardThemes.windowsLight,
-        KeyboardThemes.windowsDark,
+        KeyboardTheme.materialLight,
+        KeyboardTheme.materialDark,
+        KeyboardTheme.iosLight,
+        KeyboardTheme.iosDark,
+        KeyboardTheme.windowsLight,
+        KeyboardTheme.windowsDark,
       ]) {
         expect(theme.effectiveSuggestion.textColor, isNotNull);
         expect(theme.effectiveSuggestion.emphasisTextColor, isNotNull);
@@ -237,8 +260,8 @@ void main() {
     });
   });
 
-  group('KeyboardRegionTheme', () {
-    const base = KeyboardRegionTheme(
+  group('KeyboardSensorTheme', () {
+    const base = KeyboardSensorTheme(
       backgroundColor: Color(0xFF101010),
       pressedColor: Color(0xFF202020),
       border: BorderSide(color: Color(0xFF303030)),
@@ -246,14 +269,14 @@ void main() {
     );
 
     test('the control colours take part in copyWith, equality and lerp', () {
-      const other = KeyboardRegionTheme(
+      const other = KeyboardSensorTheme(
         accentColor: Color(0xFF100000),
         onAccentColor: Color(0xFF200000),
         controlColor: Color(0xFF300000),
         trackColor: Color(0xFF400000),
         markColor: Color(0xFF500000),
       );
-      final copy = const KeyboardRegionTheme().copyWith(
+      final copy = const KeyboardSensorTheme().copyWith(
         accentColor: other.accentColor,
         onAccentColor: other.onAccentColor,
         controlColor: other.controlColor,
@@ -262,23 +285,23 @@ void main() {
       );
       expect(copy, other);
       expect(copy.hashCode, other.hashCode);
-      expect(copy, isNot(const KeyboardRegionTheme()));
-      final end = KeyboardRegionTheme.lerp(base, other, 1);
+      expect(copy, isNot(const KeyboardSensorTheme()));
+      final end = KeyboardSensorTheme.lerp(base, other, 1);
       expect(end.accentColor, other.accentColor);
       expect(end.markColor, other.markColor);
     });
 
     test('the resolved accent is the primary key colour', () {
-      const theme = KeyboardThemes.materialLight;
-      expect(theme.effectiveRegion.accentColor, theme.primaryKeyColor);
-      expect(theme.effectiveRegion.onAccentColor, theme.primaryKeyTextColor);
+      const theme = KeyboardTheme.materialLight;
+      expect(theme.effectiveSensor.accentColor, theme.primaryKeyColor);
+      expect(theme.effectiveSensor.onAccentColor, theme.primaryKeyTextColor);
     });
 
     test('a raised control stands out from the plate in a dark theme', () {
-      final region = KeyboardThemes.materialDark.effectiveRegion;
+      final sensorTheme = KeyboardTheme.materialDark.effectiveSensor;
       expect(
-        region.controlColor!.computeLuminance(),
-        greaterThan(region.backgroundColor!.computeLuminance()),
+        sensorTheme.controlColor!.computeLuminance(),
+        greaterThan(sensorTheme.backgroundColor!.computeLuminance()),
       );
     });
 
@@ -293,7 +316,7 @@ void main() {
     test('compares by value', () {
       expect(
         base,
-        const KeyboardRegionTheme(
+        const KeyboardSensorTheme(
           backgroundColor: Color(0xFF101010),
           pressedColor: Color(0xFF202020),
           border: BorderSide(color: Color(0xFF303030)),
@@ -307,13 +330,13 @@ void main() {
     });
 
     test('lerp moves between the values', () {
-      const other = KeyboardRegionTheme(
+      const other = KeyboardSensorTheme(
         backgroundColor: Color(0xFF303030),
         pressedColor: Color(0xFF404040),
         border: BorderSide(color: Color(0xFF505050), width: 3),
         borderRadius: BorderRadius.all(Radius.circular(14)),
       );
-      final half = KeyboardRegionTheme.lerp(base, other, 0.5);
+      final half = KeyboardSensorTheme.lerp(base, other, 0.5);
       expect(
         half.backgroundColor,
         Color.lerp(base.backgroundColor, other.backgroundColor, 0.5),
@@ -327,8 +350,190 @@ void main() {
         half.borderRadius,
         BorderRadiusGeometry.lerp(base.borderRadius, other.borderRadius, 0.5),
       );
-      expect(KeyboardRegionTheme.lerp(base, other, 0), base);
-      expect(KeyboardRegionTheme.lerp(base, other, 1), other);
+      expect(KeyboardSensorTheme.lerp(base, other, 0), base);
+      expect(KeyboardSensorTheme.lerp(base, other, 1), other);
     });
   });
+
+  group('theme extensions', () {
+    const bare = KeyboardTheme(
+      board: KeyboardBoardTheme(backgroundColor: Color(0xFFF0F2F5)),
+      keyColor: Color(0xFFE0E0E0),
+      keyPressedColor: Color(0xFFC0C0C0),
+      textColor: Color(0xFF000000),
+    );
+
+    test('extensions register by type and read back by type', () {
+      const tokens = _TestTokens(color: Color(0xFF112233), gap: 4);
+      final theme = bare.copyWith(extensions: {_TestTokens: tokens});
+      expect(theme.extension<_TestTokens>(), tokens);
+      expect(theme.extension<_MissingTokens>(), isNull);
+      expect(bare.extension<_TestTokens>(), isNull);
+      expect(
+        theme
+            .copyWith(keyColor: const Color(0xFF000000))
+            .extension<_TestTokens>(),
+        tokens,
+      );
+      expect(theme.copyWith(extensions: {}).extension<_TestTokens>(), isNull);
+    });
+
+    test('extensions take part in equality and hashing', () {
+      const tokens = _TestTokens(color: Color(0xFF112233), gap: 4);
+      final theme = bare.copyWith(extensions: {_TestTokens: tokens});
+      final same = bare.copyWith(
+        extensions: {
+          _TestTokens: const _TestTokens(color: Color(0xFF112233), gap: 4),
+        },
+      );
+      final other = bare.copyWith(
+        extensions: {
+          _TestTokens: const _TestTokens(color: Color(0xFF445566), gap: 4),
+        },
+      );
+      expect(theme, same);
+      expect(theme.hashCode, same.hashCode);
+      expect(theme, isNot(other));
+      expect(bare.copyWith().extensions, isEmpty);
+    });
+
+    test('lerp blends extensions by type and switches lone ones', () {
+      const fromTokens = _TestTokens(color: Color(0xFF000000), gap: 0);
+      const toTokens = _TestTokens(color: Color(0xFFFFFFFF), gap: 10);
+      const lone = _MissingTokens(size: 3);
+      final from = bare.copyWith(
+        extensions: {_TestTokens: fromTokens, _MissingTokens: lone},
+      );
+      final to = bare.copyWith(extensions: {_TestTokens: toTokens});
+
+      final start = KeyboardTheme.lerp(from, to, 0);
+      expect(start.extension<_TestTokens>()!.color, fromTokens.color);
+      expect(start.extension<_TestTokens>()!.gap, 0);
+      expect(start.extension<_MissingTokens>(), lone);
+
+      final middle = KeyboardTheme.lerp(from, to, 0.5);
+      expect(
+        middle.extension<_TestTokens>()!.color,
+        Color.lerp(fromTokens.color, toTokens.color, 0.5),
+      );
+      expect(middle.extension<_TestTokens>()!.gap, 5);
+      expect(middle.extension<_MissingTokens>(), isNull);
+
+      final end = KeyboardTheme.lerp(from, to, 1);
+      expect(end.extension<_TestTokens>(), toTokens);
+      expect(end.extension<_MissingTokens>(), isNull);
+
+      expect(KeyboardTheme.lerp(from, from, 0.5), from);
+      expect(KeyboardTheme.lerp(null, null, 0.5), KeyboardTheme.materialLight);
+      expect(KeyboardTheme.lerp(null, to, 0).extension<_TestTokens>(), isNull);
+    });
+  });
+
+  group('effectivePopup and lerp regressions', () {
+    test('effectivePopup preserves itemScale, minItemSize, padding, and '
+        'screenMargin', () {
+      final theme = KeyboardTheme.materialLight.copyWith(
+        popup: const KeyboardPopupTheme(
+          itemScale: 1.4,
+          minItemSize: 48,
+          padding: 14,
+          screenMargin: 12,
+        ),
+      );
+      final resolved = theme.effectivePopup;
+      expect(resolved.itemScale, 1.4);
+      expect(resolved.minItemSize, 48);
+      expect(resolved.padding, 14);
+      expect(resolved.screenMargin, 12);
+    });
+
+    test('null/null border lerps preserve null', () {
+      expect(
+        KeyStyle.lerp(
+          const KeyStyle(),
+          const KeyStyle(color: Color(0xFF111111)),
+          0.5,
+        ).border,
+        isNull,
+      );
+      expect(
+        KeyboardSensorTheme.lerp(
+          const KeyboardSensorTheme(),
+          const KeyboardSensorTheme(backgroundColor: Color(0xFF111111)),
+          0.5,
+        ).border,
+        isNull,
+      );
+      expect(
+        KeyGroupTheme.lerp(
+          const KeyGroupTheme(),
+          const KeyGroupTheme(plateColor: Color(0xFF111111)),
+          0.5,
+        ).plateBorder,
+        isNull,
+      );
+    });
+
+    test('KeyboardMarkTheme.lerp toward null lerps to empty styles', () {
+      const a = KeyboardMarkTheme(
+        selected: KeyStyle(color: Color(0xFF112233)),
+        success: KeyStyle(color: Color(0xFF223344)),
+        warning: KeyStyle(color: Color(0xFF334455)),
+        muted: KeyStyle(color: Color(0xFF445566)),
+      );
+      final atEnd = KeyboardMarkTheme.lerp(a, null, 1.0)!;
+      expect(atEnd.selected.color!.a, 0);
+      expect(atEnd.success.color!.a, 0);
+      expect(atEnd.warning.color!.a, 0);
+      expect(atEnd.muted.color!.a, 0);
+    });
+  });
+}
+
+/// Tokens a host might register on a theme.
+class _TestTokens extends KeyboardThemeExtension<_TestTokens> {
+  const _TestTokens({required this.color, required this.gap});
+
+  final Color color;
+  final double gap;
+
+  @override
+  _TestTokens copyWith({Color? color, double? gap}) =>
+      _TestTokens(color: color ?? this.color, gap: gap ?? this.gap);
+
+  @override
+  _TestTokens lerp(_TestTokens other, double t) => _TestTokens(
+    color: Color.lerp(color, other.color, t)!,
+    gap: gap + (other.gap - gap) * t,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _TestTokens && other.color == color && other.gap == gap;
+
+  @override
+  int get hashCode => Object.hash(color, gap);
+}
+
+/// A second kind of host tokens, for lone-extension lerps.
+class _MissingTokens extends KeyboardThemeExtension<_MissingTokens> {
+  const _MissingTokens({required this.size});
+
+  final double size;
+
+  @override
+  _MissingTokens copyWith({double? size}) =>
+      _MissingTokens(size: size ?? this.size);
+
+  @override
+  _MissingTokens lerp(_MissingTokens other, double t) =>
+      _MissingTokens(size: size + (other.size - size) * t);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is _MissingTokens && other.size == size;
+
+  @override
+  int get hashCode => size.hashCode;
 }

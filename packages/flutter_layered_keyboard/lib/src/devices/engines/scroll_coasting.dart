@@ -45,9 +45,14 @@ class ScrollCoasting {
   /// down. Scrolling inverts it where it needs to, as it does for a moving
   /// finger.
   void start({required double velocityX, required double velocityY}) {
+    if (!velocityX.isFinite || !velocityY.isFinite) {
+      stop();
+      return;
+    }
     _velocityX = velocityX;
     _velocityY = velocityY;
-    if (speed < stopSpeed) stop();
+    final currentSpeed = speed;
+    if (!currentSpeed.isFinite || currentSpeed < stopSpeed) stop();
   }
 
   /// Stops at once.
@@ -65,7 +70,8 @@ class ScrollCoasting {
     final travel = (x: _velocityX * seconds, y: _velocityY * seconds);
     _velocityX *= decay;
     _velocityY *= decay;
-    if (speed < stopSpeed) stop();
+    final currentSpeed = speed;
+    if (!currentSpeed.isFinite || currentSpeed < stopSpeed) stop();
     return travel;
   }
 

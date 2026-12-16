@@ -10,17 +10,17 @@ import 'keyboard_harness.dart';
 void main() {
   const panelKey = Key('panel');
 
-  KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
+  Keymap twoLayerKeymap() => Keymap(
     name: 'test',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
-        [KeyBinding.char('a', label: 'a')],
+    layers: [
+      KeyboardLayer.rows('default', [
+        [KeyBinding.character('a', label: 'a')],
       ]),
-      'numbers': KeyboardLayer.rows('numbers', [
-        [KeyBinding.char('1', label: 'one')],
+      KeyboardLayer.rows('numbers', [
+        [KeyBinding.character('1', label: 'one')],
       ]),
-    },
+    ],
   );
 
   Future<LayeredKeyboardController> pumpKeyboard(
@@ -28,7 +28,7 @@ void main() {
     required Map<String, KeyboardPanel> panels,
     Widget? toolbar,
     double? height,
-    KeyboardKeymap? keymap,
+    Keymap? keymap,
     bool enableFocusNavigation = false,
   }) async {
     final controller = LayeredKeyboardController(
@@ -39,23 +39,25 @@ void main() {
       tester,
       LayeredKeyboard(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
+        theme: KeyboardTheme.materialLight,
         feedback: KeyboardFeedback.none,
         panels: panels,
         toolbar: toolbar,
-        height: height,
-        enableFocusNavigation: enableFocusNavigation,
+        sizing: KeyboardSizing.stretched(height: height),
+        behavior: KeyboardBehavior(
+          enableFocusNavigation: enableFocusNavigation,
+        ),
       ),
     );
     return controller;
   }
 
   KeyboardPanel placeholderPanel({
-    bool keepsToolbar = true,
+    bool showToolbar = true,
     String? keyLayerName,
     String? semanticLabel,
   }) => KeyboardPanel(
-    keepsToolbar: keepsToolbar,
+    showToolbar: showToolbar,
     keyLayerName: keyLayerName,
     semanticLabel: semanticLabel,
     builder: (context, panel) => ColoredBox(
@@ -102,12 +104,12 @@ void main() {
       expect(find.text('panel symbols'), findsOneWidget);
     });
 
-    testWidgets('without keepsToolbar the toolbar is gone and the panel '
+    testWidgets('without showToolbar the toolbar is gone and the panel '
         'takes its room in a keyboard of fixed height', (tester) async {
       final controller = await pumpKeyboard(
         tester,
         height: 300,
-        panels: {'symbols': placeholderPanel(keepsToolbar: false)},
+        panels: {'symbols': placeholderPanel(showToolbar: false)},
         toolbar: const KeyboardToolbar(
           items: [
             KeyboardToolbarItem(
@@ -120,7 +122,7 @@ void main() {
       );
       expect(find.byType(KeyboardToolbar), findsOneWidget);
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(find.byType(KeyboardToolbar), findsNothing);
@@ -141,7 +143,7 @@ void main() {
         panels: {'symbols': placeholderPanel(keyLayerName: 'numbers')},
       );
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(find.text('panel symbols'), findsOneWidget);
@@ -159,7 +161,7 @@ void main() {
         panels: {'symbols': placeholderPanel(keyLayerName: 'missing')},
       );
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(find.text('panel symbols'), findsOneWidget);
@@ -171,11 +173,11 @@ void main() {
         tester,
         panels: {'symbols': placeholderPanel()},
       );
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
       expect(find.byKey(panelKey), findsOneWidget);
 
-      controller.keymap = UsEnKeymap.defaultKeymap;
+      controller.keymap = UsEnKeymap.standard;
       await tester.pumpAndSettle();
 
       expect(find.byKey(panelKey), findsNothing);
@@ -189,34 +191,34 @@ void main() {
         tester,
         panels: {'symbols': placeholderPanel()},
       );
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       await pumpHosted(
         tester,
         LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           feedback: KeyboardFeedback.none,
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(controller.hasOpenPanel, isFalse);
+      expect(controller.panels.hasOpenPanel, isFalse);
       expect(find.byType(LayeredKeyboardKey), findsWidgets);
     });
 
-    testWidgets('without keepsToolbar a keyboard sized to its content keeps '
+    testWidgets('without showToolbar a keyboard sized to its content keeps '
         'its height', (tester) async {
       final controller = await pumpKeyboard(
         tester,
-        panels: {'symbols': placeholderPanel(keepsToolbar: false)},
+        panels: {'symbols': placeholderPanel(showToolbar: false)},
         // Not a KeyboardToolbar, so its height is only known once laid out.
         toolbar: const SizedBox(height: 56, width: double.infinity),
       );
       final heightBefore = columnHeight(tester);
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(columnHeight(tester), heightBefore);
@@ -235,7 +237,7 @@ void main() {
             textDirection: TextDirection.ltr,
             child: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
               panels: {'symbols': placeholderPanel()},
             ),
@@ -244,7 +246,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pump();
 
       expect(tester.hasRunningAnimations, isFalse);
@@ -259,7 +261,7 @@ void main() {
         enableFocusNavigation: true,
       );
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       final panelScope = tester.widget<FocusScope>(
@@ -278,7 +280,7 @@ void main() {
       builder: (context, child) => LayeredKeyboardInput(
         keyboardBuilder: (context, details) => LayeredKeyboard(
           controller: details.controller,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           feedback: KeyboardFeedback.none,
           panels: panels,
         ),
@@ -306,7 +308,7 @@ void main() {
         tester.element(find.byType(TextField)),
       ).controller;
 
-      controller.openPanel('search');
+      controller.panels.open('search');
       await tester.pumpAndSettle();
       expect(find.text('search:'), findsOneWidget);
 
@@ -314,7 +316,7 @@ void main() {
       expect(find.text('search:a'), findsOneWidget);
       expect(fieldText(tester), isEmpty);
 
-      controller.closePanel();
+      controller.panels.close();
       await tester.pumpAndSettle();
       await press(tester, charKey('a').first);
 
@@ -335,12 +337,12 @@ void main() {
       final controller = LayeredKeyboardInput.of(
         tester.element(find.byType(TextField)),
       ).controller;
-      controller.openPanel('search');
+      controller.panels.open('search');
       await tester.pumpAndSettle();
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(controller.hasOpenPanel, isFalse);
+      expect(controller.panels.hasOpenPanel, isFalse);
       expect(keyboard, findsOneWidget);
 
       await tester.binding.handlePopRoute();
@@ -362,11 +364,11 @@ void main() {
         tester,
         panels: {'symbols': placeholderPanel(semanticLabel: 'Symbols')},
       );
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
       expect(announcements, ['Symbols panel opened']);
 
-      controller.closePanel();
+      controller.panels.close();
       await tester.pumpAndSettle();
       expect(announcements, ['Symbols panel opened', 'Symbols panel closed']);
     });
@@ -384,7 +386,7 @@ void main() {
           ),
         },
       );
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(find.bySemanticsLabel('Symbols grid'), findsOneWidget);
