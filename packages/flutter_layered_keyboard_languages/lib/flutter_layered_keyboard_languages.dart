@@ -1,8 +1,7 @@
 /// Language definitions for `flutter_layered_keyboard`.
 ///
 /// The package adds the letter layouts, localized keyboard strings and input
-/// stages of Indonesian, Spanish, French, German, Portuguese, Arabic and
-/// Korean to the core's engine:
+/// stages of a growing catalog of languages to the core's engine:
 ///
 /// ```dart
 /// import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
@@ -21,3 +20,5 @@ library;
 
 export 'src/keyboard_languages.dart';
 export 'src/korean/hangul_stage.dart';
+export 'src/stages/dead_key_stage.dart';
+export 'src/vietnamese/telex_stage.dart';

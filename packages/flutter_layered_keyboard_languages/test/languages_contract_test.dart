@@ -93,7 +93,7 @@ void main() {
     });
 
     test('Latin languages reach @ . / : on their email and URL keymaps', () {
-      final latinIds = {'id', 'es', 'fr', 'de', 'pt'};
+      final latinIds = {'id', 'es', 'fr', 'de', 'pt', 'tr', 'pl'};
       for (final language in KeyboardLanguages.all) {
         if (!latinIds.contains(language.id)) continue;
         final email = language.emailKeymap;
@@ -131,6 +131,9 @@ void main() {
       }
       expect(KeyboardLanguages.korean.createInputStages(), [
         isA<HangulStage>(),
+      ]);
+      expect(KeyboardLanguages.vietnamese.createInputStages(), [
+        isA<TelexStage>(),
       ]);
     });
 

@@ -12,7 +12,25 @@ void main() {
       expect(registry.languages, isNot(same(KeyboardLanguages.all)));
       expect(
         [for (final language in registry.languages) language.id],
-        ['en', 'id', 'es', 'fr', 'de', 'pt', 'ar', 'ko'],
+        [
+          'en',
+          'id',
+          'es',
+          'fr',
+          'de',
+          'pt',
+          'ar',
+          'ko',
+          'ru',
+          'uk',
+          'el',
+          'he',
+          'tr',
+          'pl',
+          'fa',
+          'ur',
+          'vi',
+        ],
       );
     });
 

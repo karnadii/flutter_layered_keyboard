@@ -3,10 +3,19 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'arabic/arabic_language.dart';
 import 'french/french_language.dart';
 import 'german/german_language.dart';
+import 'greek/greek_language.dart';
+import 'hebrew/hebrew_language.dart';
 import 'indonesian/indonesian_language.dart';
 import 'korean/korean_language.dart';
+import 'persian/persian_language.dart';
+import 'polish/polish_language.dart';
 import 'portuguese/portuguese_language.dart';
+import 'russian/russian_language.dart';
 import 'spanish/spanish_language.dart';
+import 'turkish/turkish_language.dart';
+import 'ukrainian/ukrainian_language.dart';
+import 'urdu/urdu_language.dart';
+import 'vietnamese/vietnamese_language.dart';
 
 /// The languages of `flutter_layered_keyboard_languages`, as a catalog.
 ///
@@ -46,6 +55,34 @@ abstract final class KeyboardLanguages {
   /// Korean: two-set Hangul jamo with the Hangul composing stage.
   static final KeyboardLanguage korean = koreanLanguage;
 
+  /// Russian: ЙЦУКЕН Cyrillic with `ё` and `ъ` on a long press.
+  static final KeyboardLanguage russian = russianLanguage;
+
+  /// Ukrainian: ЙЦУКЕН Cyrillic with `ї`, `є` in place and `ґ` on a long press.
+  static final KeyboardLanguage ukrainian = ukrainianLanguage;
+
+  /// Greek: the standard Greek rows with tonos and diaeresis on a long press.
+  static final KeyboardLanguage greek = greekLanguage;
+
+  /// Hebrew: right-to-left Hebrew letters without Shift.
+  static final KeyboardLanguage hebrew = hebrewLanguage;
+
+  /// Turkish: Turkish QWERTY with Turkish casing.
+  static final KeyboardLanguage turkish = turkishLanguage;
+
+  /// Polish: QWERTY with the Polish diacritics on a long press.
+  static final KeyboardLanguage polish = polishLanguage;
+
+  /// Persian: right-to-left Persian letters without Shift.
+  static final KeyboardLanguage persian = persianLanguage;
+
+  /// Urdu: right-to-left Urdu letters without Shift.
+  static final KeyboardLanguage urdu = urduLanguage;
+
+  /// Vietnamese: QWERTY with Vietnamese letters on a long press and a Telex
+  /// composing stage.
+  static final KeyboardLanguage vietnamese = vietnameseLanguage;
+
   /// Every language in picker order, US English first.
   static List<KeyboardLanguage> get all => [
     english,
@@ -56,6 +93,15 @@ abstract final class KeyboardLanguages {
     portuguese,
     arabic,
     korean,
+    russian,
+    ukrainian,
+    greek,
+    hebrew,
+    turkish,
+    polish,
+    persian,
+    urdu,
+    vietnamese,
   ];
 
   /// A registry of [all], falling back to US English.

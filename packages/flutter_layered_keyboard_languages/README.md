@@ -4,9 +4,9 @@
 
 Language definitions for
 [`flutter_layered_keyboard`](https://github.com/karnadii/flutter_layered_keyboard):
-letter layouts, localized keyboard strings and input stages for Indonesian,
-Spanish, French, German, Portuguese, Arabic and Korean. Core ships US English
-as its safe fallback; this package adds the rest of the catalog.
+letter layouts, localized keyboard strings and input stages for a growing
+catalog of languages. Core ships US English as its safe fallback; this package
+adds the rest of the catalog.
 
 > **Pre-1.0.** The API may still change in breaking ways. This package is
 > developed beside the core and depends on a pre-release of it.
@@ -56,6 +56,15 @@ persisted.
 | Portuguese | `pt` | QWERTY | `ç`, `ã`, `õ` |
 | Arabic | `ar` | Arabic | Right to left, no Shift |
 | Korean | `ko` | 두벌식 | Hangul stage composes syllables |
+| Russian | `ru` | ЙЦУКЕН | `ё`, `ъ` on long press |
+| Ukrainian | `uk` | ЙЦУКЕН | `ї`, `є` in place, `ґ`, `'` on long press |
+| Greek | `el` | Greek | Tonos and diaeresis on long press |
+| Hebrew | `he` | Hebrew | Right to left, no Shift |
+| Turkish | `tr` | Turkish Q | Turkish casing (`i` → `İ`, `ı` → `I`) |
+| Polish | `pl` | QWERTY | Polish diacritics on long press |
+| Persian | `fa` | ISIRI 9147 | Right to left, no Shift, half-space on long press |
+| Urdu | `ur` | Urdu | Right to left, no Shift, extra letters on long press |
+| Vietnamese | `vi` | QWERTY | Telex stage composes marks and tones |
 
 Latin languages also carry email, URL and password layouts derived from
 their letters with `EmailKeymap.from`, `UrlKeymap.from` and
@@ -67,6 +76,23 @@ its own `InputComposer`:
 
 ```dart
 final composer = InputComposer(stages: [HangulStage()]);
+```
+
+`DeadKeyStage` is the other composer, exported for languages that use dead
+keys. It is data driven: a table maps each dead key to the characters it
+composes with, and an uppercase base falls back to its lowercase entry.
+
+```dart
+final composer = InputComposer(
+  stages: [
+    DeadKeyStage(
+      combinations: const {
+        '´': {'a': 'á', 'e': 'é', 'o': 'ó'},
+        '`': {'a': 'à', 'e': 'è'},
+      },
+    ),
+  ],
+);
 ```
 
 ## Example

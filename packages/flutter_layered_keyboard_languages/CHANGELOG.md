@@ -16,3 +16,11 @@ In development and not yet published. Follows the core package to
 - Localized `KeyboardStrings` for every language, including the language
   picker's follow-system row (`followSystem`).
 - `HangulStage` moved here from core, composing Korean jamo into syllables.
+- More languages: Russian, Ukrainian, Greek, Hebrew (right to left, no
+  Shift), Turkish (Turkish casing), Polish, Persian and Urdu (both right to
+  left, no Shift), each with its letter layout, localized strings and Latin
+  field layouts where the script is Latin.
+- `DeadKeyStage`, a data-driven composer for dead keys, exported for hosts
+  and languages that need one.
+- Vietnamese with `TelexStage`, composing Vietnamese marks and tones from
+  ASCII keystrokes.

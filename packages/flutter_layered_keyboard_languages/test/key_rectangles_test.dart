@@ -20,6 +20,15 @@ final _keymaps = <String, Keymap>{
   'portuguese': KeyboardLanguages.portuguese.resolvedTextKeymap!,
   'arabic': KeyboardLanguages.arabic.resolvedTextKeymap!,
   'korean': KeyboardLanguages.korean.resolvedTextKeymap!,
+  'russian': KeyboardLanguages.russian.resolvedTextKeymap!,
+  'ukrainian': KeyboardLanguages.ukrainian.resolvedTextKeymap!,
+  'greek': KeyboardLanguages.greek.resolvedTextKeymap!,
+  'hebrew': KeyboardLanguages.hebrew.resolvedTextKeymap!,
+  'turkish': KeyboardLanguages.turkish.resolvedTextKeymap!,
+  'polish': KeyboardLanguages.polish.resolvedTextKeymap!,
+  'persian': KeyboardLanguages.persian.resolvedTextKeymap!,
+  'urdu': KeyboardLanguages.urdu.resolvedTextKeymap!,
+  'vietnamese': KeyboardLanguages.vietnamese.resolvedTextKeymap!,
 };
 
 void main() {
