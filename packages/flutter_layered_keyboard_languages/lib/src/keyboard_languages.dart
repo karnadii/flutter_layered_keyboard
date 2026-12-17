@@ -15,6 +15,9 @@ import 'polish/polish_language.dart';
 import 'portuguese/portuguese_language.dart';
 import 'russian/russian_language.dart';
 import 'spanish/spanish_language.dart';
+import 'tamil/tamil_language.dart';
+import 'telugu/telugu_language.dart';
+import 'thai/thai_language.dart';
 import 'turkish/turkish_language.dart';
 import 'ukrainian/ukrainian_language.dart';
 import 'urdu/urdu_language.dart';
@@ -95,6 +98,15 @@ abstract final class KeyboardLanguages {
   /// Bengali: the Bangla InScript rows, typed directly.
   static final KeyboardLanguage bengali = bengaliLanguage;
 
+  /// Tamil: the Tamil InScript rows, typed directly.
+  static final KeyboardLanguage tamil = tamilLanguage;
+
+  /// Telugu: the Telugu InScript rows, typed directly.
+  static final KeyboardLanguage telugu = teluguLanguage;
+
+  /// Thai: the Kedmanee rows, typed directly.
+  static final KeyboardLanguage thai = thaiLanguage;
+
   /// Every language in picker order, US English first.
   static List<KeyboardLanguage> get all => [
     english,
@@ -117,6 +129,9 @@ abstract final class KeyboardLanguages {
     japanese,
     hindi,
     bengali,
+    tamil,
+    telugu,
+    thai,
   ];
 
   /// A registry of [all], falling back to US English.

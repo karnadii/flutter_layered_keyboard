@@ -32,6 +32,9 @@ final _keymaps = <String, Keymap>{
   'japanese': KeyboardLanguages.japanese.resolvedTextKeymap!,
   'hindi': KeyboardLanguages.hindi.resolvedTextKeymap!,
   'bengali': KeyboardLanguages.bengali.resolvedTextKeymap!,
+  'tamil': KeyboardLanguages.tamil.resolvedTextKeymap!,
+  'telugu': KeyboardLanguages.telugu.resolvedTextKeymap!,
+  'thai': KeyboardLanguages.thai.resolvedTextKeymap!,
 };
 
 void main() {

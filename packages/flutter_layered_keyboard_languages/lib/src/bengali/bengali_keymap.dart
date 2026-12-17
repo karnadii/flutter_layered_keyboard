@@ -54,4 +54,6 @@ final LetterKeymap bengaliKeymap = LetterKeymap(
   ],
   comma: const KeyBinding(action: KeyboardAction.character(',')),
   period: const KeyBinding(action: KeyboardAction.character('।')),
+  hasShiftKey: false,
+  showDigitHints: false,
 );

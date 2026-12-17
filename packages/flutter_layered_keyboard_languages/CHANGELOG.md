@@ -30,3 +30,5 @@ In development and not yet published. Follows the core package to
   of the script's letters on long press.
 - Bengali, a direct Bengali InScript layout with the remaining letters,
   nukta forms and common conjuncts on long press.
+- Tamil and Telugu, direct InScript layouts, and Thai, a direct Kedmanee
+  layout across four rows, each with its remaining letters on long press.

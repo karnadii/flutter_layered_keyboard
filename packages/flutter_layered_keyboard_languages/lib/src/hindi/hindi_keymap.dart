@@ -56,4 +56,6 @@ final LetterKeymap hindiKeymap = LetterKeymap(
   rows: [_keys('ौैाीूबहगदजड'), _keys('ोे्िुपरकतचट'), _keys('ॉंमनवलसय')],
   comma: const KeyBinding(action: KeyboardAction.character(',')),
   period: const KeyBinding(action: KeyboardAction.character('।')),
+  hasShiftKey: false,
+  showDigitHints: false,
 );

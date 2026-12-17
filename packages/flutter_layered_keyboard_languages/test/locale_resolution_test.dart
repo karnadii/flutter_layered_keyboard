@@ -33,6 +33,9 @@ void main() {
           'ja',
           'hi',
           'bn',
+          'ta',
+          'te',
+          'th',
         ],
       );
     });
