@@ -1,6 +1,7 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 import 'arabic/arabic_language.dart';
+import 'bengali/bengali_language.dart';
 import 'french/french_language.dart';
 import 'german/german_language.dart';
 import 'greek/greek_language.dart';
@@ -91,6 +92,9 @@ abstract final class KeyboardLanguages {
   /// Hindi: the Devanagari rows, typed directly.
   static final KeyboardLanguage hindi = hindiLanguage;
 
+  /// Bengali: the Bangla InScript rows, typed directly.
+  static final KeyboardLanguage bengali = bengaliLanguage;
+
   /// Every language in picker order, US English first.
   static List<KeyboardLanguage> get all => [
     english,
@@ -112,6 +116,7 @@ abstract final class KeyboardLanguages {
     vietnamese,
     japanese,
     hindi,
+    bengali,
   ];
 
   /// A registry of [all], falling back to US English.

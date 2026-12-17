@@ -67,6 +67,7 @@ persisted.
 | Vietnamese | `vi` | QWERTY | Telex stage composes marks and tones |
 | Japanese | `ja` | Romaji QWERTY | RomajiStage composes hiragana; kanji is a host stage |
 | Hindi | `hi` | Devanagari | AOSP rows, consonants and vowels on long press |
+| Bengali | `bn` | Bengali | InScript rows, conjuncts and vowels on long press |
 
 Latin languages also carry email, URL and password layouts derived from
 their letters with `EmailKeymap.from`, `UrlKeymap.from` and

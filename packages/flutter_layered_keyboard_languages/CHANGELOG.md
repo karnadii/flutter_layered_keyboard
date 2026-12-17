@@ -28,3 +28,5 @@ In development and not yet published. Follows the core package to
   conversion stays a host word stage).
 - Hindi, a direct Devanagari layout on the AOSP Android rows, with the rest
   of the script's letters on long press.
+- Bengali, a direct Bengali InScript layout with the remaining letters,
+  nukta forms and common conjuncts on long press.
