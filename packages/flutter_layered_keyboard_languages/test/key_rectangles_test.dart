@@ -29,6 +29,7 @@ final _keymaps = <String, Keymap>{
   'persian': KeyboardLanguages.persian.resolvedTextKeymap!,
   'urdu': KeyboardLanguages.urdu.resolvedTextKeymap!,
   'vietnamese': KeyboardLanguages.vietnamese.resolvedTextKeymap!,
+  'japanese': KeyboardLanguages.japanese.resolvedTextKeymap!,
 };
 
 void main() {

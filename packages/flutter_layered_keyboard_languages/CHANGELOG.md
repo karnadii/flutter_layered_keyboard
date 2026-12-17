@@ -24,3 +24,5 @@ In development and not yet published. Follows the core package to
   and languages that need one.
 - Vietnamese with `TelexStage`, composing Vietnamese marks and tones from
   ASCII keystrokes.
+- Japanese with `RomajiStage`, composing hiragana from romaji (kanji
+  conversion stays a host word stage).

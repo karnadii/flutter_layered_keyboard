@@ -376,6 +376,7 @@ LanguagePanel.panels(
 ## 3. Deferred to Phase 2 (Post-Extraction)
 - [x] `DeadKeyStage` in `flutter_layered_keyboard_languages`
 - [x] `TelexStage` and Vietnamese in `flutter_layered_keyboard_languages`
+- [x] `RomajiStage` and Japanese in `flutter_layered_keyboard_languages`
 - Native-reviewed punctuation layouts (French, German, Arabic)
 - Multi-layout variants (BÉPO, `en-GB`) and more languages (Hindi,
   Japanese Kana/Romaji, Vietnamese, etc.)

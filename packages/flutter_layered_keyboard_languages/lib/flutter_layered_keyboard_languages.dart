@@ -19,6 +19,7 @@
 library;
 
 export 'src/keyboard_languages.dart';
+export 'src/japanese/romaji_stage.dart';
 export 'src/korean/hangul_stage.dart';
 export 'src/stages/dead_key_stage.dart';
 export 'src/vietnamese/telex_stage.dart';

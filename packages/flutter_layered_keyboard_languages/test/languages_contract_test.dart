@@ -135,6 +135,9 @@ void main() {
       expect(KeyboardLanguages.vietnamese.createInputStages(), [
         isA<TelexStage>(),
       ]);
+      expect(KeyboardLanguages.japanese.createInputStages(), [
+        isA<RomajiStage>(),
+      ]);
     });
 
     test('every language brings a complete string set', () {

@@ -6,6 +6,7 @@ import 'german/german_language.dart';
 import 'greek/greek_language.dart';
 import 'hebrew/hebrew_language.dart';
 import 'indonesian/indonesian_language.dart';
+import 'japanese/japanese_language.dart';
 import 'korean/korean_language.dart';
 import 'persian/persian_language.dart';
 import 'polish/polish_language.dart';
@@ -83,6 +84,9 @@ abstract final class KeyboardLanguages {
   /// composing stage.
   static final KeyboardLanguage vietnamese = vietnameseLanguage;
 
+  /// Japanese: romaji QWERTY with a kana composing stage.
+  static final KeyboardLanguage japanese = japaneseLanguage;
+
   /// Every language in picker order, US English first.
   static List<KeyboardLanguage> get all => [
     english,
@@ -102,6 +106,7 @@ abstract final class KeyboardLanguages {
     persian,
     urdu,
     vietnamese,
+    japanese,
   ];
 
   /// A registry of [all], falling back to US English.

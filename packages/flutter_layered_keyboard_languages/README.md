@@ -65,6 +65,7 @@ persisted.
 | Persian | `fa` | ISIRI 9147 | Right to left, no Shift, half-space on long press |
 | Urdu | `ur` | Urdu | Right to left, no Shift, extra letters on long press |
 | Vietnamese | `vi` | QWERTY | Telex stage composes marks and tones |
+| Japanese | `ja` | Romaji QWERTY | RomajiStage composes hiragana; kanji is a host stage |
 
 Latin languages also carry email, URL and password layouts derived from
 their letters with `EmailKeymap.from`, `UrlKeymap.from` and
