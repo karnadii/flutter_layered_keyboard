@@ -86,7 +86,8 @@ void main() {
 
     test('nn and n with an apostrophe are ん', () {
       type('nn');
-      expect(controller.text, 'ん');
+      tap(const KeyboardAction.space());
+      expect(controller.text, 'ん ');
       controller.clear();
       type("n'ya");
       expect(controller.text, 'んや');
@@ -132,6 +133,50 @@ void main() {
     test('a kana key extends the composing word', () {
       type('か');
       expect(controller.text, 'か');
+    });
+
+    test('nn before a vowel keeps the second n for the next syllable', () {
+      type('konnichiha');
+      expect(controller.text, 'こんにちは');
+      controller.clear();
+      type('honnya');
+      expect(controller.text, 'ほんにゃ');
+      controller.clear();
+      type('anna');
+      expect(controller.text, 'あんな');
+    });
+
+    test('punctuation settles a waiting n', () {
+      type('hon.');
+      expect(controller.text, 'ほん.');
+    });
+
+    test('typing inside an open word inserts the converted letter', () {
+      controller.value = const TextEditingValue(
+        text: 'ka',
+        selection: TextSelection.collapsed(offset: 1),
+        composing: TextRange(start: 0, end: 2),
+      );
+      type('a');
+      expect(controller.text, 'kあa');
+    });
+
+    test('composes through the language behind the default stage', () {
+      final keyboard = LayeredKeyboardController(
+        keymap: KeyboardLanguages.japanese.resolvedTextKeymap!,
+      );
+      final field = TextEditingController();
+      final fieldTarget = TextEditingControllerTarget(field);
+      addTearDown(() {
+        keyboard.dispose();
+        fieldTarget.dispose();
+        field.dispose();
+      });
+      keyboard.attachTarget(fieldTarget, language: KeyboardLanguages.japanese);
+      for (final value in 'konnichiha'.characters) {
+        keyboard.tapBinding(KeyBinding.character(value));
+      }
+      expect(field.text, 'こんにちは');
     });
 
     test('backspace removes one character', () {

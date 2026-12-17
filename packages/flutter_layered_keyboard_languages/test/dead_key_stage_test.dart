@@ -3,6 +3,8 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_languages/flutter_layered_keyboard_languages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fake_text_target.dart';
+
 LayeredKeyboardEvent charEvent(String value) => LayeredKeyboardEvent(
   type: LayeredKeyboardEventType.keyTap,
   binding: KeyBinding(action: KeyboardAction.character(value)),
@@ -146,6 +148,20 @@ void main() {
       type('´');
       expect(controller.text, 'h´el');
       expect(controller.value.composing.isValid, isFalse);
+    });
+
+    test('finish leaves a range edited from outside alone', () {
+      final fake = FakeTextTarget();
+      addTearDown(fake.dispose);
+      stage.handle(charEvent('´'), fake);
+      fake.emitExternal(
+        const TextEditingValue(
+          text: 'other',
+          composing: TextRange(start: 0, end: 5),
+        ),
+      );
+      stage.finish(fake);
+      expect(fake.calls.where((call) => call == 'finishComposing'), isEmpty);
     });
 
     test('it is a script composition stage', () {

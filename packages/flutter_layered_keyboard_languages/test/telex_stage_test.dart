@@ -138,6 +138,44 @@ void main() {
       expect(controller.value.composing.isValid, isFalse);
     });
 
+    test('a tone moves to its canonical vowel when letters follow', () {
+      type('hoasn');
+      expect(controller.text, 'hoán');
+      controller.clear();
+      type('hoans');
+      expect(controller.text, 'hoán');
+      controller.clear();
+      type('tieseng');
+      expect(controller.text, 'tiếng');
+    });
+
+    test('backspace moves the tone back', () {
+      type('hoasn');
+      tap(const KeyboardAction.backspace());
+      expect(controller.text, 'hóa');
+    });
+
+    test('composes through the language behind the default stage', () {
+      final keyboard = LayeredKeyboardController(
+        keymap: KeyboardLanguages.vietnamese.resolvedTextKeymap!,
+      );
+      final field = TextEditingController();
+      final fieldTarget = TextEditingControllerTarget(field);
+      addTearDown(() {
+        keyboard.dispose();
+        fieldTarget.dispose();
+        field.dispose();
+      });
+      keyboard.attachTarget(
+        fieldTarget,
+        language: KeyboardLanguages.vietnamese,
+      );
+      for (final value in 'tieengs'.characters) {
+        keyboard.tapBinding(KeyBinding.character(value));
+      }
+      expect(field.text, 'tiếng');
+    });
+
     test('backspace removes the last composed letter', () {
       type('as');
       tap(const KeyboardAction.backspace());

@@ -65,7 +65,7 @@ final class TelexStage extends InputStage {
         ? value.text.substring(composing.start, composing.end)
         : '';
     final transformed = _transform(word, char);
-    target.setComposing(transformed ?? '$word$char');
+    target.setComposing(_repositionTone(transformed ?? '$word$char'));
     return true;
   }
 
@@ -78,7 +78,9 @@ final class TelexStage extends InputStage {
     }
     final composing = value.composing;
     final word = value.text.substring(composing.start, composing.end);
-    target.setComposing(word.characters.skipLast(1).toString());
+    target.setComposing(
+      _repositionTone(word.characters.skipLast(1).toString()),
+    );
     return true;
   }
 
@@ -138,6 +140,30 @@ final class TelexStage extends InputStage {
       changed = true;
     }
     return changed ? chars.join() : null;
+  }
+
+  /// Moves a syllable's tone to its canonical vowel, after the letters
+  /// changed under it.
+  static String _repositionTone(String word) {
+    final chars = word.characters.toList();
+    final start = _lastSyllableStart(chars);
+    final syllable = chars.sublist(start);
+    final vowels = _vowelIndexes(syllable);
+    if (vowels.isEmpty) return word;
+    final toned = [
+      for (final i in vowels)
+        if (_split(syllable[i]).$2 != 0) i,
+    ];
+    if (toned.isEmpty) return word;
+    final tone = _split(syllable[toned.first]).$2;
+    for (final i in toned) {
+      final (base, _) = _split(chars[start + i]);
+      chars[start + i] = _withCase(_tonedForm(base, 0), chars[start + i]);
+    }
+    final index = start + _toneIndex(syllable, vowels);
+    final (base, _) = _split(chars[index]);
+    chars[index] = _withCase(_tonedForm(base, tone), chars[index]);
+    return chars.join();
   }
 
   /// Applies the Telex quality mark [letter] (`a`, `e`, `o` or `w`) to

@@ -138,7 +138,9 @@ final class DeadKeyStage extends InputStage {
   /// state.
   @override
   void finish(TextTarget target) {
-    if (_pending != null && _hasComposingIn(target.value)) {
+    if (_pending != null &&
+        _expected == target.value &&
+        _hasComposingIn(target.value)) {
       target.finishComposing();
     }
     reset();

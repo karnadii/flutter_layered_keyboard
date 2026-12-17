@@ -47,19 +47,27 @@ final class RomajiStage extends InputStage {
     final value = target.value;
     final hasComposing = _hasComposingIn(value);
     if (hasComposing && !_atEndOf(value)) {
+      // The cursor left the composing word: commit it and start a new one
+      // from the typed character, still converting romaji.
       target.finishComposing();
-      target.setComposing(char);
+      if (_isRomaji(char)) {
+        final (kana, pending) = _convert(char.toLowerCase());
+        target.setComposing('$kana$pending');
+      } else {
+        target.setComposing(char);
+      }
       return true;
     }
     final word = hasComposing
         ? value.text.substring(value.composing.start, value.composing.end)
         : '';
-    if (!_isRomaji(char)) {
-      target.setComposing('$word$char');
-      return true;
-    }
     final tail = _romajiTail(word);
     final prefix = word.substring(0, word.length - tail.length);
+    if (!_isRomaji(char)) {
+      // Settle a waiting n before the separator, so `hon.` is ほん.
+      target.setComposing('$prefix${_settle(tail)}$char');
+      return true;
+    }
     final (kana, pending) = _convert(tail + char.toLowerCase());
     target.setComposing('$prefix$kana$pending');
     return true;
@@ -83,10 +91,29 @@ final class RomajiStage extends InputStage {
     if (!_hasComposingIn(value)) return;
     final composing = value.composing;
     final word = value.text.substring(composing.start, composing.end);
-    if (word.endsWith('n')) {
-      target.setComposing('${word.substring(0, word.length - 1)}ん');
+    // Only touch the text while the stage still owns the range: a moved
+    // cursor or selection means someone else is composing now.
+    if (_atEndOf(value)) {
+      final tail = _romajiTail(word);
+      final settled = _settle(tail);
+      if (settled != tail) {
+        target.setComposing(
+          '${word.substring(0, word.length - tail.length)}$settled',
+        );
+      }
     }
     target.finishComposing();
+  }
+
+  /// A waiting `n` becomes ん when the word ends; other pending romaji stays.
+  static String _settle(String tail) {
+    if (tail.endsWith('nn')) {
+      return '${tail.substring(0, tail.length - 2)}ん';
+    }
+    if (tail.endsWith('n')) {
+      return '${tail.substring(0, tail.length - 1)}ん';
+    }
+    return tail;
   }
 
   /// Converts the longest spellings of [buffer] to kana, returning the kana
@@ -112,6 +139,14 @@ final class RomajiStage extends InputStage {
           continue;
         }
         if (next == 'n') {
+          // `nn` could be ん or the start of にゃ: wait for the next letter.
+          final after = rest.length > 2 ? rest[2] : null;
+          if (after == null) break;
+          if (_vowels.contains(after) || after == 'y') {
+            out.write('ん');
+            rest = rest.substring(1);
+            continue;
+          }
           out.write('ん');
           rest = rest.substring(2);
           continue;
