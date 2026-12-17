@@ -377,8 +377,9 @@ LanguagePanel.panels(
 - [x] `DeadKeyStage` in `flutter_layered_keyboard_languages`
 - [x] `TelexStage` and Vietnamese in `flutter_layered_keyboard_languages`
 - [x] `RomajiStage` and Japanese in `flutter_layered_keyboard_languages`
+- [x] Hindi, a direct Devanagari layout in `flutter_layered_keyboard_languages`
 - Native-reviewed punctuation layouts (French, German, Arabic)
-- Multi-layout variants (BÉPO, `en-GB`) and more languages (Hindi,
-  Japanese Kana/Romaji, Vietnamese, etc.)
+- Multi-layout variants (BÉPO, `en-GB`) and more languages (more Indic
+  scripts, etc.)
 - Public `testing.dart` contract helper once internal contracts settle
 - Native-speaker fixes reported through issues for the ported languages

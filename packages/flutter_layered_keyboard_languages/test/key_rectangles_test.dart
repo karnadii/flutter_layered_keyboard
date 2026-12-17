@@ -30,6 +30,7 @@ final _keymaps = <String, Keymap>{
   'urdu': KeyboardLanguages.urdu.resolvedTextKeymap!,
   'vietnamese': KeyboardLanguages.vietnamese.resolvedTextKeymap!,
   'japanese': KeyboardLanguages.japanese.resolvedTextKeymap!,
+  'hindi': KeyboardLanguages.hindi.resolvedTextKeymap!,
 };
 
 void main() {

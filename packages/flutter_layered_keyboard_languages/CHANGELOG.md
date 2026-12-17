@@ -26,3 +26,5 @@ In development and not yet published. Follows the core package to
   ASCII keystrokes.
 - Japanese with `RomajiStage`, composing hiragana from romaji (kanji
   conversion stays a host word stage).
+- Hindi, a direct Devanagari layout on the AOSP Android rows, with the rest
+  of the script's letters on long press.
