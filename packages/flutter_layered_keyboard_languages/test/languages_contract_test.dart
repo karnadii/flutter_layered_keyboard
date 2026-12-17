@@ -138,6 +138,9 @@ void main() {
       expect(KeyboardLanguages.japanese.createInputStages(), [
         isA<RomajiStage>(),
       ]);
+      expect(KeyboardLanguages.chinese.createInputStages(), [
+        isA<PinyinStage>(),
+      ]);
     });
 
     test('every language brings a complete string set', () {

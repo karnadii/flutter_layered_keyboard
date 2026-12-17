@@ -18,6 +18,7 @@
 /// language is a static of its own for hosts that offer only some.
 library;
 
+export 'src/chinese/pinyin_stage.dart';
 export 'src/keyboard_languages.dart';
 export 'src/japanese/romaji_stage.dart';
 export 'src/korean/hangul_stage.dart';

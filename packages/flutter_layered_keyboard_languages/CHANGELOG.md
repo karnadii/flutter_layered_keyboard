@@ -32,3 +32,5 @@ In development and not yet published. Follows the core package to
   nukta forms and common conjuncts on long press.
 - Tamil and Telugu, direct InScript layouts, and Thai, a direct Kedmanee
   layout across four rows, each with its remaining letters on long press.
+- Chinese with `PinyinStage`, composing tone-marked pinyin from digits or
+  direct marks; hanzi conversion stays a host word stage.
