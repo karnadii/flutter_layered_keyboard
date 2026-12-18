@@ -120,9 +120,12 @@ its own `InputComposer`:
 final composer = InputComposer(stages: [HangulStage()]);
 ```
 
-`DeadKeyStage` is the other composer, exported for languages that use dead
-keys. It is data driven: a table maps each dead key to the characters it
-composes with, and an uppercase base falls back to its lowercase entry.
+The package exports all five script composers: `HangulStage` (Korean),
+`TelexStage` (Vietnamese), `RomajiStage` (Japanese hiragana), `PinyinStage`
+(Chinese tone-marked pinyin) and the data-driven `DeadKeyStage`. Each is an
+`InputStage` a host can add on its own. For dead keys, a table maps each dead
+key to the characters it composes with, and an uppercase base falls back to
+its lowercase entry.
 
 ```dart
 final composer = InputComposer(

@@ -1,7 +1,6 @@
 ## 0.1.0-dev.1
 
-In development and not yet published. Follows the core package to
-0.7.0-dev.1.
+Targets `flutter_layered_keyboard` `^0.7.0-dev.1`.
 
 - Initial release: the language catalog extracted from
   `flutter_layered_keyboard`.

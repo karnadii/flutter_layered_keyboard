@@ -37,7 +37,7 @@ live in companion packages built on the core's public libraries:
 | Package | What it adds |
 | --- | --- |
 | [`flutter_layered_keyboard_panels`](https://pub.dev/packages/flutter_layered_keyboard_panels) | Emoji picker & search, clipboard history, text editing, menu, language picker, appearance panel. |
-| [`flutter_layered_keyboard_languages`](https://pub.dev/packages/flutter_layered_keyboard_languages) | Language catalog: letter and field keymaps, translated keyboard words, and script composers such as Hangul. |
+| [`flutter_layered_keyboard_languages`](https://pub.dev/packages/flutter_layered_keyboard_languages) | 37-language catalog: letter and field keymaps, translated keyboard words, and five script composers (Hangul, dead keys, Telex, romaji, pinyin). |
 | [`flutter_layered_keyboard_devices`](https://pub.dev/packages/flutter_layered_keyboard_devices) | Stateful emulated HID devices (keyboard, mouse, gamepad, touchpad) behind `DeviceOutput`. |
 | [`flutter_layered_keyboard_haptics`](https://pub.dev/packages/flutter_layered_keyboard_haptics) | Android & iOS vibration feedback with its own mode and strength. |
 | [`flutter_layered_keyboard_kle`](https://pub.dev/packages/flutter_layered_keyboard_kle) | Import & export [keyboard-layout-editor.com](https://www.keyboard-layout-editor.com/) JSON (rotations, stepped keys, legends). |
@@ -56,7 +56,7 @@ data, and platform services behind them:
 ## Install
 
 ```sh
-flutter pub add flutter_layered_keyboard:^0.6.0-dev.1
+flutter pub add flutter_layered_keyboard:^0.7.0-dev.1
 ```
 
 Requires **Flutter >=3.44.0** (Dart `^3.12.0`). Rounded Material Symbols bundle
@@ -112,6 +112,10 @@ LayeredKeyboardInputOptions(
 )
 ```
 
+`DigitPadKeymap.shuffled()` randomizes the digits for PIN fields, and
+`DigitPadKeymap.withDigits` lays out any ten-digit order; Backspace and Enter
+stay in their places.
+
 ### Kiosk mode (no dismiss, no switch to system keyboard)
 
 ```dart
@@ -130,6 +134,10 @@ LayeredKeyboard(
   behavior: const KeyboardBehavior(enableFocusNavigation: true),
 )
 ```
+
+With `LayeredKeyboardInput(enableDpadTyping: true)`, a field keeps focus while
+the D-pad or arrow and Select/Enter/A keys move around the on-screen keyboard
+and type.
 
 ### Emulated HID devices (PC remote / gamepad)
 
@@ -159,6 +167,7 @@ devices.addEventListener((event) {
 
 - **Layers**: `layerTo` (`&to`), `layerMomentary` (`&mo`), `layerToggle` (`&tog`), `layerSticky` (`&sl`), `transparent` (`&trans`).
 - **Dual-function & macros**: `holdTap` (`&lt` / `&mt`, tap-preferred or hold-preferred, `requirePriorIdle`), `macro`, `macroSequence`, `delay`, `oneShotModifier`, `multiTap`.
+- **Combos**: `Keymap.combos` — a `KeyCombo` fires one binding when several keys are pressed together, resolving before key behaviors and hold-taps.
 - **Behaviors**: `KeyboardAction.behavior(...)` with built-in `TapDanceBehavior` (`&td`) and `ModMorphBehavior` (`&mm`), or your own `KeyBehavior`.
 - **Editing & navigation**: `character`, `backspace`, `deleteWord`, `enter`, `space`, `shift`, `capsLock`, `arrow*`, `home`/`end`, `pageUp`/`pageDown`, `selectAll`, `undo`/`redo`, `cut`/`copy`/`paste`.
 - **Devices & panels**: `deviceKey`, `mouseButton`, `gamepadButton`, `dPad`, `openPanel`, `closePanel`, `dismissKeyboard`, `custom`.
@@ -217,9 +226,11 @@ with `FloatingSensor`, and bind what they do per layer in
 
 `KeyboardLanguage` and its immutable `KeyboardLanguageRegistry` describe the
 languages a host offers. Core ships `KeyboardLanguage.usEnglish` as the safe
-fallback; `flutter_layered_keyboard_languages` adds Indonesian, Spanish, French,
-German, Portuguese, Arabic (RTL) and Korean (with `HangulStage`), each with its
-`LetterKeymap`, derived field keymaps and translated `KeyboardStrings`.
+fallback; `flutter_layered_keyboard_languages` adds 37 languages — from Latin
+and Cyrillic layouts to Arabic, Hebrew, Devanagari, Southeast Asian and
+Nusantara scripts — each with its `LetterKeymap`, derived field keymaps and
+translated `KeyboardStrings`. It also exports the script composers
+`HangulStage`, `DeadKeyStage`, `TelexStage`, `RomajiStage` and `PinyinStage`.
 `LayeredKeyboardInput` resolves the typing language from the field options, an
 explicit language or the device locale, and the keyboard's own words from the
 app locale first. `InputComposer` runs macro expansion, `MultiTapStage`, custom
