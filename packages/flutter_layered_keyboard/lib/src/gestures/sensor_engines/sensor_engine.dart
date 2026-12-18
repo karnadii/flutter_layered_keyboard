@@ -171,12 +171,17 @@ class SensorEnvironment {
 /// [visuals].
 ///
 /// An engine must run with the context the keyboard passes to
-/// `createEngine`. The parts of this base class that press whole
-/// bindings ([press], [pressKeyBinding]) reach the keyboard's working
-/// state behind that context, so a context made elsewhere — a test
-/// double, say — cannot drive them and throws a [StateError] that says
-/// so. A custom engine that only uses the [SensorEngineContext] facade
-/// works through any context that implements it.
+/// `createEngine`. Parts of this base class that press whole bindings
+/// ([press], [pressKeyBinding]) reach the keyboard's working state behind
+/// that context, so a context made elsewhere — a test double, say — cannot
+/// drive them and throws a [StateError] that says so. Everything else works
+/// through the [SensorEngineContext] facade: with a context made elsewhere,
+/// [binding] falls back to [SensorEngineContext.currentBinding], values fall
+/// back to [SensorEngineContext.storedValue] and
+/// [SensorEngineContext.storeValue], and [tapPressKey] to
+/// [SensorEngineContext.pressKey] and [SensorEngineContext.releaseKey]. A
+/// custom engine that only uses the facade works through any context that
+/// implements it.
 abstract class SensorEngine extends ChangeNotifier {
   /// Creates an engine working through [context], of the sensor the
   /// keymap names `context.sensorId`.
@@ -196,11 +201,19 @@ abstract class SensorEngine extends ChangeNotifier {
   KeyboardSensor get sensor => context.sensor;
 
   /// The working state behind [context], for the keyboard's own engines.
-  SensorEngineInternals get _internals => sensorEngineInternalsOf(context);
+  ///
+  /// Null for a context made elsewhere, such as a test double: the engine
+  /// then works through the [SensorEngineContext] facade alone.
+  SensorEngineInternals? get _internals => context is SensorEngineInternals
+      ? context as SensorEngineInternals
+      : null;
 
   /// The switch under the sensor.
+  ///
+  /// Requires the context the keyboard passes; a context made elsewhere has
+  /// no switch.
   @protected
-  SensorKeyPress get press => _internals.keyPress;
+  SensorKeyPress get press => sensorEngineInternalsOf(context).keyPress;
 
   LayerSensorBinding _heldBinding = (binding: null, layerName: null);
 
@@ -210,13 +223,21 @@ abstract class SensorEngine extends ChangeNotifier {
   /// does when [canSwitch] allows it, and otherwise stays with what
   /// the touch began with.
   LayerSensorBinding get _layerBinding {
-    final current = _internals.layerBindingOf(sensorId);
+    final current = _currentLayerBinding;
     if (!_isSequenceActive) return current;
     if (canSwitch(_heldBinding.binding, current.binding)) {
       _heldBinding = current;
     }
     return _heldBinding;
   }
+
+  /// The binding of this sensor on the active layers now.
+  ///
+  /// Without the keyboard's working state it is whatever the context says,
+  /// with no layer name.
+  LayerSensorBinding get _currentLayerBinding =>
+      _internals?.layerBindingOf(sensorId) ??
+      (binding: context.currentBinding, layerName: null);
 
   /// What the sensor does now, or null when no active layer says.
   SensorBinding? get binding => _layerBinding.binding;
@@ -229,7 +250,29 @@ abstract class SensorEngine extends ChangeNotifier {
   String? get label => binding?.label ?? sensor.label;
 
   /// The key that pressing the sensor presses on the active layers, if any.
-  KeyBinding? get pressKeyBinding => _internals.keyOfSensor(sensor);
+  KeyBinding? get pressKeyBinding => _internals?.keyOfSensor(sensor);
+
+  /// The value this sensor stands at for [binding], or null.
+  ///
+  /// Falls back to [SensorEngineContext.storedValue] without the keyboard's
+  /// working state.
+  @protected
+  double? storedValueOf(SensorBinding? binding) =>
+      _internals?.storedValueOf(binding) ?? context.storedValue;
+
+  /// Keeps [value] as what this sensor stands at for [binding].
+  ///
+  /// Falls back to [SensorEngineContext.storeValue] without the keyboard's
+  /// working state.
+  @protected
+  void storeValueOf(SensorBinding? binding, double value) {
+    final internals = _internals;
+    if (internals != null) {
+      internals.storeValueOf(binding, value);
+    } else {
+      context.storeValue(value);
+    }
+  }
 
   (SensorBinding?, KeyBinding?)? _shown;
 
@@ -260,9 +303,21 @@ abstract class SensorEngine extends ChangeNotifier {
       _SensorFeedback(environment.feedback, sensorId, sensor);
 
   /// Taps the sensor's key, if an active layer binds one.
+  ///
+  /// Through the keyboard's switch when it is there, and through
+  /// [SensorEngineContext.pressKey] and [SensorEngineContext.releaseKey]
+  /// otherwise.
   void tapPressKey() {
-    final key = pressKeyBinding;
-    if (key != null) press.tap(key, feedback);
+    final internals = _internals;
+    if (internals != null) {
+      final key = internals.keyOfSensor(sensor);
+      if (key != null) internals.keyPress.tap(key, feedback);
+      return;
+    }
+    final keyId = sensor.pressKeyId;
+    if (keyId == null) return;
+    context.pressKey(keyId);
+    context.releaseKey(keyId);
   }
 
   final Map<int, SensorContact> _contacts = {};
@@ -322,8 +377,8 @@ abstract class SensorEngine extends ChangeNotifier {
       _hasMoved = false;
       _maxPointers = 1;
       _downPositions.clear();
-      _internals.setActiveFeedback(feedback);
-      _heldBinding = _internals.layerBindingOf(sensorId);
+      _internals?.setActiveFeedback(feedback);
+      _heldBinding = _currentLayerBinding;
       _isSequenceActive = true;
       _contacts[contact.pointer] = contact;
       _downPositions[contact.pointer] = contact.globalPosition;
@@ -389,7 +444,7 @@ abstract class SensorEngine extends ChangeNotifier {
   void finish() {
     if (_isDisposed || !_isSequenceActive) return;
     onSequenceEnd();
-    _internals.setActiveFeedback(KeyboardFeedback.none);
+    _internals?.setActiveFeedback(KeyboardFeedback.none);
     _contacts.clear();
     _downPositions.clear();
     _isSequenceActive = false;
@@ -399,7 +454,7 @@ abstract class SensorEngine extends ChangeNotifier {
 
   void _endSequence() {
     onSequenceEnd();
-    _internals.setActiveFeedback(KeyboardFeedback.none);
+    _internals?.setActiveFeedback(KeyboardFeedback.none);
     _isSequenceActive = false;
     notifyListeners();
     onSequenceEnded?.call();
@@ -472,7 +527,7 @@ abstract class SensorEngine extends ChangeNotifier {
   /// axis stays down on the other side of an emulated connection. It is safe
   /// to call at any time.
   @mustCallSuper
-  void releaseAll() => press.cancel();
+  void releaseAll() => _internals?.keyPress.cancel();
 
   /// Called once from [dispose], for timers and other resources.
   @protected
@@ -482,7 +537,7 @@ abstract class SensorEngine extends ChangeNotifier {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
-    press.cancel();
+    _internals?.keyPress.cancel();
     onDispose();
     super.dispose();
   }
@@ -496,7 +551,7 @@ abstract class SensorEngine extends ChangeNotifier {
 /// [SensorEngine.bindingLayerName] and [SensorEngineContext] alone.
 extension SensorEngineInternal on SensorEngine {
   /// The working state behind the engine's context.
-  SensorEngineInternals get internals => _internals;
+  SensorEngineInternals get internals => sensorEngineInternalsOf(context);
 
   /// What the sensor does now, and which layer says so.
   LayerSensorBinding get layerBinding => _layerBinding;
@@ -504,11 +559,12 @@ extension SensorEngineInternal on SensorEngine {
   /// Wires the engine's switch so its going down interrupts other
   /// hold-taps.
   void wirePressInterrupts(void Function()? onDown) {
-    press.onDown = onDown;
+    _internals?.keyPress.onDown = onDown;
   }
 
   /// Activates the engine's undecided hold-preferred hold-tap, if any.
-  bool tryActivatePressHoldTap() => press.tryActivateHoldTapOnInterrupt();
+  bool tryActivatePressHoldTap() =>
+      _internals?.keyPress.tryActivateHoldTapOnInterrupt() ?? false;
 }
 
 /// Fills in the sensor on every event, and compares by what it wraps.

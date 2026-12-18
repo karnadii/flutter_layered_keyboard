@@ -29,7 +29,7 @@ final class ValueEngine extends SensorEngine {
 
   ValueSensor get _sensor => sensor as ValueSensor;
 
-  double get _value => internals.storedValueOf(binding) ?? _sensor.initialValue;
+  double get _value => storedValueOf(binding) ?? _sensor.initialValue;
 
   @override
   void onSequenceStart(SensorContact contact) {
@@ -84,7 +84,7 @@ final class ValueEngine extends SensorEngine {
     final to = steps == null ? _rawValue : (_rawValue * steps).round() / steps;
     if (to == from) return;
     _hasChanged = true;
-    internals.storeValueOf(binding, to);
+    storeValueOf(binding, to);
     _applyAxis();
     if (steps == null) {
       _updateEnd(to);
@@ -135,7 +135,7 @@ final class ValueEngine extends SensorEngine {
       sensorId,
       value: _value,
       isChanging: isChanging,
-      layerName: layerBinding.layerName,
+      layerName: bindingLayerName,
     ),
   );
 

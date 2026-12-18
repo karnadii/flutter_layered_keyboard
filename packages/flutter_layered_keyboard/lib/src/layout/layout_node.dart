@@ -745,25 +745,24 @@ sealed class KeyGroupOutline {
   const KeyGroupOutline();
 
   /// No plate: the members are still one group.
-  const factory KeyGroupOutline.none() = _NoneKeyGroupOutline;
+  const factory KeyGroupOutline.none() = NoneKeyGroupOutline;
 
   /// The group's own [shape], drawn in its frame and grown by [padding]
   /// units, painted behind the members.
   const factory KeyGroupOutline.plate(KeyShape shape, {double padding}) =
-      _PlateKeyGroupOutline;
+      PlateKeyGroupOutline;
 
   /// The convex hull of the members' outlines, grown by [padding] units,
   /// with the theme's corner radius.
   ///
   /// A null [padding] takes the theme's default group padding.
-  const factory KeyGroupOutline.hull({double? padding}) = _HullKeyGroupOutline;
+  const factory KeyGroupOutline.hull({double? padding}) = HullKeyGroupOutline;
 
   /// The union of the members' outlines, each grown by [padding] units, so
   /// the plate takes on the members' shape.
   ///
   /// A null [padding] takes the theme's default group padding.
-  const factory KeyGroupOutline.union({double? padding}) =
-      _UnionKeyGroupOutline;
+  const factory KeyGroupOutline.union({double? padding}) = UnionKeyGroupOutline;
 
   /// The plate's own shape, or null for the other outlines.
   ///
@@ -805,26 +804,32 @@ sealed class KeyGroupOutline {
   bool get isUnion => false;
 }
 
-/// [KeyGroupOutline.none]: no plate.
-final class _NoneKeyGroupOutline extends KeyGroupOutline {
-  const _NoneKeyGroupOutline();
+/// No plate: the members are still one group.
+///
+/// The outline that [KeyGroupOutline.none] makes.
+final class NoneKeyGroupOutline extends KeyGroupOutline {
+  /// Creates an outline with no plate.
+  const NoneKeyGroupOutline();
 
   @override
   bool get isNone => true;
 
   @override
-  bool operator ==(Object other) => other is _NoneKeyGroupOutline;
+  bool operator ==(Object other) => other is NoneKeyGroupOutline;
 
   @override
-  int get hashCode => (_NoneKeyGroupOutline).hashCode;
+  int get hashCode => (NoneKeyGroupOutline).hashCode;
 
   @override
   String toString() => 'KeyGroupOutline.none()';
 }
 
-/// [KeyGroupOutline.plate]: the group's own shape.
-final class _PlateKeyGroupOutline extends KeyGroupOutline {
-  const _PlateKeyGroupOutline(this.shape, {this.padding = 0});
+/// The group's own [shape], grown by [padding].
+///
+/// The outline that [KeyGroupOutline.plate] makes.
+final class PlateKeyGroupOutline extends KeyGroupOutline {
+  /// Creates a plate of [shape], grown by [padding] group units.
+  const PlateKeyGroupOutline(this.shape, {this.padding = 0});
 
   /// The plate's shape, drawn in the group's frame.
   final KeyShape shape;
@@ -841,21 +846,25 @@ final class _PlateKeyGroupOutline extends KeyGroupOutline {
 
   @override
   bool operator ==(Object other) =>
-      other is _PlateKeyGroupOutline &&
+      other is PlateKeyGroupOutline &&
       other.shape == shape &&
       other.padding == padding;
 
   @override
-  int get hashCode => Object.hash(_PlateKeyGroupOutline, shape, padding);
+  int get hashCode => Object.hash(PlateKeyGroupOutline, shape, padding);
 
   @override
   String toString() =>
       'KeyGroupOutline.plate($shape${padding == 0 ? '' : ', padding: $padding'})';
 }
 
-/// [KeyGroupOutline.hull]: the convex hull of the members.
-final class _HullKeyGroupOutline extends KeyGroupOutline {
-  const _HullKeyGroupOutline({this.padding});
+/// The convex hull of the members, grown by [padding].
+///
+/// The outline that [KeyGroupOutline.hull] makes.
+final class HullKeyGroupOutline extends KeyGroupOutline {
+  /// Creates a hull grown by [padding] group units, or by the theme's
+  /// default group padding when it is null.
+  const HullKeyGroupOutline({this.padding});
 
   /// How far the hull grows, in group units, or null for the theme default.
   @override
@@ -866,21 +875,26 @@ final class _HullKeyGroupOutline extends KeyGroupOutline {
 
   @override
   bool operator ==(Object other) =>
-      other is _HullKeyGroupOutline && other.padding == padding;
+      other is HullKeyGroupOutline && other.padding == padding;
 
   @override
-  int get hashCode => Object.hash(_HullKeyGroupOutline, padding);
+  int get hashCode => Object.hash(HullKeyGroupOutline, padding);
 
   @override
   String toString() =>
       'KeyGroupOutline.hull(${padding == null ? '' : 'padding: $padding'})';
 }
 
-/// [KeyGroupOutline.union]: each member grown, taken together.
-final class _UnionKeyGroupOutline extends KeyGroupOutline {
-  const _UnionKeyGroupOutline({this.padding});
+/// The union of the members, each grown by [padding].
+///
+/// The outline that [KeyGroupOutline.union] makes.
+final class UnionKeyGroupOutline extends KeyGroupOutline {
+  /// Creates a union of members each grown by [padding] group units, or by
+  /// the theme's default group padding when it is null.
+  const UnionKeyGroupOutline({this.padding});
 
-  /// How far each member grows, in group units, or null for the theme default.
+  /// How far each member grows, in group units, or null for the theme
+  /// default.
   @override
   final double? padding;
 
@@ -889,10 +903,10 @@ final class _UnionKeyGroupOutline extends KeyGroupOutline {
 
   @override
   bool operator ==(Object other) =>
-      other is _UnionKeyGroupOutline && other.padding == padding;
+      other is UnionKeyGroupOutline && other.padding == padding;
 
   @override
-  int get hashCode => Object.hash(_UnionKeyGroupOutline, padding);
+  int get hashCode => Object.hash(UnionKeyGroupOutline, padding);
 
   @override
   String toString() =>
