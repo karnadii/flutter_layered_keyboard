@@ -8,7 +8,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await tester.tap(find.widgetWithText(ListTile, 'Typing'));
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Number row'));

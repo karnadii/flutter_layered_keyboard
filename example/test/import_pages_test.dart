@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_ergo/flutter_layered_keyboard_ergo.dart';
 import 'package:flutter_layered_keyboard_example/ergo_example.dart';
+import 'package:flutter_layered_keyboard_example/import_example.dart';
 import 'package:flutter_layered_keyboard_example/kle_import_example.dart';
 import 'package:flutter_layered_keyboard_kle/flutter_layered_keyboard_kle.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,7 +53,7 @@ void _expectShownCode(String path, Map<String, String> shownByMarker) {
 void main() {
   group('Import KLE', () {
     testWidgets('imports the bracketless raw-data preset', (tester) async {
-      await _pump(tester, const KleImportExample());
+      await _pump(tester, const ImportExample());
       expect(find.text('Imported 21 keys'), findsOneWidget);
       expect(find.text('Caps Lock'), findsOneWidget);
       expect(find.byType(KeymapView), findsOneWidget);
@@ -63,7 +64,7 @@ void main() {
     testWidgets('switches the keycaps between sculpted and flat', (
       tester,
     ) async {
-      await _pump(tester, const KleImportExample());
+      await _pump(tester, const ImportExample());
       expect(
         tester.widget<KeymapView>(find.byType(KeymapView)).theme?.keycap,
         isA<SculptedKeycap>(),
@@ -77,7 +78,7 @@ void main() {
     });
 
     testWidgets('switches to the ANSI 60% preset', (tester) async {
-      await _pump(tester, const KleImportExample());
+      await _pump(tester, const ImportExample());
       await tester.tap(find.text('ANSI 60%'));
       await tester.pumpAndSettle();
       expect(find.text('Imported 61 keys'), findsOneWidget);
@@ -86,7 +87,7 @@ void main() {
     testWidgets('reports a bad paste and keeps the last import', (
       tester,
     ) async {
-      await _pump(tester, const KleImportExample());
+      await _pump(tester, const ImportExample());
       await tester.enterText(
         find.byKey(const Key('import-source-field')),
         '[["A",{"r":25},"B"]]',
@@ -98,7 +99,7 @@ void main() {
     });
 
     testWidgets('tapping a key inspects it', (tester) async {
-      await _pump(tester, const KleImportExample());
+      await _pump(tester, const ImportExample());
       await tester.tap(find.text('Caps Lock'));
       await tester.pumpAndSettle();
       final readout = tester.widget<Text>(
@@ -110,7 +111,7 @@ void main() {
     testWidgets('a preset toggles between its source and its Dart', (
       tester,
     ) async {
-      await _pump(tester, const KleImportExample());
+      await _pump(tester, const ImportExample());
       expect(find.byKey(const Key('import-source-field')), findsOneWidget);
       expect(find.byKey(const Key('import-dart')), findsNothing);
 
@@ -129,7 +130,7 @@ void main() {
     });
 
     testWidgets('pasted source has no Dart view', (tester) async {
-      await _pump(tester, const KleImportExample());
+      await _pump(tester, const ImportExample());
       await tester.enterText(
         find.byKey(const Key('import-source-field')),
         '[["A"]]',
@@ -170,9 +171,24 @@ void main() {
     });
   });
 
+  testWidgets('the import page switches between KLE and Ergogen', (
+    tester,
+  ) async {
+    await _pump(tester, const ImportExample());
+    expect(find.text('Imported 21 keys'), findsOneWidget);
+
+    await tester.tap(find.text('Ergogen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Imported 36 keys'), findsOneWidget);
+
+    await tester.tap(find.text('KLE'));
+    await tester.pumpAndSettle();
+    expect(find.text('Imported 21 keys'), findsOneWidget);
+  });
+
   group('Import Ergogen', () {
     testWidgets('imports the 36-key split preset', (tester) async {
-      await _pump(tester, const ErgoImportExample());
+      await _pump(tester, const ImportExample(format: ImportFormat.ergo));
       expect(find.text('Imported 36 keys'), findsOneWidget);
       expect(importErgogen(ergoSplit36Source).keyCount, 36);
       // The typed config is shown back as Ergogen YAML.
@@ -188,14 +204,14 @@ void main() {
     });
 
     testWidgets('switches to the small split preset', (tester) async {
-      await _pump(tester, const ErgoImportExample());
+      await _pump(tester, const ImportExample(format: ImportFormat.ergo));
       await tester.tap(find.text('Small split'));
       await tester.pumpAndSettle();
       expect(find.text('Imported 20 keys'), findsOneWidget);
     });
 
     testWidgets('reports a bad config', (tester) async {
-      await _pump(tester, const ErgoImportExample());
+      await _pump(tester, const ImportExample(format: ImportFormat.ergo));
       await tester.enterText(
         find.byKey(const Key('import-source-field')),
         'points: [1, 2',
@@ -219,7 +235,7 @@ void main() {
     testWidgets('a preset toggles between its YAML and its Dart', (
       tester,
     ) async {
-      await _pump(tester, const ErgoImportExample());
+      await _pump(tester, const ImportExample(format: ImportFormat.ergo));
       await tester.tap(find.text('Dart'));
       await tester.pumpAndSettle();
       final dart = tester
@@ -272,9 +288,9 @@ void main() {
   testWidgets('the import pages fit a 360 px phone in light and dark', (
     tester,
   ) async {
-    for (final page in <Widget>[
-      const KleImportExample(),
-      const ErgoImportExample(),
+    for (final (name, page) in <(String, Widget)>[
+      ('KLE', const ImportExample()),
+      ('Ergogen', const ImportExample(format: ImportFormat.ergo)),
     ]) {
       for (final brightness in Brightness.values) {
         await _pump(
@@ -283,11 +299,7 @@ void main() {
           size: const Size(360, 800),
           brightness: brightness,
         );
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: '${page.runtimeType} in $brightness',
-        );
+        expect(tester.takeException(), isNull, reason: '$name in $brightness');
       }
     }
   });

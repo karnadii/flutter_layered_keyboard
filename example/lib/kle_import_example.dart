@@ -1,6 +1,5 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_kle/flutter_layered_keyboard_kle.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'import/layout_import_page.dart';
 
@@ -319,28 +318,4 @@ String _keyNames(List<KleKey> keys) {
   if (names.length <= mostShown) return names.join(', ');
   return '${names.take(mostShown).join(', ')} and '
       '${names.length - mostShown} more';
-}
-
-/// The "Import KLE" page.
-class KleImportExample extends StatelessWidget {
-  /// Creates the KLE import page.
-  const KleImportExample({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutImportPage(
-      formatName: 'KLE',
-      description:
-          'Paste a layout from keyboard-layout-editor.com — its Raw data '
-          'tab, or the full JSON download — and import it. Keys keep the '
-          'proportions KLE drew them at, and the page says which switch '
-          'each one is; tap a key to inspect it. The built-in presets also '
-          'show the same board as Dart builder code.',
-      presets: [
-        for (final preset in klePresets)
-          (name: preset.name, source: preset.source, dart: preset.dart),
-      ],
-      importer: importKle,
-    );
-  }
 }

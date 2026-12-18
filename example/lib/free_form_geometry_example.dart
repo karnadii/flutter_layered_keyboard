@@ -13,13 +13,52 @@ enum _GeometryMode {
   triangles('Triangles'),
 
   /// Rhombus tiles from [Tessellations.rhombi].
-  rhombi('Rhombi');
+  rhombi('Rhombi'),
+
+  /// Hexagon tiles from [Tessellations.hexagons].
+  hexagons('Hexagons');
 
   const _GeometryMode(this.label);
 
   /// The name shown in the switch.
   final String label;
 }
+
+/// A letters keyboard whose keys are hexagons tiling edge to edge.
+///
+/// [Tessellations.hexagons] fills a canvas with pointy-top hexagon slots;
+/// each is a polygon key, so the spacing follows its outline and every
+/// shared edge keeps exactly one key spacing. The last two tiles are the
+/// spacebar and Backspace.
+final Keymap hexagonKeymap = Keymap(
+  name: 'hexagons',
+  defaultLayerName: 'default',
+  layouts: [
+    KeyboardLayout(
+      'hexagons',
+      Tessellations.hexagons(
+        rows: 4,
+        columns: 7,
+        idOf: (row, column) => 'k${row}_$column',
+      ),
+    ),
+  ],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: 'hexagons',
+      bindings: {
+        for (var i = 0; i < _letters.length; i++)
+          'k${i ~/ 7}_${i % 7}': KeyBinding.character(
+            _letters[i],
+            label: _letters[i].toUpperCase(),
+          ),
+        'k3_5': KeyBinding.space(label: '␣'),
+        'k3_6': KeyBinding.backspace(),
+      },
+    ),
+  ],
+);
 
 /// The outline of the custom-shaped key: a chevron pointing right, drawn
 /// [inset] inside its cell.
@@ -249,6 +288,7 @@ class _FreeFormGeometryExampleState extends State<FreeFormGeometryExample> {
     _GeometryMode.split => freeFormSplitKeymap,
     _GeometryMode.triangles => freeFormTrianglesKeymap,
     _GeometryMode.rhombi => freeFormRhombiKeymap,
+    _GeometryMode.hexagons => hexagonKeymap,
   };
 
   void _selectMode(_GeometryMode mode) {
@@ -305,8 +345,8 @@ class _FreeFormGeometryExampleState extends State<FreeFormGeometryExample> {
                   'about one shared pivot, so the halves lean toward each '
                   'other and still type where they lie. The bottom row '
                   'shows a polygon pentagon, a regular octagon and a '
-                  'custom chevron outline. Switch to Triangles or Rhombi '
-                  'for the edge-to-edge tessellations.',
+                  'custom chevron outline. Switch to Triangles, Rhombi or '
+                  'Hexagons for the edge-to-edge tessellations.',
                   style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),

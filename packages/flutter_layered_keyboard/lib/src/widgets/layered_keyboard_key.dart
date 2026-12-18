@@ -954,13 +954,15 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       };
       // Two bites leave the middle narrower than a corner.
       final area = Offset(left, 0) & corner;
-      return !cutouts.any(
-        (cutout) => cutout.overlaps(
-          place == KeyLegendPosition.topCenter
-              ? area.deflate(corner.width / 4)
-              : area,
-        ),
-      );
+      final probe = place == KeyLegendPosition.topCenter
+          ? Rect.fromLTRB(
+              area.left + corner.width / 4,
+              area.top,
+              area.right - corner.width / 4,
+              area.bottom,
+            )
+          : area;
+      return !cutouts.any((cutout) => cutout.overlaps(probe));
     }
 
     return <KeyLegendPosition>[

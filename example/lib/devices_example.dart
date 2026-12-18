@@ -273,10 +273,13 @@ class _StatusChip extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
-        Text(
-          value,
-          key: valueKey,
-          style: const TextStyle(fontWeight: FontWeight.w700),
+        Flexible(
+          child: Text(
+            value,
+            key: valueKey,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
         ),
       ],
     ),

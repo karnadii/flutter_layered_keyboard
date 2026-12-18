@@ -167,11 +167,12 @@ class _LayersExampleViewState extends State<LayersExampleView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'The layer stack, top first',
-                      style: Theme.of(context).textTheme.titleSmall,
+                    Expanded(
+                      child: Text(
+                        'The layer stack, top first',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
                     ),
                     TextButton(
                       onPressed: _controller.resetLayers,
