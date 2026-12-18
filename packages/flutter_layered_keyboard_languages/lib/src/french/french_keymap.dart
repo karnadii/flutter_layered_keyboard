@@ -4,14 +4,13 @@ import '../letters.dart';
 
 /// Accented variants by letter, in long-press order.
 const Map<String, String> frenchAccents = {
-  'a': 'àâä',
+  'a': 'àâæä',
   'c': 'ç',
   'e': 'éèêë',
   'i': 'îï',
-  'o': 'ôö',
+  'o': 'ôœöòó',
   'u': 'ùûü',
   'y': 'ÿ',
-  "'": '‚‘’‹›',
 };
 
 /// The French letters layout: AZERTY letter order with accented vowels and
@@ -23,5 +22,10 @@ const Map<String, String> frenchAccents = {
 final LetterKeymap frenchKeymap = LetterKeymap.fromStrings(
   name: 'French (AZERTY)',
   rows: const ['azertyuiop', 'qsdfghjklm', "wxcvbn'"],
-  alternates: letterAlternates(frenchAccents),
+  alternates: {
+    ...letterAlternates(frenchAccents),
+    // Punctuation stays on the key's alternates; the language's accents hold
+    // only letter variants.
+    "'": const ['‚', '‘', '’', '‹', '›'],
+  },
 );

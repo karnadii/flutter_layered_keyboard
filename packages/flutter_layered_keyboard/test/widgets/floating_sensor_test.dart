@@ -148,6 +148,27 @@ void main() {
       expect(hintPlace(tester, 'b'), greaterThan(0.4));
     });
 
+    testWidgets('a stretched keyboard keeps hints beside its bites', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await pumpKeymap(
+        tester,
+        UsEnKeymap.build(
+          pointingStick: PointingStickPlacement.ghvb,
+        ).withFloatingSensor(
+          const FloatingSensor('menu', between: ['f', 'g', 'c', 'v']),
+          const RadialMenuSensor(label: 'M'),
+        ),
+        width: 1200,
+      );
+      expect(tester.takeException(), isNull);
+      expect(hintPlace(tester, 'v'), closeTo(0, 0.05));
+    });
+
     testWidgets('the theme and a key can align the hint', (tester) async {
       const alternates = [
         KeyAlternate(action: KeyboardAction.character('1'), label: '1'),

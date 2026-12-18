@@ -88,12 +88,22 @@ class KeyPressOwner {
       _groupSessions[session.slotId!] = session;
     }
 
+    final runtime = KeyboardRuntime.of(session.controller);
+    session.priorIdle = runtime.markKeyPressIdle();
+    // A combo resolves before the press does: while it may still complete,
+    // the press starts nothing, and the keys it holds never interrupt a
+    // behaviour or decide a hold-tap.
+    if (runtime.comboEngine.tryBuffer(session)) {
+      return session;
+    }
+
     // Unfinished behaviours hear of the new key before it resolves, as
     // hold-preferred hold-taps do below; one that defers holds this press
     // until it finishes.
-    final interrupt = KeyboardRuntime.of(
-      session.controller,
-    ).interruptBehaviors(other: session.binding, slotId: session.slotId);
+    final interrupt = runtime.interruptBehaviors(
+      other: session.binding,
+      slotId: session.slotId,
+    );
     session.markBehaviorsNotified();
 
     var activated = false;
@@ -104,10 +114,7 @@ class KeyPressOwner {
         activated = true;
       }
     }
-    KeyboardRuntime.of(session.controller).activatePendingSensorHoldTaps();
-    session.priorIdle = KeyboardRuntime.of(
-      session.controller,
-    ).markKeyPressIdle();
+    runtime.activatePendingSensorHoldTaps();
     if (interrupt.deferred.isNotEmpty) {
       session.deferForBehaviors(interrupt.deferred);
     }

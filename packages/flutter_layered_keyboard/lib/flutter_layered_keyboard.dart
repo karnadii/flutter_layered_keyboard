@@ -80,6 +80,7 @@ export 'src/models/key_alternate.dart'
         resolveAlternateDisplayLabel,
         resolveAlternateSemanticLabel;
 export 'src/models/key_binding.dart';
+export 'src/models/key_combo.dart';
 export 'src/models/key_label_builder.dart' hide leftRightLabel;
 export 'src/models/key_legend.dart';
 export 'src/models/key_role.dart';

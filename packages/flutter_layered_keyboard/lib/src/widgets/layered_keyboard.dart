@@ -588,6 +588,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
       final view = View.of(context);
       final sender = debugKeyboardAnnouncementSender;
+      final strings = _resolvedStrings(_inputScope);
       void announce(String message) {
         if (sender != null) {
           sender(view, message, direction);
@@ -596,16 +597,16 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         }
       }
 
-      if (layerChanged) announce('${c.currentLayerName} layer');
+      if (layerChanged) announce('${c.currentLayerName} ${strings.layer}');
       if (capsChanged) {
-        announce(c.isCapsLockShown ? 'Caps Lock on' : 'Caps Lock off');
+        announce(c.isCapsLockShown ? strings.capsLockOn : strings.capsLockOff);
       }
       if (panelChanged) {
         final opened = c.panels.topPanelId;
         announce(
           opened != null
-              ? '${_panelName(opened)} panel opened'
-              : '${_panelName(closedPanelId!)} panel closed',
+              ? '${_panelName(opened, strings)} ${strings.panelOpened}'
+              : '${_panelName(closedPanelId!, strings)} ${strings.panelClosed}',
         );
       }
     }
@@ -637,13 +638,10 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   }
 
   /// The name of the panel [panelId] shows to screen readers.
-  String _panelName(String panelId) {
+  String _panelName(String panelId, KeyboardStrings strings) {
     final panel = _panelFor(panelId);
     final label = panel?.semanticLabel;
     if (label != null) return label;
-    final strings = _resolvedStrings(
-      context.getInheritedWidgetOfExactType<LayeredKeyboardInputScope>(),
-    );
     return panel?.semanticLabelBuilder?.call(strings) ?? panelId;
   }
 

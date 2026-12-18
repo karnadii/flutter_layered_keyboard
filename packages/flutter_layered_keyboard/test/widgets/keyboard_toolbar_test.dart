@@ -35,6 +35,7 @@ void main() {
     double? bodyUnits,
     double width = 800,
     KeyboardTheme? theme,
+    KeyboardStrings? strings,
     Map<String, KeyboardPanel> panels = const {},
   }) async {
     await tester.pumpWidget(
@@ -61,6 +62,7 @@ void main() {
                   controller: keyboard,
                   theme: theme ?? KeyboardTheme.materialLight,
                   toolbar: toolbar,
+                  strings: strings,
                   sizing: KeyboardSizing.stretched(bodyUnits: bodyUnits),
                   panels: panels,
                 ),
@@ -476,7 +478,7 @@ void main() {
   testWidgets('the private mode item shows the switch state', (tester) async {
     // The item is built once, as a host would, and kept in the toolbar.
     final item = KeyboardToolbarItem.privateMode(keyboard);
-    expect(item.semanticLabel, 'Private mode');
+    expect(item.semanticLabel, isNull);
     expect(item.icon, KeyboardIcons.privateMode);
     expect(item.isProminent, isFalse);
     await pump(tester, toolbar: KeyboardToolbar(items: [item]));
@@ -518,6 +520,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(isSelected(tester, 'Private mode'), isFalse);
     expect(enabled(), isTrue);
+  });
+
+  testWidgets('the private mode item speaks the keyboard language', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      strings: const KeyboardStrings(privateMode: 'Mode privé'),
+      toolbar: KeyboardToolbar(
+        items: [KeyboardToolbarItem.privateMode(keyboard)],
+      ),
+    );
+
+    expect(button('Mode privé'), findsOneWidget);
+    expect(button('Private mode'), findsNothing);
+
+    // An explicit name wins over the keyboard's word.
+    await pump(
+      tester,
+      strings: const KeyboardStrings(privateMode: 'Mode privé'),
+      toolbar: KeyboardToolbar(
+        items: [
+          KeyboardToolbarItem.privateMode(
+            keyboard,
+            semanticLabel: 'Confidential',
+          ),
+        ],
+      ),
+    );
+
+    expect(button('Confidential'), findsOneWidget);
+    expect(button('Mode privé'), findsNothing);
   });
 
   testWidgets('leading items sit before the tabs at the far left', (

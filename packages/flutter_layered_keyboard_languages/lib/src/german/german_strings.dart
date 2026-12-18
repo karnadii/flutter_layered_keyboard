@@ -76,6 +76,6 @@ const KeyboardStrings germanStrings = KeyboardStrings(
   moveToStartOfLine: 'Zum Zeilenanfang bewegen',
   moveToEndOfLine: 'Zum Zeilenende bewegen',
   deletePreviousWord: 'Vorheriges Wort löschen',
-  useDeviceKeyboard: 'Geräte-Tastatur verwenden',
+  useDeviceKeyboard: 'Gerätetastatur verwenden',
   hideKeyboard: 'Tastatur ausblenden',
 );

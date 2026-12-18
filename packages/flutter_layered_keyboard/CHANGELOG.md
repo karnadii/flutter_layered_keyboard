@@ -65,6 +65,11 @@ Breaking changes since 0.6.0-dev.1, with what to do about each:
   `implements` and `extends InputStage`, which inherits their defaults). A
   stage declared with `extends` keeps working unchanged.
 
+- **`KeyboardTheme.copyWith` treats null as clear.** Nullable theme fields
+  now clear when passed `null`; omit a field to keep its current value. A
+  caller that passed a nullable value through and expected `null` to keep
+  the current value should omit the argument instead.
+
 New in this release:
 
 - `LetterKeymap` and `LetterKey`, plus `EmailKeymap.from`, `UrlKeymap.from`
@@ -73,6 +78,27 @@ New in this release:
   `KeyboardTextAttachment.setLanguage`.
 - `LayeredKeyboardInputHandle.language`, so hosts and pickers can read the
   effective language.
+- `KeyCombo` and `Keymap.combos` fire one binding when several keys are
+  pressed together (`ComboEngine`), with timeout, layer, prior-idle,
+  slow-release and superset rules.
+- `DigitPadKeymap.shuffled` and `DigitPadKeymap.withDigits` lay out a digit
+  pad from a given order, keeping Backspace and Enter in place and hiding
+  the `+` hint on `0` by default.
+- `LayeredKeyboardInput.enableDpadTyping` lets a D-pad, or arrow and
+  Select/Enter/A keys, move focus around the keyboard and type while the
+  text field keeps focus.
+- `NoneKeyGroupOutline`, `PlateKeyGroupOutline` (with `shape` and
+  `padding`), `HullKeyGroupOutline` and `UnionKeyGroupOutline` are public
+  `KeyGroupOutline` variants for inspection and exhaustive matching.
+- `SensorEngine` runs on a plain `SensorEngineContext`: binding, stored
+  values and the sensor's press key fall back to the context so custom
+  engines can be tested without `KeyboardRuntime`.
+- `KeyboardStrings` adds `capsLockOn`, `capsLockOff`, `layer`,
+  `panelOpened` and `panelClosed`, spoken by the keyboard, and
+  `KeyboardToolbarItem.privateMode` reads `KeyboardStrings.privateMode`
+  unless given a `semanticLabel`.
+- Web scrolling uses `dart:js_interop` instead of `dart:html`, ready for
+  `dart2wasm`.
 
 Fixes:
 
@@ -80,6 +106,8 @@ Fixes:
   that character under Shift instead of the capital of its unshifted one.
 - A field with its own text input, in a widget's `State`, is no longer edited
   while it is removed.
+- A key cut by a floating sensor on a wide, stretched keyboard keeps its
+  hint placement without tripping an invalid top-center probe.
 
 ## 0.6.0-dev.1
 

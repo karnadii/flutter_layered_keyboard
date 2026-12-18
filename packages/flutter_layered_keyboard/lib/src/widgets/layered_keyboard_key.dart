@@ -166,9 +166,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   ValueListenable<Set<KeyBinding>>? _pressedBindingsListenable;
   ValueListenable<Set<String>>? _pressedKeyIdsListenable;
+  ValueListenable<String?>? _virtualFocusListenable;
   KeyMarks? _marksListenable;
   bool _isPressedGlobally = false;
   bool _isHovered = false;
+  bool _wasVirtuallyFocused = false;
 
   /// The pointer selecting this key in select mode, until it lifts.
   int? _selectDownPointer;
@@ -213,6 +215,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       _marksListenable = marks;
       marks?.addListener(_onMarksChanged);
     }
+    final virtualFocus = _runtime.virtualFocusChanges;
+    if (!identical(virtualFocus, _virtualFocusListenable)) {
+      _virtualFocusListenable?.removeListener(_onVirtualFocusChanged);
+      _virtualFocusListenable = virtualFocus;
+      virtualFocus.addListener(_onVirtualFocusChanged);
+    }
+    _wasVirtuallyFocused = _isVirtuallyFocused;
     _isPressedGlobally = _computeGlobalPressed();
     if (_scope.interaction == KeyboardInteraction.typing) {
       _selectDownPointer = null;
@@ -222,6 +231,18 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// The slot this key was built from, by hand or from the layout.
   String? get _slotId => widget.slotId ?? _geometry?.slotId;
+
+  /// Whether virtual focus, from the D-pad, is on this key.
+  ///
+  /// It looks focused without owning a [Focus] node, so the text field keeps
+  /// the real focus while the D-pad moves across the keys.
+  bool get _isVirtuallyFocused {
+    final slot = _slotId;
+    return slot != null && _runtime.virtualFocusSlotId == slot;
+  }
+
+  /// Whether this key paints the focus look, from real or virtual focus.
+  bool get _isVisuallyFocused => _isFocused || _isVirtuallyFocused;
 
   /// Whether this key looks pressed from code or by `showPressed`,
   /// as well as from a touch.
@@ -350,6 +371,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     _syncGlobalPressedState();
   }
 
+  void _onVirtualFocusChanged() {
+    if (!mounted) return;
+    final focused = _isVirtuallyFocused;
+    if (focused == _wasVirtuallyFocused) return;
+    _wasVirtuallyFocused = focused;
+    setState(() {});
+  }
+
   void _onMarksChanged() {
     if (mounted) setState(() {});
   }
@@ -367,6 +396,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     _releaseFocusPressAfterFrame();
     _pressedBindingsListenable?.removeListener(_onPressedBindingsChanged);
     _pressedKeyIdsListenable?.removeListener(_onPressedIdsChanged);
+    _virtualFocusListenable?.removeListener(_onVirtualFocusChanged);
     _marksListenable?.removeListener(_onMarksChanged);
     _removePressPopup();
     _runtime.replaceFocusedBinding(widget.binding, null);
@@ -924,13 +954,15 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       };
       // Two bites leave the middle narrower than a corner.
       final area = Offset(left, 0) & corner;
-      return !cutouts.any(
-        (cutout) => cutout.overlaps(
-          place == KeyLegendPosition.topCenter
-              ? area.deflate(corner.width / 4)
-              : area,
-        ),
-      );
+      final probe = place == KeyLegendPosition.topCenter
+          ? Rect.fromLTRB(
+              area.left + corner.width / 4,
+              area.top,
+              area.right - corner.width / 4,
+              area.bottom,
+            )
+          : area;
+      return !cutouts.any((cutout) => cutout.overlaps(probe));
     }
 
     return <KeyLegendPosition>[
@@ -1595,14 +1627,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final outlineInset = _geometry?.outlineInset ?? 0.0;
     final outlineCornerRadius = _geometry?.outlineCornerRadius ?? 0.0;
     final borderRadius = _scaledBorderRadius(_scaleFactor);
-    final BorderSide? border = _isFocused && focusBorder != null
+    final BorderSide? border = _isVisuallyFocused && focusBorder != null
         ? focusBorder
         : _markStyle?.border ?? _keyStyle?.border ?? _effectiveTheme.keyBorder;
     final keyColor = isSpacebarTrackpad
         ? (_effectiveTheme.actionKeyPressedColor ??
               _effectiveTheme.keyPressedColor)
-        : _getKeyColor(isPressed, isHovered, _isFocused);
-    final shadows = _buildShadows(isPressed, _scaleFactor, _isFocused);
+        : _getKeyColor(isPressed, isHovered, _isVisuallyFocused);
+    final shadows = _buildShadows(isPressed, _scaleFactor, _isVisuallyFocused);
     final mark = _mark;
     final badge = mark?.badge;
     final turn = _geometry;
@@ -1619,7 +1651,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         padding: scaledInset,
         child: _buildKeyContent(
           _scaleFactor,
-          _isFocused,
+          _isVisuallyFocused,
           scope,
           isSpacebarTrackpad,
           alternatePreview,
@@ -1777,14 +1809,16 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           press: press == null && isPressed ? 1 : 0,
           isActive: isPressed || _isToggleActive,
           isHovered: isHovered,
-          isFocused: _isFocused,
+          isFocused: _isVisuallyFocused,
           isMarked: mark != null,
-          scale: _isFocused ? (_effectiveTheme.effectiveFocus.scale ?? 1) : 1,
+          scale: _isVisuallyFocused
+              ? (_effectiveTheme.effectiveFocus.scale ?? 1)
+              : 1,
         );
         final colors = KeycapColors(
-          key: _getKeyColor(false, isHovered, _isFocused),
-          rim: _rimColor(_getKeyColor(false, isHovered, _isFocused)),
-          pressed: _getKeyColor(true, isHovered, _isFocused),
+          key: _getKeyColor(false, isHovered, _isVisuallyFocused),
+          rim: _rimColor(_getKeyColor(false, isHovered, _isVisuallyFocused)),
+          pressed: _getKeyColor(true, isHovered, _isVisuallyFocused),
           legend: _foregroundColor,
         );
         final keyContent = _withPressTravel(
@@ -2221,7 +2255,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                   }
                 : _handleSelectFocusKey,
             child: AnimatedScale(
-              scale: _isFocused
+              scale: _isVisuallyFocused
                   ? (_effectiveTheme.effectiveFocus.scale ?? 1.0)
                   : 1.0,
               duration: focusAnimationDuration,

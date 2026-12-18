@@ -15,7 +15,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await tester.tap(find.widgetWithText(ListTile, 'Typing'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(KeyboardIcons.gridView));
@@ -66,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await tester.tap(find.widgetWithText(ListTile, 'Typing'));
     await tester.pumpAndSettle();
 
     expect(find.byIcon(KeyboardIcons.backspace), findsOneWidget);
@@ -117,7 +117,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await tester.tap(find.widgetWithText(ListTile, 'Typing'));
     await tester.pumpAndSettle();
 
     // Spanish from the locale, without opening the picker. The empty
@@ -139,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await tester.tap(find.widgetWithText(ListTile, 'Typing'));
     await tester.pumpAndSettle();
 
     // Arabic from the locale: the spacebar names it, and the field
@@ -163,7 +163,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await tester.tap(find.widgetWithText(ListTile, 'Typing'));
     await tester.pumpAndSettle();
 
     expect(find.text('한국어'), findsOneWidget);
@@ -190,7 +190,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await tester.tap(find.widgetWithText(ListTile, 'Typing'));
     await tester.pumpAndSettle();
 
     await tester.longPress(find.text('English (US)'));
@@ -235,7 +235,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await tester.tap(find.widgetWithText(ListTile, 'Typing'));
     await tester.pumpAndSettle();
 
     await tester.longPress(find.text('English (US)'));

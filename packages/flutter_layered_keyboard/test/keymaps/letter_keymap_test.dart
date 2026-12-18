@@ -134,10 +134,10 @@ void main() {
     test('arbitrary row counts: gaps between, Shift/Backspace last', () {
       final rows = LetterKeymap.fromStrings(
         name: 'Four',
-        rows: const ['1234', 'qwer', 'asdf', 'zxcv'],
+        rows: const ['12345', 'qwer', 'asdf', 'zxcv'],
       ).buildRows();
       expect(rows, hasLength(5));
-      expect(rows[0], hasLength(4));
+      expect(rows[0], hasLength(5));
       expect(rows[1].first, const RowGap(flex: 0.5));
       expect(rows[1].last, const RowGap(flex: 0.5));
       expect(rows[2].first, const RowGap(flex: 0.5));
@@ -145,6 +145,27 @@ void main() {
       expect((rows[3].first as RowSpan).binding.action, isA<ShiftAction>());
       expect((rows[3].last as RowSpan).binding.action, isA<BackspaceAction>());
       expect(rows[4], hasLength(5));
+    });
+
+    test('a narrower middle row keeps the half-key insets', () {
+      final rows = LetterKeymap.fromStrings(
+        name: 'Ten nine seven',
+        rows: const ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+      ).buildRows();
+      expect(rows[1].first, const RowGap(flex: 0.5));
+      expect(rows[1].last, const RowGap(flex: 0.5));
+    });
+
+    test('a middle row as wide as the widest row gets no side gaps', () {
+      final rows = LetterKeymap.fromStrings(
+        name: 'Ten ten seven',
+        rows: const ['qwertyuiop', 'asdfghjkl;', 'zxcvbnm'],
+      ).buildRows();
+      expect(rows[0], hasLength(10));
+      expect(rows[1], hasLength(10));
+      expect(rows[1].first, isA<KeyBinding>());
+      expect(rows[1].last, isA<KeyBinding>());
+      expect((rows[2].first as RowSpan).binding.action, isA<ShiftAction>());
     });
 
     test('no Shift key where there is no case, Backspace stays', () {

@@ -6,6 +6,7 @@ import '../controller/layered_keyboard_controller.dart';
 import '../icons/keyboard_icons.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
+import '../models/keyboard_strings.dart';
 import '../models/keymap.dart';
 import 'keyboard_bar.dart';
 import 'layered_keyboard_scope.dart';
@@ -66,7 +67,7 @@ class KeyboardToolbarTab {
 class KeyboardToolbarItem {
   /// Creates a toolbar button.
   const KeyboardToolbarItem({
-    required this.semanticLabel,
+    this.semanticLabel,
     this.icon,
     this.label,
     this.action,
@@ -92,12 +93,19 @@ class KeyboardToolbarItem {
   /// or off. The toolbar rebuilds its buttons with the controller, and the
   /// item reads it again then, so a host may build it once and keep it in
   /// its items.
+  ///
+  /// The spoken name is [semanticLabel] when given, otherwise
+  /// [KeyboardStrings.privateMode] of the keyboard showing it.
   factory KeyboardToolbarItem.privateMode(
-    LayeredKeyboardController controller,
-  ) => _PrivateModeToolbarItem(controller);
+    LayeredKeyboardController controller, {
+    String? semanticLabel,
+  }) => _PrivateModeToolbarItem(controller, semanticLabel: semanticLabel);
 
   /// Spoken name of the button.
-  final String semanticLabel;
+  ///
+  /// Defaults to [label], and for the [KeyboardToolbarItem.privateMode] item
+  /// to [KeyboardStrings.privateMode].
+  final String? semanticLabel;
 
   /// Icon shown instead of [label].
   final IconData? icon;
@@ -139,9 +147,8 @@ class KeyboardToolbarItem {
 @immutable
 class _PrivateModeToolbarItem extends KeyboardToolbarItem {
   /// Creates the item for [controller].
-  _PrivateModeToolbarItem(this.controller)
+  _PrivateModeToolbarItem(this.controller, {super.semanticLabel})
     : super(
-        semanticLabel: 'Private mode',
         icon: KeyboardIcons.privateMode,
         onPressed: () {
           if (!controller.isFieldPrivate) {
@@ -388,15 +395,19 @@ class KeyboardToolbarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = LayeredKeyboardScope.of(context).strings;
+    final semanticLabel =
+        item.semanticLabel ??
+        (item is _PrivateModeToolbarItem ? strings.privateMode : item.label);
     final key = KeyBinding(
       action: item.action ?? const KeyboardAction.noop(),
-      semanticLabel: item.semanticLabel,
+      semanticLabel: semanticLabel,
     );
     final customAction = item.action;
     return KeyboardBarFeedbackScope(
       feedbackKey: key,
       child: KeyboardBarButton(
-        semanticLabel: item.semanticLabel,
+        semanticLabel: semanticLabel ?? '',
         icon:
             item.icon ??
             (customAction is CustomAction ? customAction.icon : null),

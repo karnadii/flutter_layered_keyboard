@@ -53,3 +53,15 @@ flutter:
     - family: Noto Emoji
       fonts:
         - asset: assets/fonts/NotoEmoji.ttf
+    # Noto Sans script fonts (SIL OFL) for the Nusantara scripts
+    # (Javanese, Sundanese and Balinese), which iOS/macOS and older
+    # systems do not ship by default.
+    - family: Noto Sans Javanese
+      fonts:
+        - asset: assets/fonts/NotoSansJavanese.ttf
+    - family: Noto Sans Sundanese
+      fonts:
+        - asset: assets/fonts/NotoSansSundanese.ttf
+    - family: Noto Sans Balinese
+      fonts:
+        - asset: assets/fonts/NotoSansBalinese.ttf

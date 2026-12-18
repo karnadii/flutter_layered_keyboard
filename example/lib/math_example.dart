@@ -269,11 +269,15 @@ class _MathExampleViewState extends State<MathExampleView> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'long-press for alternates',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.4),
-                          fontSize: 11,
+                      Flexible(
+                        child: Text(
+                          'long-press for alternates',
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.4),
+                            fontSize: 11,
+                          ),
                         ),
                       ),
                     ],

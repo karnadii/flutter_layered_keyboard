@@ -15,6 +15,18 @@ topics:
   - onscreen-keyboard
   - widget
 
+screenshots:
+  - description: Typing keyboard with a pointing stick and floating edit menu between the keys.
+    path: screenshots/typing-keyboard.jpg
+  - description: Pointing stick between the letters; push it to move the pointer and hold Fn for numbers and symbols.
+    path: screenshots/pointing-stick-keyboard.jpg
+  - description: Gamepad layout with symmetric sticks, triggers, a D-pad and buttons.
+    path: screenshots/gamepad-symmetric-sticks.jpg
+  - description: Rotary encoder, knobs and sliders driving an animated firefly swarm.
+    path: screenshots/knob-and-slider.jpg
+  - description: ThinkPad-style touchpad with three trapezoid mouse buttons.
+    path: screenshots/touchpad_thinkpad.png
+
 environment:
   sdk: ^3.12.0
   flutter: '>=3.44.0'

@@ -64,6 +64,33 @@ void main() {
       expect(controller.text, '과');
     });
 
+    test('lone vowels form compounds and decompose on backspace', () {
+      for (final (jamo, compound, first) in [
+        ('ㅗㅏ', 'ㅘ', 'ㅗ'),
+        ('ㅗㅐ', 'ㅙ', 'ㅗ'),
+        ('ㅗㅣ', 'ㅚ', 'ㅗ'),
+        ('ㅜㅓ', 'ㅝ', 'ㅜ'),
+        ('ㅜㅔ', 'ㅞ', 'ㅜ'),
+        ('ㅜㅣ', 'ㅟ', 'ㅜ'),
+        ('ㅡㅣ', 'ㅢ', 'ㅡ'),
+      ]) {
+        controller.clear();
+        type(jamo);
+        expect(controller.text, compound, reason: jamo);
+        tap(const KeyboardAction.backspace());
+        expect(controller.text, first, reason: jamo);
+      }
+    });
+
+    test('backspace decomposes a syllable medial step by step', () {
+      type('ㄱㅗㅏ');
+      expect(controller.text, '과');
+      tap(const KeyboardAction.backspace());
+      expect(controller.text, '고');
+      tap(const KeyboardAction.backspace());
+      expect(controller.text, 'ㄱ');
+    });
+
     test('a vowel after a final moves the final to the next syllable', () {
       type('ㅇㅏㄴㅏ');
       expect(controller.text, '아나');
@@ -115,15 +142,28 @@ void main() {
       expect(controller.value.composing.isValid, isFalse);
     });
 
-    test('a Latin composing word still extends by typing', () {
+    test('a Latin composing word is left to the next stage', () {
+      final stage = HangulStage();
+      addTearDown(stage.dispose);
       controller.value = const TextEditingValue(
         text: 'hel',
         selection: TextSelection.collapsed(offset: 3),
         composing: TextRange(start: 0, end: 3),
       );
-      type('l');
-      expect(controller.text, 'hell');
-      expect(controller.value.composing, const TextRange(start: 0, end: 4));
+      expect(stage.handle(charEvent('l'), target), isFalse);
+      expect(controller.text, 'hel');
+      expect(controller.value.composing, const TextRange(start: 0, end: 3));
+    });
+
+    test('a jamo after Latin composing text starts a Hangul range', () {
+      controller.value = const TextEditingValue(
+        text: 'hi',
+        selection: TextSelection.collapsed(offset: 2),
+        composing: TextRange(start: 0, end: 2),
+      );
+      type('ㅎㅏ');
+      expect(controller.text, 'hi하');
+      expect(controller.value.composing, const TextRange(start: 2, end: 3));
     });
 
     test('a Latin letter after jamo commits the syllable first', () {

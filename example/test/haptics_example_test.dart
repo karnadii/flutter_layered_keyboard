@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard_example/main.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('the Vibration package switch routes typing through it', (
@@ -23,7 +24,7 @@ void main() {
 
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await tester.tap(find.widgetWithText(ListTile, 'Typing'));
     await tester.pumpAndSettle();
 
     // Core haptics by default: typing says nothing on this channel.

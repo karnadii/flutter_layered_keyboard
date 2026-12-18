@@ -18,7 +18,7 @@ void main() {
     // Narrow screens navigate by drawer.
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await tester.tap(find.widgetWithText(ListTile, 'Typing'));
     await tester.pumpAndSettle();
 
     // The toolbar's menu button opens the menu; Appearance is on its

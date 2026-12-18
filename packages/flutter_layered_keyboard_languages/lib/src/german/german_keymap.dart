@@ -5,9 +5,10 @@ import '../letters.dart';
 /// Accented variants by letter, in long-press order.
 const Map<String, String> germanAccents = {
   'a': 'äàáâ',
-  'e': 'ëéèê',
-  'i': 'ïíìî',
+  'e': 'éèêë',
+  'i': 'íìîï',
   'o': 'öòóô',
+  's': 'ßśš',
   'u': 'üùúû',
   'y': 'ýÿ',
 };
@@ -21,4 +22,5 @@ final LetterKeymap germanKeymap = LetterKeymap.fromStrings(
   name: 'German (QWERTZ)',
   rows: const ['qwertzuiopü', 'asdfghjklöä', 'yxcvbnmß'],
   alternates: letterAlternates(germanAccents),
+  shifted: const {'ß': 'ẞ'},
 );

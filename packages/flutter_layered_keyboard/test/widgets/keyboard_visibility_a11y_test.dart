@@ -26,6 +26,7 @@ void main() {
     bool isVisible = true,
     bool enableFocusNavigation = false,
     KeySemanticLabelBuilder? semanticLabelBuilder,
+    KeyboardStrings? strings,
   }) {
     return tester.pumpWidget(
       MaterialApp(
@@ -34,6 +35,7 @@ void main() {
             controller: controller,
             theme: KeyboardTheme.materialLight,
             isVisible: isVisible,
+            strings: strings,
             behavior: KeyboardBehavior(
               enableFocusNavigation: enableFocusNavigation,
               showPressPopups: false,
@@ -219,6 +221,46 @@ void main() {
       ).tapBinding(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
       expect(announcements, contains('Caps Lock off'));
+    });
+
+    testWidgets('a custom words set names the layer and Caps Lock', (
+      tester,
+    ) async {
+      final c = createController();
+      await pumpKeyboard(
+        tester,
+        controller: c,
+        isVisible: true,
+        strings: const KeyboardStrings(
+          layer: 'lapisan',
+          capsLockOn: 'Caps Lock aktif',
+          capsLockOff: 'Caps Lock nonaktif',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      KeyboardRuntime.of(c).tapBinding(
+        const KeyBinding(
+          action: KeyboardAction.layerTo('symbols'),
+          label: '?123',
+        ),
+      );
+      await tester.pump();
+      expect(announcements, contains('symbols lapisan'));
+
+      announcements.clear();
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.capsLock()));
+      await tester.pump();
+      expect(announcements, contains('Caps Lock aktif'));
+
+      announcements.clear();
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.capsLock()));
+      await tester.pump();
+      expect(announcements, contains('Caps Lock nonaktif'));
     });
 
     testWidgets('hidden keyboard does not announce state changes', (

@@ -4,6 +4,14 @@ import 'package:flutter_layered_keyboard_example/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Scrolls the page list to [label] and taps its entry.
+Future<void> _tapPage(WidgetTester tester, String label) async {
+  final tile = find.widgetWithText(ListTile, label);
+  await tester.ensureVisible(tile);
+  await tester.pumpAndSettle();
+  await tester.tap(tile);
+}
+
 void main() {
   EditableTextState field(WidgetTester tester) =>
       tester.state<EditableTextState>(find.byType(EditableText));
@@ -14,7 +22,7 @@ void main() {
     ) async {
       await tester.pumpWidget(const MyApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.text(tab), kind: PointerDeviceKind.mouse);
+      await _tapPage(tester, tab);
       await tester.pumpAndSettle();
       expect(field(tester).widget.focusNode.hasFocus, isTrue, reason: 'load');
 
@@ -39,7 +47,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await _tapPage(tester, 'Typing');
     await tester.pumpAndSettle();
     expect(field(tester).widget.focusNode.hasFocus, isTrue, reason: 'load');
 
@@ -65,7 +73,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await _tapPage(tester, 'Typing');
     await tester.pumpAndSettle();
     final controller = field(tester).widget.controller;
 

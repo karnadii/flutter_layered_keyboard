@@ -22,9 +22,11 @@ can change. Before 1.0, minor releases may make breaking changes.
 
 ### 0.7.0-dev.1 (core) + 0.1.0-dev.1 (languages) + 0.1.0-dev.* (companions)
 - **Multilingual companion**: `flutter_layered_keyboard_languages` holds the
-  language catalog (`KeyboardLanguages`), per-language `LetterKeymap`s and
-  derived field keymaps, translated `KeyboardStrings`, and script composers
-  (`HangulStage`). Core keeps `KeyboardLanguage`, its immutable
+  language catalog (`KeyboardLanguages`) with 37 languages, per-language
+  `LetterKeymap`s and derived field keymaps, translated `KeyboardStrings`, and
+  five script composers (`HangulStage`, `DeadKeyStage`, `TelexStage`,
+  `RomajiStage`, `PinyinStage`), including the Nusantara scripts (`su-Sund`,
+  `jv-Java`, `ban-Bali`). Core keeps `KeyboardLanguage`, its immutable
   `KeyboardLanguageRegistry`, `InputStage` and `KeyboardLanguage.usEnglish`.
 - **Language-aware input**: `LayeredKeyboardInput` resolves the typing language
   once (field options → explicit language → device locale → US English) and
@@ -33,21 +35,35 @@ can change. Before 1.0, minor releases may make breaking changes.
 - **Public authoring API**: `LetterKeymap`/`LetterKey`, `EmailKeymap.from`,
   `UrlKeymap.from`, `PasswordKeymap.from`, `KeyboardStrings.toMap`, and
   `KeyboardTextAttachment.setLanguage`.
+- **1.0 API polish**: `KeyboardTheme.copyWith` takes `_unset` sentinels so a
+  field can be cleared, `KeyGroupOutline`'s variants are public and
+  exhaustively matchable (`NoneKeyGroupOutline`, `PlateKeyGroupOutline` with
+  its `shape` and `padding`, `HullKeyGroupOutline`, `UnionKeyGroupOutline`),
+  `SensorEngine` runs on a plain `SensorEngineContext` with fallbacks for the
+  binding, stored values and the sensor's press key, web scrolling uses
+  `dart:js_interop` instead of `dart:html` (ready for `dart2wasm`), and the
+  keyboard's UI strings come from `KeyboardStrings`.
+- **Combos**: `KeyCombo` and `ComboEngine` turn several keys pressed together
+  into one action, resolving before key behaviors.
+- **Shuffled digits**: `DigitPadKeymap.shuffled` and `DigitPadKeymap.withDigits`
+  lay a digit pad out from a given order, for PIN fields that hide the digits.
+- **D-pad typing through `LayeredKeyboardInput`**: `enableDpadTyping` types
+  with a D-pad while the field keeps focus.
 
 ### 0.6.0-dev.1 (core) + 0.1.0-dev.* (companion packages)
 - **Flutter floor lowered** to Flutter 3.44.0 (Dart 3.12.0), tested in CI.
 - **Companion package split** behind public core seams (`flutter_layered_keyboard.dart`,
   `panel_kit.dart`, `sensor_kit.dart`):
-  - `flutter_layered_keyboard_panels` (0.1.0-dev.2): emoji & search, clipboard
+  - `flutter_layered_keyboard_panels` (0.1.0-dev.1): emoji & search, clipboard
     history, text editing, menu, language picker, appearance panel.
-  - `flutter_layered_keyboard_devices` (0.1.0-dev.2): stateful emulated keyboard,
+  - `flutter_layered_keyboard_devices` (0.1.0-dev.1): stateful emulated keyboard,
     mouse, gamepad and touchpad with `FakeEmulationScheduler`.
-  - `flutter_layered_keyboard_haptics` (0.1.0-dev.3): Android & iOS vibration
+  - `flutter_layered_keyboard_haptics` (0.1.0-dev.2): Android & iOS vibration
     feedback with mode, strength, zero-mute and hardware capability reporting.
-  - `flutter_layered_keyboard_kle` (0.1.0-dev.3): KLE JSON import/export, Dart
+  - `flutter_layered_keyboard_kle` (0.1.0-dev.2): KLE JSON import/export, Dart
     authoring (`KleDocument`), stepped keys, rotations, legend styling and
     `inferPhysicalKeys`.
-  - `flutter_layered_keyboard_ergo` (0.1.0-dev.3): typed Ergogen placement in
+  - `flutter_layered_keyboard_ergo` (0.1.0-dev.2): typed Ergogen placement in
     millimetres (Dart & YAML), curved `ErgoPathZone`, and `toLayout`.
 - **Languages & translated keyboard text**: `KeyboardLanguage`,
   `KeyboardLanguageRegistry`, 8 built-in languages (`en`, `id`, `es`, `fr`,
@@ -71,24 +87,12 @@ can change. Before 1.0, minor releases may make breaking changes.
 
 ## Next
 
-### 0.7.0
+### 0.8.0
 1. **Keyboard placement (`KeyboardPlacement`)**: one-handed (left/right with
    switch & return buttons), floating (draggable & resizable), and split modes
    for tablets/desktops, as transforms of the resolved geometry.
-2. **1.0 API polish**:
-   - Route remaining hardcoded English semantics/announcement strings through
-     `KeyboardStrings`.
-   - Migrate `web_scroll_web.dart` from `dart:html` to `package:web` for full
-     `dart2wasm` support.
-   - Add `_unset` sentinels to `KeyboardTheme.copyWith`, expose
-     `KeyGroupOutline` inspection, and align `SensorEngine` with custom
-     `SensorEngineContext` testability.
-3. **Combos**: several keys pressed together for one action (ZMK combos),
-   resolving before key behaviors.
-4. **Voice input**: `SpeechInput` core interface + companion package on a
+2. **Voice input**: `SpeechInput` core interface + companion package on a
    platform recogniser (host owns permissions).
-5. **D-pad typing through `LayeredKeyboardInput`** (keeping field focus) and
-   **shuffled digits** for PIN pads.
 
 ### Companions & Later
 - **Key sounds companion package** (custom low-latency sound packs behind

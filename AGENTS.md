@@ -6,7 +6,7 @@ archives via `.pubignore`.
 
 ## Branches
 
-- `main` carries published versions (`0.6.0-dev.1` for the core package and
+- `main` carries published versions (`0.7.0-dev.1` for the core package and
   `0.1.0-dev.*` for the companion packages). Work for the next release lands on
   the `dev` branch first; versions in `dev` are the next unreleased ones,
   so never tag or publish from `main` versions without checking `dev`.

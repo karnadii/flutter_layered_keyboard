@@ -5,6 +5,14 @@ import 'package:flutter_layered_keyboard_example/pointing_stick_example.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Scrolls the page list to [label] and taps its entry.
+Future<void> _tapPage(WidgetTester tester, String label) async {
+  final tile = find.widgetWithText(ListTile, label);
+  await tester.ensureVisible(tile);
+  await tester.pumpAndSettle();
+  await tester.tap(tile);
+}
+
 void main() {
   testWidgets('every tab builds', (tester) async {
     await tester.pumpWidget(const MyApp());
@@ -22,24 +30,24 @@ void main() {
 
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await _tapPage(tester, 'Typing');
     await tester.pumpAndSettle();
     expect(find.text('Text field'), findsOneWidget);
 
-    await tester.tap(find.text('Layers'));
+    await _tapPage(tester, 'Layers');
     await tester.pumpAndSettle();
     expect(find.text('Layers, stacked'), findsOneWidget);
     expect(find.text('Try it in steps'), findsOneWidget);
 
-    await tester.tap(find.text('Math'));
+    await _tapPage(tester, 'Math');
     await tester.pumpAndSettle();
     expect(find.text('EXPRESSION'), findsOneWidget);
 
-    await tester.tap(find.text('Gamepad'));
+    await _tapPage(tester, 'Gamepad');
     await tester.pumpAndSettle();
     expect(find.text('Left stick drives the dot to the ring'), findsOneWidget);
 
-    await tester.tap(find.text('D-pad'));
+    await _tapPage(tester, 'D-pad');
     await tester.pump(const Duration(milliseconds: 300));
     expect(
       find.text(
@@ -54,7 +62,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await _tapPage(tester, 'Typing');
     await tester.pumpAndSettle();
 
     final stick = find.byKey(
@@ -94,7 +102,7 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Devices'));
+    await _tapPage(tester, 'Devices');
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(DevicesExample), findsOneWidget);
   });
@@ -112,7 +120,7 @@ void main() {
     expect(find.text('Examples'), findsNothing);
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pointing stick'));
+    await _tapPage(tester, 'Pointing stick');
     await tester.pumpAndSettle();
 
     expect(find.byType(PointingStickExample), findsOneWidget);

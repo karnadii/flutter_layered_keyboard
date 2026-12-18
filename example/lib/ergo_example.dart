@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_ergo/flutter_layered_keyboard_ergo.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'import/layout_import_page.dart';
 
@@ -359,27 +358,4 @@ PhysicalKeyboardKey? _physicalKeyOf(KeyBinding binding) {
     BackspaceAction() => PhysicalKeyboardKey.backspace,
     _ => null,
   };
-}
-
-/// The "Import Ergogen" page.
-class ErgoImportExample extends StatelessWidget {
-  /// Creates the Ergogen import page.
-  const ErgoImportExample({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutImportPage(
-      formatName: 'Ergogen',
-      description:
-          'Paste an Ergogen config (its points section; other sections '
-          'are ignored) and import it. Points are placed in millimetres '
-          'and shown at true proportions; tap a key to inspect it. The '
-          '"Small split" preset is written with the typed model.',
-      presets: [
-        for (final preset in ergoPresets)
-          (name: preset.name, source: preset.source, dart: preset.dart),
-      ],
-      importer: importErgogen,
-    );
-  }
 }

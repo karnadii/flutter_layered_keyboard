@@ -18,7 +18,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Typing'));
+    await tester.tap(find.widgetWithText(ListTile, 'Typing'));
     await tester.pumpAndSettle();
 
     final ownKey = find.text('Own key').first;

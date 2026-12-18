@@ -12,6 +12,7 @@ import '../layout/keyboard_layout.dart';
 import '../layout/layout_node.dart';
 import 'conditional_layer.dart';
 import 'key_binding.dart';
+import 'key_combo.dart';
 import 'keyboard_action.dart';
 import 'keyboard_layer.dart';
 import 'keyboard_sensor.dart';
@@ -38,8 +39,9 @@ enum PhysicalKeyLookup {
 
 /// A keyboard layout: named layers and the rules that combine them.
 ///
-/// Keys switch between layers (`&to`, `&mo`, `&tog`, `&sl`), and
-/// [conditionalLayers] turn a layer on when others are active.
+/// Keys switch between layers (`&to`, `&mo`, `&tog`, `&sl`),
+/// [conditionalLayers] turn a layer on when others are active, and [combos]
+/// make several keys pressed together fire one binding.
 ///
 /// The layers show layouts: a [KeyboardLayout] tree with a slot for each key.
 /// [KeyboardLayer.rows] builds one from rows of keys and registers it on the
@@ -56,7 +58,8 @@ class Keymap {
   /// to the first layer's name. The optional [layouts] argument holds layouts
   /// written as trees; a [KeyboardLayer.rows] layer brings its own, which this
   /// keymap collects too. A layer with a null layoutId shows
-  /// [defaultLayoutId], or else the default layer's layout.
+  /// [defaultLayoutId], or else the default layer's layout. [combos] are
+  /// key combinations that fire one binding when pressed together.
   const Keymap({
     required this.name,
     required this.layers,
@@ -64,6 +67,7 @@ class Keymap {
     this._layouts = const [],
     this.defaultLayoutId,
     this.conditionalLayers = const [],
+    this.combos = const [],
     this.sensors = const {},
   });
 
@@ -86,6 +90,12 @@ class Keymap {
 
   /// Rules such as: with `lower` and `raise` active, add `adjust`.
   final List<ConditionalLayer> conditionalLayers;
+
+  /// Key combinations that fire one binding when pressed together.
+  ///
+  /// A combo of slot ids replaces the keys' own actions while it is active;
+  /// see [KeyCombo].
+  final List<KeyCombo> combos;
 
   /// The touchpads, sticks, wheels, knobs and other controls, by id.
   ///
@@ -480,14 +490,15 @@ class Keymap {
   ///
   /// Throws an [ArgumentError] for two layers with one name, an unknown
   /// default layer name, a conditional layer with empty `ifLayerNames` or an
-  /// unknown layer name, two layouts with one id, a layer that names a layout
-  /// the keymap does not have, a key binding that has neither a slot in its
-  /// layer's layout nor a sensor that presses it, an invalid behaviour (such
-  /// as nested behaviours or a [TapDanceBehavior] with empty `taps`), a
-  /// sensor without a sensor slot in any layout, a sensor binding without a
-  /// sensor or that its sensor does not support, options out of range, and an
-  /// invalid layout tree. A slot without a binding is not an error: it is
-  /// empty space.
+  /// unknown layer name, a combo with fewer than two keys, a negative
+  /// timeout or an unknown layer name, two layouts with one id, a layer that
+  /// names a layout the keymap does not have, a key binding that has neither
+  /// a slot in its layer's layout nor a sensor that presses it, an invalid
+  /// behaviour (such as nested behaviours or a [TapDanceBehavior] with empty
+  /// `taps`), a sensor without a sensor slot in any layout, a sensor binding
+  /// without a sensor or that its sensor does not support, options out of
+  /// range, and an invalid layout tree. A slot without a binding is not an
+  /// error: it is empty space.
   void validate() {
     if (layers.isEmpty) {
       throw StateError('Keymap "$name" has no layers');
@@ -533,6 +544,9 @@ class Keymap {
           'ConditionalLayer references unknown layer "${rule.thenLayerName}"',
         );
       }
+    }
+    for (final combo in combos) {
+      _validateCombo(combo, seenNames);
     }
     final declared = <String, KeyboardLayout>{};
     for (final layout in _layouts) {
@@ -612,6 +626,41 @@ class Keymap {
         'Keymap "$name"',
         'Unknown default layout id "$defaultId"',
       );
+    }
+  }
+
+  /// Checks one combo: two keys or more, a timeout that is not negative,
+  /// known layer names, and a binding with valid behaviour actions.
+  void _validateCombo(KeyCombo combo, Set<String> layerNames) {
+    final label = combo.keyIds.join('+');
+    if (combo.keyIds.length < 2) {
+      throw ArgumentError.value(
+        combo.keyIds,
+        'Keymap "$name"',
+        'KeyCombo "$label" needs at least two keys',
+      );
+    }
+    if (combo.timeout < Duration.zero) {
+      throw ArgumentError.value(
+        combo.timeout,
+        'Keymap "$name"',
+        'KeyCombo "$label" has a negative timeout',
+      );
+    }
+    for (final layerName in combo.layerNames ?? const <String>{}) {
+      if (!layerNames.contains(layerName)) {
+        throw ArgumentError.value(
+          layerName,
+          'Keymap "$name"',
+          'KeyCombo "$label" references unknown layer "$layerName"',
+        );
+      }
+    }
+    _validateBehaviorActions('combo', label, combo.binding.action);
+    final shifted = combo.binding.shiftedAction;
+    if (shifted != null) _validateBehaviorActions('combo', label, shifted);
+    for (final alternate in combo.binding.alternates) {
+      _validateBehaviorActions('combo', label, alternate.action);
     }
   }
 
@@ -705,6 +754,7 @@ class Keymap {
     List<KeyboardLayout>? layouts,
     String? defaultLayoutId,
     List<ConditionalLayer>? conditionalLayers,
+    List<KeyCombo>? combos,
     Map<String, KeyboardSensor>? sensors,
   }) {
     return Keymap(
@@ -714,6 +764,7 @@ class Keymap {
       layouts: layouts ?? _layouts,
       defaultLayoutId: defaultLayoutId ?? this.defaultLayoutId,
       conditionalLayers: conditionalLayers ?? this.conditionalLayers,
+      combos: combos ?? this.combos,
       sensors: sensors ?? this.sensors,
     );
   }
@@ -921,6 +972,7 @@ class Keymap {
             other.conditionalLayers,
             conditionalLayers,
           ) &&
+          const ListEquality<KeyCombo>().equals(other.combos, combos) &&
           const DeepCollectionEquality().equals(other.sensors, sensors);
 
   @override
@@ -931,6 +983,7 @@ class Keymap {
     const ListEquality<KeyboardLayout>().hash(_layouts),
     const ListEquality<KeyboardLayer>().hash(layers),
     const ListEquality<ConditionalLayer>().hash(conditionalLayers),
+    const ListEquality<KeyCombo>().hash(combos),
     const DeepCollectionEquality().hash(sensors),
   );
 }
