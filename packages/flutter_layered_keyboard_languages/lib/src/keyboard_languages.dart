@@ -2,6 +2,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 import 'arabic/arabic_language.dart';
 import 'bengali/bengali_language.dart';
+import 'burmese/burmese_language.dart';
 import 'chinese/chinese_language.dart';
 import 'filipino/filipino_language.dart';
 import 'french/french_language.dart';
@@ -11,7 +12,9 @@ import 'hebrew/hebrew_language.dart';
 import 'hindi/hindi_language.dart';
 import 'indonesian/indonesian_language.dart';
 import 'japanese/japanese_language.dart';
+import 'khmer/khmer_language.dart';
 import 'korean/korean_language.dart';
+import 'lao/lao_language.dart';
 import 'malay/malay_language.dart';
 import 'marathi/marathi_language.dart';
 import 'persian/persian_language.dart';
@@ -121,6 +124,15 @@ abstract final class KeyboardLanguages {
   /// Thai: the Kedmanee rows, typed directly.
   static final KeyboardLanguage thai = thaiLanguage;
 
+  /// Lao: the Kedmanee rows, typed directly.
+  static final KeyboardLanguage lao = laoLanguage;
+
+  /// Khmer: the NiDA rows, typed directly.
+  static final KeyboardLanguage khmer = khmerLanguage;
+
+  /// Burmese: the Myanmar3 rows, typed directly.
+  static final KeyboardLanguage burmese = burmeseLanguage;
+
   /// Chinese: pinyin QWERTY with a tone-mark composing stage.
   static final KeyboardLanguage chinese = chineseLanguage;
 
@@ -152,6 +164,9 @@ abstract final class KeyboardLanguages {
     tamil,
     telugu,
     thai,
+    lao,
+    khmer,
+    burmese,
     chinese,
   ];
 

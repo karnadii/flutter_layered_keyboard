@@ -39,3 +39,6 @@ In development and not yet published. Follows the core package to
   both `fil` and the older `tl` tag.
 - Marathi, a direct Devanagari InScript layout with Marathi's `ळ`, `ऱ`,
   `ॅ`, `ॉ`, `ॲ` and `ऑ` on the layout and a standalone nukta on the virama.
+- Lao, Khmer and Burmese, direct layouts of their scripts (the Lao Kedmanee,
+  Khmer NiDA and Burmese Myanmar3 rows) with the rest of each script's
+  letters, vowels and marks on long press.

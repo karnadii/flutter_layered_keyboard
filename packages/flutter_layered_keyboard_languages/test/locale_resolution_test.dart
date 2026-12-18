@@ -39,6 +39,9 @@ void main() {
           'ta',
           'te',
           'th',
+          'lo',
+          'km',
+          'my',
           'zh',
         ],
       );
@@ -69,6 +72,12 @@ void main() {
       expect(registry.match(const [Locale('fil')])?.id, 'fil');
       expect(registry.match(const [Locale('tl')])?.id, 'fil');
       expect(registry.match(const [Locale('mr')])?.id, 'mr');
+    });
+
+    test('matches Lao, Khmer and Burmese', () {
+      expect(registry.match(const [Locale('lo')])?.id, 'lo');
+      expect(registry.match(const [Locale('km')])?.id, 'km');
+      expect(registry.match(const [Locale('my')])?.id, 'my');
     });
 
     test('tries the preferred locales in order', () {

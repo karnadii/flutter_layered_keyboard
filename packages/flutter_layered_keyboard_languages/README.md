@@ -74,6 +74,9 @@ persisted.
 | Tamil | `ta` | Tamil | InScript rows, vowels and grantha letters on long press |
 | Telugu | `te` | Telugu | InScript rows, vowels and aspirated letters on long press |
 | Thai | `th` | Kedmanee | Four rows, no Shift, paired letters on long press |
+| Lao | `lo` | Lao | Kedmanee rows, no Shift, paired letters and marks on long press |
+| Khmer | `km` | Khmer | NiDA rows, no Shift, coeng key, vowels and diacritics on long press |
+| Burmese | `my` | Myanmar3 | Three rows, no Shift, medials and vowels in logical order |
 | Chinese | `zh` | Pinyin QWERTY | PinyinStage marks tones; hanzi is a host stage |
 
 Latin languages also carry email, URL and password layouts derived from
