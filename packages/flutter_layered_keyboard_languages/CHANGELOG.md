@@ -34,3 +34,8 @@ In development and not yet published. Follows the core package to
   layout across four rows, each with its remaining letters on long press.
 - Chinese with `PinyinStage`, composing tone-marked pinyin from digits or
   direct marks; hanzi conversion stays a host word stage.
+- Malay and Filipino, Latin layouts with loanword accents (`ñ` for
+  Filipino) and derived email, URL and password layouts. Filipino answers to
+  both `fil` and the older `tl` tag.
+- Marathi, a direct Devanagari InScript layout with Marathi's `ळ`, `ऱ`,
+  `ॅ`, `ॉ`, `ॲ` and `ऑ` on the layout and a standalone nukta on the virama.

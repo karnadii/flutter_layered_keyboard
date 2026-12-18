@@ -15,6 +15,8 @@ void main() {
         [
           'en',
           'id',
+          'ms',
+          'fil',
           'es',
           'fr',
           'de',
@@ -32,6 +34,7 @@ void main() {
           'vi',
           'ja',
           'hi',
+          'mr',
           'bn',
           'ta',
           'te',
@@ -59,6 +62,13 @@ void main() {
     test('matches legacy locale codes', () {
       expect(registry.match(const [Locale('in')])?.id, 'id');
       expect(registry.match(const [Locale('iw')])?.id, 'he');
+    });
+
+    test('matches Malay, Filipino (fil and tl) and Marathi', () {
+      expect(registry.match(const [Locale('ms')])?.id, 'ms');
+      expect(registry.match(const [Locale('fil')])?.id, 'fil');
+      expect(registry.match(const [Locale('tl')])?.id, 'fil');
+      expect(registry.match(const [Locale('mr')])?.id, 'mr');
     });
 
     test('tries the preferred locales in order', () {

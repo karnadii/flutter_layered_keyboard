@@ -50,6 +50,8 @@ persisted.
 | --- | --- | --- | --- |
 | English (US) | `en` | QWERTY | Core's fallback |
 | Indonesian | `id` | QWERTY | Loanword accents |
+| Malay | `ms` | QWERTY | Loanword accents |
+| Filipino | `fil` | QWERTY | `ñ`, accented vowels; answers to `tl` too |
 | Spanish | `es` | QWERTY | `ñ`, accented vowels |
 | French | `fr` | AZERTY | Accented vowels, `ç` |
 | German | `de` | QWERTZ | `ü`, `ö`, `ä`, `ß` |
@@ -67,6 +69,7 @@ persisted.
 | Vietnamese | `vi` | QWERTY | Telex stage composes marks and tones |
 | Japanese | `ja` | Romaji QWERTY | RomajiStage composes hiragana; kanji is a host stage |
 | Hindi | `hi` | Devanagari | AOSP rows, consonants and vowels on long press |
+| Marathi | `mr` | Devanagari | InScript rows, Marathi letters on long press |
 | Bengali | `bn` | Bengali | InScript rows, conjuncts and vowels on long press |
 | Tamil | `ta` | Tamil | InScript rows, vowels and grantha letters on long press |
 | Telugu | `te` | Telugu | InScript rows, vowels and aspirated letters on long press |

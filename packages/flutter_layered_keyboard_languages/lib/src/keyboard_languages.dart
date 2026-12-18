@@ -3,6 +3,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'arabic/arabic_language.dart';
 import 'bengali/bengali_language.dart';
 import 'chinese/chinese_language.dart';
+import 'filipino/filipino_language.dart';
 import 'french/french_language.dart';
 import 'german/german_language.dart';
 import 'greek/greek_language.dart';
@@ -11,6 +12,8 @@ import 'hindi/hindi_language.dart';
 import 'indonesian/indonesian_language.dart';
 import 'japanese/japanese_language.dart';
 import 'korean/korean_language.dart';
+import 'malay/malay_language.dart';
+import 'marathi/marathi_language.dart';
 import 'persian/persian_language.dart';
 import 'polish/polish_language.dart';
 import 'portuguese/portuguese_language.dart';
@@ -43,6 +46,12 @@ abstract final class KeyboardLanguages {
 
   /// Indonesian: US QWERTY with loanword accents.
   static final KeyboardLanguage indonesian = indonesianLanguage;
+
+  /// Malay: US QWERTY with loanword accents.
+  static final KeyboardLanguage malay = malayLanguage;
+
+  /// Filipino: US QWERTY with `ñ` and accented vowels.
+  static final KeyboardLanguage filipino = filipinoLanguage;
 
   /// Spanish: QWERTY with `ñ` and accented vowels.
   static final KeyboardLanguage spanish = spanishLanguage;
@@ -96,6 +105,10 @@ abstract final class KeyboardLanguages {
   /// Hindi: the Devanagari rows, typed directly.
   static final KeyboardLanguage hindi = hindiLanguage;
 
+  /// Marathi: the Devanagari InScript rows with the Marathi letters, typed
+  /// directly.
+  static final KeyboardLanguage marathi = marathiLanguage;
+
   /// Bengali: the Bangla InScript rows, typed directly.
   static final KeyboardLanguage bengali = bengaliLanguage;
 
@@ -115,6 +128,8 @@ abstract final class KeyboardLanguages {
   static List<KeyboardLanguage> get all => [
     english,
     indonesian,
+    malay,
+    filipino,
     spanish,
     french,
     german,
@@ -132,6 +147,7 @@ abstract final class KeyboardLanguages {
     vietnamese,
     japanese,
     hindi,
+    marathi,
     bengali,
     tamil,
     telugu,
