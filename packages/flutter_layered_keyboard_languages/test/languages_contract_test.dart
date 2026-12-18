@@ -93,7 +93,19 @@ void main() {
     });
 
     test('Latin languages reach @ . / : on their email and URL keymaps', () {
-      final latinIds = {'id', 'ms', 'fil', 'es', 'fr', 'de', 'pt', 'tr', 'pl'};
+      final latinIds = {
+        'id',
+        'ms',
+        'fil',
+        'es',
+        'fr',
+        'de',
+        'pt',
+        'tr',
+        'pl',
+        'sw',
+        'ha',
+      };
       for (final language in KeyboardLanguages.all) {
         if (!latinIds.contains(language.id)) continue;
         final email = language.emailKeymap;

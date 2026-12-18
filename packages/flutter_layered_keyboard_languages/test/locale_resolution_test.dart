@@ -21,6 +21,8 @@ void main() {
           'fr',
           'de',
           'pt',
+          'sw',
+          'ha',
           'ar',
           'ko',
           'ru',
@@ -35,6 +37,7 @@ void main() {
           'ja',
           'hi',
           'mr',
+          'pa',
           'bn',
           'ta',
           'te',
@@ -78,6 +81,12 @@ void main() {
       expect(registry.match(const [Locale('lo')])?.id, 'lo');
       expect(registry.match(const [Locale('km')])?.id, 'km');
       expect(registry.match(const [Locale('my')])?.id, 'my');
+    });
+
+    test('matches Swahili, Hausa and Punjabi', () {
+      expect(registry.match(const [Locale('sw')])?.id, 'sw');
+      expect(registry.match(const [Locale('ha')])?.id, 'ha');
+      expect(registry.match(const [Locale('pa')])?.id, 'pa');
     });
 
     test('tries the preferred locales in order', () {

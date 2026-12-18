@@ -56,6 +56,8 @@ persisted.
 | French | `fr` | AZERTY | Accented vowels, `ç` |
 | German | `de` | QWERTZ | `ü`, `ö`, `ä`, `ß` |
 | Portuguese | `pt` | QWERTY | `ç`, `ã`, `õ` |
+| Swahili | `sw` | QWERTY | Accented vowels |
+| Hausa | `ha` | QWERTY | Hooked Boko letters `ɓ`, `ɗ`, `ƙ`, `ƴ` |
 | Arabic | `ar` | Arabic | Right to left, no Shift |
 | Korean | `ko` | 두벌식 | Hangul stage composes syllables |
 | Russian | `ru` | ЙЦУКЕН | `ё`, `ъ` on long press |
@@ -70,6 +72,7 @@ persisted.
 | Japanese | `ja` | Romaji QWERTY | RomajiStage composes hiragana; kanji is a host stage |
 | Hindi | `hi` | Devanagari | AOSP rows, consonants and vowels on long press |
 | Marathi | `mr` | Devanagari | InScript rows, Marathi letters on long press |
+| Punjabi | `pa` | Gurmukhi | InScript rows, independent vowels, nukta forms and `ੴ` on long press |
 | Bengali | `bn` | Bengali | InScript rows, conjuncts and vowels on long press |
 | Tamil | `ta` | Tamil | InScript rows, vowels and grantha letters on long press |
 | Telugu | `te` | Telugu | InScript rows, vowels and aspirated letters on long press |

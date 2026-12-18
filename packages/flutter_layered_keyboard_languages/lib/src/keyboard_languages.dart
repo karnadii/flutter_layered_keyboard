@@ -8,6 +8,7 @@ import 'filipino/filipino_language.dart';
 import 'french/french_language.dart';
 import 'german/german_language.dart';
 import 'greek/greek_language.dart';
+import 'hausa/hausa_language.dart';
 import 'hebrew/hebrew_language.dart';
 import 'hindi/hindi_language.dart';
 import 'indonesian/indonesian_language.dart';
@@ -20,8 +21,10 @@ import 'marathi/marathi_language.dart';
 import 'persian/persian_language.dart';
 import 'polish/polish_language.dart';
 import 'portuguese/portuguese_language.dart';
+import 'punjabi/punjabi_language.dart';
 import 'russian/russian_language.dart';
 import 'spanish/spanish_language.dart';
+import 'swahili/swahili_language.dart';
 import 'tamil/tamil_language.dart';
 import 'telugu/telugu_language.dart';
 import 'thai/thai_language.dart';
@@ -68,6 +71,12 @@ abstract final class KeyboardLanguages {
   /// Portuguese: QWERTY with `ç` and accented vowels.
   static final KeyboardLanguage portuguese = portugueseLanguage;
 
+  /// Swahili: US QWERTY with accented vowels.
+  static final KeyboardLanguage swahili = swahiliLanguage;
+
+  /// Hausa: US QWERTY with the hooked Boko letters `ɓ`, `ɗ`, `ƙ` and `ƴ`.
+  static final KeyboardLanguage hausa = hausaLanguage;
+
   /// Arabic: right-to-left Arabic letters without Shift.
   static final KeyboardLanguage arabic = arabicLanguage;
 
@@ -112,6 +121,9 @@ abstract final class KeyboardLanguages {
   /// directly.
   static final KeyboardLanguage marathi = marathiLanguage;
 
+  /// Punjabi: the Gurmukhi InScript rows, typed directly.
+  static final KeyboardLanguage punjabi = punjabiLanguage;
+
   /// Bengali: the Bangla InScript rows, typed directly.
   static final KeyboardLanguage bengali = bengaliLanguage;
 
@@ -146,6 +158,8 @@ abstract final class KeyboardLanguages {
     french,
     german,
     portuguese,
+    swahili,
+    hausa,
     arabic,
     korean,
     russian,
@@ -160,6 +174,7 @@ abstract final class KeyboardLanguages {
     japanese,
     hindi,
     marathi,
+    punjabi,
     bengali,
     tamil,
     telugu,

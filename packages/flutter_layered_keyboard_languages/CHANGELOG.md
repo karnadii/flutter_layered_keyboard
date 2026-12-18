@@ -42,3 +42,7 @@ In development and not yet published. Follows the core package to
 - Lao, Khmer and Burmese, direct layouts of their scripts (the Lao Kedmanee,
   Khmer NiDA and Burmese Myanmar3 rows) with the rest of each script's
   letters, vowels and marks on long press.
+- Swahili and Hausa, Latin layouts with accented vowels and Hausa's hooked
+  Boko letters, plus derived email, URL and password layouts.
+- Punjabi, a direct Gurmukhi InScript layout with the independent vowels on
+  their matras, the nukta forms, and `ੴ` on long press.
