@@ -46,6 +46,14 @@ persisted.
 
 ## Languages
 
+> **No native-speaker review.** Layouts, long-press alternates, composers and
+> localized strings in this catalog are based on open-source references and
+> have not been reviewed by fluent native speakers of each language. If you
+> spot a wrong key, missing character, awkward translation or composer bug,
+> please
+> [open an issue](https://github.com/karnadii/flutter_layered_keyboard/issues)
+> or submit a pull request.
+
 | Language | Id | Letters | Notes |
 | --- | --- | --- | --- |
 | English (US) | `en` | QWERTY | Core's fallback |
