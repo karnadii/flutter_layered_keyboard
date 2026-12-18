@@ -21,6 +21,7 @@ void main() {
           'fr',
           'de',
           'pt',
+          'it',
           'sw',
           'ha',
           'ar',
@@ -87,6 +88,10 @@ void main() {
       expect(registry.match(const [Locale('sw')])?.id, 'sw');
       expect(registry.match(const [Locale('ha')])?.id, 'ha');
       expect(registry.match(const [Locale('pa')])?.id, 'pa');
+    });
+
+    test('matches Italian', () {
+      expect(registry.match(const [Locale('it')])?.id, 'it');
     });
 
     test('tries the preferred locales in order', () {

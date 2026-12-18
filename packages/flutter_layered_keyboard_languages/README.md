@@ -56,6 +56,7 @@ persisted.
 | French | `fr` | AZERTY | Accented vowels, `ç` |
 | German | `de` | QWERTZ | `ü`, `ö`, `ä`, `ß` |
 | Portuguese | `pt` | QWERTY | `ç`, `ã`, `õ` |
+| Italian | `it` | QWERTY | Accented vowels |
 | Swahili | `sw` | QWERTY | Accented vowels |
 | Hausa | `ha` | QWERTY | Hooked Boko letters `ɓ`, `ɗ`, `ƙ`, `ƴ` |
 | Arabic | `ar` | Arabic | Right to left, no Shift |

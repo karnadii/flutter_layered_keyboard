@@ -101,6 +101,7 @@ void main() {
         'fr',
         'de',
         'pt',
+        'it',
         'tr',
         'pl',
         'sw',

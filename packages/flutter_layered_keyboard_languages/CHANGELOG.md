@@ -46,3 +46,5 @@ In development and not yet published. Follows the core package to
   Boko letters, plus derived email, URL and password layouts.
 - Punjabi, a direct Gurmukhi InScript layout with the independent vowels on
   their matras, the nukta forms, and `ੴ` on long press.
+- Italian, a Latin layout with accented vowels and derived email, URL and
+  password layouts.

@@ -45,6 +45,7 @@ final _keymaps = <String, Keymap>{
   'swahili': KeyboardLanguages.swahili.resolvedTextKeymap!,
   'hausa': KeyboardLanguages.hausa.resolvedTextKeymap!,
   'punjabi': KeyboardLanguages.punjabi.resolvedTextKeymap!,
+  'italian': KeyboardLanguages.italian.resolvedTextKeymap!,
 };
 
 void main() {

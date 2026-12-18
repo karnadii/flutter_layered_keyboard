@@ -12,6 +12,7 @@ import 'hausa/hausa_language.dart';
 import 'hebrew/hebrew_language.dart';
 import 'hindi/hindi_language.dart';
 import 'indonesian/indonesian_language.dart';
+import 'italian/italian_language.dart';
 import 'japanese/japanese_language.dart';
 import 'khmer/khmer_language.dart';
 import 'korean/korean_language.dart';
@@ -70,6 +71,9 @@ abstract final class KeyboardLanguages {
 
   /// Portuguese: QWERTY with `ç` and accented vowels.
   static final KeyboardLanguage portuguese = portugueseLanguage;
+
+  /// Italian: QWERTY with accented vowels.
+  static final KeyboardLanguage italian = italianLanguage;
 
   /// Swahili: US QWERTY with accented vowels.
   static final KeyboardLanguage swahili = swahiliLanguage;
@@ -158,6 +162,7 @@ abstract final class KeyboardLanguages {
     french,
     german,
     portuguese,
+    italian,
     swahili,
     hausa,
     arabic,
