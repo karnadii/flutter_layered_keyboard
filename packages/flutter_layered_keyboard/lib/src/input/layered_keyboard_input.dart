@@ -13,6 +13,9 @@ import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
 import '../keymaps/default_keymap_resolver.dart';
 import '../keymaps/us_en_keymap.dart';
+import '../layout/key_geometry.dart';
+import '../layout/layout_resolver.dart';
+import '../models/key_binding.dart';
 import '../models/key_mark.dart';
 import '../models/key_selection.dart';
 import '../models/keyboard_action.dart';
@@ -29,6 +32,7 @@ import '../widgets/keyboard_footer.dart';
 import '../widgets/keyboard_options.dart';
 import '../widgets/keyboard_toolbar.dart';
 import '../widgets/layered_keyboard.dart';
+import 'dpad_key_navigator.dart';
 import 'input_client_editor.dart';
 import 'input_types.dart';
 import 'keyboard_back_handler.dart';
@@ -109,6 +113,7 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.showSwitchBar = true,
     this.switchBarBuilder,
     this.interaction = KeyboardInteraction.typing,
+    this.enableDpadTyping = false,
     this.onKeySelected,
     this.onGroupSelected,
     this.marks,
@@ -258,6 +263,17 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// default; select and display are for editors and testers built
   /// over fields.
   final KeyboardInteraction interaction;
+
+  /// Whether the arrow and activate keys of a physical gamepad or remote
+  /// type on the keyboard instead of moving the field's cursor.
+  ///
+  /// Off by default, so arrow keys in a text field keep their usual meaning.
+  /// When on, while the keyboard is shown, the arrow keys move a highlight
+  /// across the keys, Select, Enter and the gamepad's A press the highlighted
+  /// key, and the field keeps focus the whole time, so text goes through its
+  /// own input connection and formatters. Left, right, up and down stay on
+  /// the rows and columns of the keys.
+  final bool enableDpadTyping;
 
   /// Called with a selected slot in [KeyboardInteraction.select].
   final ValueChanged<KeySelection>? onKeySelected;
@@ -428,6 +444,17 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   // it gets laid out against a viewport that is still shrunk for that keyboard.
   double _systemInset = 0;
 
+  // D-pad typing: whether its handler is on the hardware keyboard, the slot
+  // highlighted, and the slot a held activate key pressed.
+  bool _dpadHandlerAttached = false;
+  String? _virtualFocusSlotId;
+  String? _dpadPressedSlotId;
+
+  // The keys of the current layer, kept until the keymap or layer changes.
+  Keymap? _navigationKeymap;
+  String? _navigationLayerName;
+  List<KeyGeometry>? _navigationKeys;
+
   @override
   LayeredKeyboardController get controller =>
       widget.controller ??
@@ -597,6 +624,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     if (oldWidget.isEnabled != widget.isEnabled) {
       _afterFrame(_switchKeyboards);
     }
+    if (oldWidget.enableDpadTyping != widget.enableDpadTyping) {
+      _whenIdle(_syncDpadHandler);
+    }
   }
 
   @override
@@ -608,6 +638,16 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   @override
   void dispose() {
     _mounted.remove(this);
+    if (_dpadHandlerAttached) {
+      HardwareKeyboard.instance.removeHandler(_handleDpadKey);
+      _dpadHandlerAttached = false;
+    }
+    _releaseDpadPress();
+    final existingController = widget.controller ?? _ownController;
+    if (existingController != null) {
+      KeyboardRuntime.of(existingController).setVirtualFocus(null, null);
+    }
+    _virtualFocusSlotId = null;
     WidgetsBinding.instance.removeObserver(this);
     FocusManager.instance
       ..removeListener(_onFocusChanged)
@@ -783,6 +823,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       _syncFieldPrivate();
       _syncCapitalization();
       _refreshVisibility();
+      _syncDpadHandler();
     });
   }
 
@@ -804,6 +845,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _composerLanguage = null;
     _client = null;
     _setClientTarget(null);
+    _detachDpadHandler();
     _scheduleFieldPrivateSync();
   }
 
@@ -848,7 +890,187 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
 
   void _setWanted(bool wanted) {
     _wanted = wanted;
+    _whenIdle(_syncDpadHandler);
     _whenIdle(_refreshVisibility);
+  }
+
+  // D-pad typing.
+
+  /// Whether D-pad typing should take the arrow and activate keys now.
+  bool get _isDpadTypingActive =>
+      widget.enableDpadTyping && _wanted && _client != null && mounted;
+
+  /// Attaches or removes the D-pad key handler to suit the state.
+  void _syncDpadHandler() {
+    if (!mounted) return;
+    if (!_isDpadTypingActive) {
+      _detachDpadHandler();
+      return;
+    }
+    if (!_dpadHandlerAttached) {
+      HardwareKeyboard.instance.addHandler(_handleDpadKey);
+      _dpadHandlerAttached = true;
+    }
+    _syncVirtualFocusToLayer();
+  }
+
+  /// Stops D-pad typing: removes the handler, releases a held key and
+  /// clears the highlight.
+  void _detachDpadHandler() {
+    if (_dpadHandlerAttached) {
+      HardwareKeyboard.instance.removeHandler(_handleDpadKey);
+      _dpadHandlerAttached = false;
+    }
+    _releaseDpadPress();
+    if (_virtualFocusSlotId != null) _setVirtualFocus(null);
+  }
+
+  /// Releases the key a held D-pad activate key pressed, if any.
+  ///
+  /// Every press gets exactly one release, also when the keyboard hides or
+  /// detaches while the key is down.
+  void _releaseDpadPress() {
+    final slot = _dpadPressedSlotId;
+    if (slot == null) return;
+    _dpadPressedSlotId = null;
+    controller.releaseKey(slot);
+  }
+
+  /// Sets the highlighted slot, in this state and in the keyboard's runtime.
+  void _setVirtualFocus(String? slotId, [KeyBinding? binding]) {
+    _virtualFocusSlotId = slotId;
+    KeyboardRuntime.of(controller).setVirtualFocus(slotId, binding);
+  }
+
+  /// The binding of [slotId] on the current layer, if any.
+  KeyBinding? _bindingFor(String? slotId) {
+    if (slotId == null) return null;
+    return KeyboardRuntime.of(controller).currentLayer.bindings[slotId];
+  }
+
+  /// The keys of the current layer the D-pad may land on, in reading order.
+  ///
+  /// They are resolved at a fixed, unit-like size: only the keys' relative
+  /// positions matter, so the size the keyboard happens to have is not used.
+  List<KeyGeometry> _navigableKeys() {
+    final keymap = controller.keymap;
+    final layerName = controller.currentLayerName;
+    final cached = _navigationKeys;
+    if (cached != null &&
+        identical(keymap, _navigationKeymap) &&
+        layerName == _navigationLayerName) {
+      return cached;
+    }
+    _navigationKeymap = keymap;
+    _navigationLayerName = layerName;
+    final layer = KeyboardRuntime.of(controller).currentLayer;
+    final layout = keymap.layoutFor(layer.layoutId);
+    if (layout == null) return _navigationKeys = const [];
+    final geometry = resolveLayout(
+      layout,
+      const LayoutMetrics(width: 1000, unitHeight: 100),
+    );
+    final keys = <KeyGeometry>[];
+    for (final entry in geometry.entries) {
+      final binding = layer.bindings[entry.key];
+      if (binding == null || binding.action is NoopAction) continue;
+      keys.add(entry.value);
+    }
+    keys.sort((a, b) => a.focusOrder.compareTo(b.focusOrder));
+    return _navigationKeys = List.unmodifiable(keys);
+  }
+
+  /// Keeps the highlight on a key of the current layer.
+  ///
+  /// A slot that exists on the new layer stays highlighted, so pressing a
+  /// layer key does not lose the place; otherwise the first key is taken.
+  void _syncVirtualFocusToLayer() {
+    if (!_isDpadTypingActive) return;
+    final keys = _navigableKeys();
+    var slot = _virtualFocusSlotId;
+    if (slot == null || !keys.any((key) => key.slotId == slot)) {
+      slot = DpadKeyNavigator.initialSlot(keys);
+    }
+    _setVirtualFocus(slot, _bindingFor(slot));
+  }
+
+  /// Moves the highlight one key in [direction].
+  void _moveVirtualFocus(TraversalDirection direction) {
+    _syncVirtualFocusToLayer();
+    final next = DpadKeyNavigator.move(
+      _navigableKeys(),
+      _virtualFocusSlotId,
+      direction,
+    );
+    _setVirtualFocus(next, _bindingFor(next));
+  }
+
+  /// Presses the highlighted key, to release when the activate key lifts.
+  void _activateVirtualFocus() {
+    // A down without its up, such as another activate key while one is held:
+    // let the old press go first.
+    _releaseDpadPress();
+    _syncVirtualFocusToLayer();
+    final slot = _virtualFocusSlotId;
+    if (slot == null) return;
+    _dpadPressedSlotId = slot;
+    controller.pressKey(slot);
+    // A press may switch the layer: keep the highlight on a key of the new
+    // one while the pressed slot is still held.
+    _syncVirtualFocusToLayer();
+  }
+
+  /// The direction [key] moves the highlight in, or null for another key.
+  static TraversalDirection? _dpadDirection(LogicalKeyboardKey key) =>
+      switch (key) {
+        LogicalKeyboardKey.arrowLeft => TraversalDirection.left,
+        LogicalKeyboardKey.arrowRight => TraversalDirection.right,
+        LogicalKeyboardKey.arrowUp => TraversalDirection.up,
+        LogicalKeyboardKey.arrowDown => TraversalDirection.down,
+        _ => null,
+      };
+
+  /// Whether [key] presses the highlighted key.
+  static bool _isDpadActivateKey(LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.select ||
+      key == LogicalKeyboardKey.enter ||
+      key == LogicalKeyboardKey.numpadEnter ||
+      key == LogicalKeyboardKey.gameButtonA;
+
+  /// Handles a hardware key before the focused field sees it.
+  ///
+  /// Returns whether the key was consumed. While D-pad typing is on, the
+  /// arrows and the activate keys are, so the field keeps focus and its
+  /// cursor stays put, and text is typed by pressing the highlighted key.
+  bool _handleDpadKey(KeyEvent event) {
+    if (!widget.enableDpadTyping || !_wanted || _client == null || !mounted) {
+      return false;
+    }
+    final direction = _dpadDirection(event.logicalKey);
+    if (direction != null) {
+      if (event is KeyDownEvent || event is KeyRepeatEvent) {
+        _moveVirtualFocus(direction);
+        return true;
+      }
+      return event is KeyUpEvent;
+    }
+    if (!_isDpadActivateKey(event.logicalKey)) return false;
+    if (event is KeyDownEvent) {
+      _activateVirtualFocus();
+      return true;
+    }
+    if (event is KeyRepeatEvent) {
+      return _dpadPressedSlotId != null;
+    }
+    if (event is KeyUpEvent) {
+      final slot = _dpadPressedSlotId;
+      if (slot == null) return true;
+      _dpadPressedSlotId = null;
+      controller.releaseKey(slot);
+      _syncVirtualFocusToLayer();
+      return true;
+    }
+    return false;
   }
 
   /// The keymap for [configuration]: the field's own keymap, else the host's
@@ -875,6 +1097,8 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     if (newField || keymap != _fieldKeymap) controller.keymap = keymap;
     _fieldKeymap = keymap;
     _syncComposerLanguageStages();
+    // The keymap setter clears the D-pad highlight: put it back on a key.
+    _whenIdle(_syncDpadHandler);
   }
 
   /// Follows the attached field's wish for private mode.

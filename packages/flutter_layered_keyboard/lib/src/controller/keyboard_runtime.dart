@@ -1401,6 +1401,8 @@ class KeyboardRuntime {
       _sensorEventListeners.clear();
       _panels.clearSilent();
       _clearRedirect();
+      _virtualFocusSlotId = null;
+      _virtualFocusChanges.dispose();
       _panels.dispose();
     }
   }
@@ -2949,6 +2951,8 @@ class KeyboardRuntime {
     _shiftLongPressTimer?.cancel();
     _shiftLongPressTimer = null;
     _focusedBinding = null;
+    _virtualFocusSlotId = null;
+    _virtualFocusChanges.value = null;
     _cancelAllBehaviorPresses();
     _invalidateLayerCache();
     _notify();
@@ -3086,6 +3090,42 @@ class KeyboardRuntime {
   void replaceFocusedBinding(KeyBinding previous, KeyBinding? next) {
     if (!identical(_focusedBinding, previous)) return;
     _focusedBinding = next;
+  }
+
+  /// The slot virtual focus is on, if any.
+  ///
+  /// The D-pad typing of `LayeredKeyboardInput` moves it, and
+  /// [focusedBinding] follows it, so the key appears focused without
+  /// taking focus from the text field.
+  String? _virtualFocusSlotId;
+
+  /// The slot virtual focus is on, if any.
+  ///
+  /// It is null when no key is virtually focused. A keymap change clears
+  /// it, because the new keymap may have no key in that slot.
+  String? get virtualFocusSlotId => _virtualFocusSlotId;
+
+  final ValueNotifier<String?> _virtualFocusChanges = ValueNotifier<String?>(
+    null,
+  );
+
+  /// Fires whenever [virtualFocusSlotId] changes.
+  ///
+  /// The keys listen to it to repaint their focus look without a real focus
+  /// change.
+  ValueListenable<String?> get virtualFocusChanges => _virtualFocusChanges;
+
+  /// Moves virtual focus to [slotId], whose key is [binding], or clears it.
+  ///
+  /// [focusedBinding] becomes [binding], so the controller reports the key
+  /// the D-pad is on. Listeners are told only when the slot changed.
+  void setVirtualFocus(String? slotId, KeyBinding? binding) {
+    if (_disposed) return;
+    _focusedBinding = binding;
+    if (_virtualFocusSlotId == slotId) return;
+    _virtualFocusSlotId = slotId;
+    _virtualFocusChanges.value = slotId;
+    _notify();
   }
 
   int _dimmedPopupCount = 0;

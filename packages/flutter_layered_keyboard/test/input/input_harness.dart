@@ -34,6 +34,7 @@ List<String> recordPlatformTextInput(WidgetTester tester) {
 Widget inputApp({
   required Widget body,
   bool isEnabled = true,
+  bool enableDpadTyping = false,
   ValueChanged<bool>? onEnabledChanged,
   LayeredKeyboardKeyHandler? onKey,
   InputComposer? composer,
@@ -51,6 +52,7 @@ Widget inputApp({
     navigatorKey: navigatorKey,
     builder: (context, child) => LayeredKeyboardInput(
       isEnabled: isEnabled,
+      enableDpadTyping: enableDpadTyping,
       onEnabledChanged: onEnabledChanged,
       onKey: onKey,
       composer: composer,
