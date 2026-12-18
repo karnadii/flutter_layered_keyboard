@@ -99,8 +99,18 @@ their letters with `EmailKeymap.from`, `UrlKeymap.from` and
 `PasswordKeymap.from`.
 
 The Nusantara scripts (Sundanese, Javanese and Balinese) need a host-bundled
-Unicode font such as Noto Sans Sundanese, Noto Sans Javanese or Noto Sans
-Balinese on platforms without system coverage.
+Unicode font such as Noto Sans Sundanese, Noto Sans Javanese and Noto Sans
+Balinese on platforms without system coverage. List them in
+`fontFamilyFallback` on both your app's `ThemeData` and
+`KeyboardTheme.keyTextStyle`:
+
+```dart
+const nusantaraFallback = [
+  'Noto Sans Javanese',
+  'Noto Sans Sundanese',
+  'Noto Sans Balinese',
+];
+```
 
 Korean brings `HangulStage`, a script composer that turns jamo into syllables
 and decomposes them on Backspace. It is exported here, so a host can add one to

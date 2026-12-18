@@ -44,6 +44,14 @@ void main() {
   runApp(const MyApp());
 }
 
+/// Bundled Noto Sans script fallbacks for Nusantara scripts (Javanese,
+/// Sundanese and Balinese), which iOS/macOS do not ship by default.
+const List<String> _nusantaraFontFallback = [
+  'Noto Sans Javanese',
+  'Noto Sans Sundanese',
+  'Noto Sans Balinese',
+];
+
 /// The example app for `flutter_layered_keyboard`.
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
@@ -77,6 +85,7 @@ class _MyAppState extends State<MyApp> {
       ),
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1A73E8)),
+        fontFamilyFallback: _nusantaraFontFallback,
         useMaterial3: true,
       ),
       darkTheme: ThemeData(
@@ -84,6 +93,7 @@ class _MyAppState extends State<MyApp> {
           seedColor: const Color(0xFF1A73E8),
           brightness: Brightness.dark,
         ),
+        fontFamilyFallback: _nusantaraFontFallback,
         useMaterial3: true,
       ),
       home: KeyboardShowcaseHome(
@@ -725,10 +735,16 @@ class _TypingTabState extends State<_TypingTab> with WidgetsBindingObserver {
           _ => null,
         };
     final font = _fontStyle;
-    if (base == null || font == null) return base;
+    if (base == null) return null;
+    final style = (font ?? const TextStyle()).copyWith(
+      fontFamilyFallback: [
+        ...?font?.fontFamilyFallback,
+        ..._nusantaraFontFallback,
+      ],
+    );
     return base.copyWith(
-      keyTextStyle: (base.keyTextStyle ?? const TextStyle()).merge(font),
-      hintTextStyle: (base.hintTextStyle ?? const TextStyle()).merge(font),
+      keyTextStyle: (base.keyTextStyle ?? const TextStyle()).merge(style),
+      hintTextStyle: (base.hintTextStyle ?? const TextStyle()).merge(style),
     );
   }
 
