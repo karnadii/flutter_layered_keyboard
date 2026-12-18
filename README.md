@@ -4,8 +4,7 @@
 [![CI](https://github.com/karnadii/flutter_layered_keyboard/actions/workflows/ci.yml/badge.svg)](https://github.com/karnadii/flutter_layered_keyboard/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Web demo](https://karnadii.github.io/flutter_layered_keyboard/) ·
-[LayerBoy demo](https://karnadii.github.io/flutter_layered_keyboard/layerboy/)
+[Web demo](https://karnadii.github.io/flutter_layered_keyboard/)
 
 An on-screen keyboard widget for Flutter. A layout is a set of layers, in the
 way [ZMK](https://zmk.dev) keyboard firmware describes them.
@@ -32,7 +31,6 @@ This repository is a Dart pub workspace. The packages:
 | [`flutter_layered_keyboard_kle`](packages/flutter_layered_keyboard_kle) | KLE import/export: layouts drawn at keyboard-layout-editor.com as layouts and layers, rotations and stepped keys included. |
 | [`flutter_layered_keyboard_ergo`](packages/flutter_layered_keyboard_ergo) | Ergogen-style placement: column-staggered, splayed and mirrored keyboards authored in millimetres, in Dart or Ergogen YAML. |
 | [`example/`](example) | The example app: fields, typing, layers, a math keyboard, devices and sensors. |
-| [`examples/layerboy/`](examples/layerboy) | LayerBoy: a Game Boy-style handheld whose cartridges (Snake, Breakout, Tetris, 2048) are keymap layers over one deck. |
 
 The core package is the keyboard engine — widgets, models and seams — not a
 finished keyboard app: the host app wires the text, data and platform
@@ -51,21 +49,6 @@ sensors, your own panels.
 | ![Knob and slider scene](packages/flutter_layered_keyboard/screenshots/knob-and-slider.jpg)<br>**Knob and slider** — knobs, sliders and a rotary encoder lighting a firefly swarm. | ![Typing keyboard with stick and edit menu](packages/flutter_layered_keyboard/screenshots/typing-keyboard.jpg)<br>**Typing keyboard** — a pointing stick on G H V B and a radial edit menu on F G C V. |
 | ![Radial menu button](packages/flutter_layered_keyboard/screenshots/radial-menu-keyboard.jpg)<br>**Radial menu** — the three-dot button between G and V opens the actions. | ![Radial edit menu open](packages/flutter_layered_keyboard/screenshots/typing-keyboard-radial-open.jpg)<br>**Radial open** — drag from the button to an action. |
 | ![ThinkPad-style touchpad](packages/flutter_layered_keyboard/screenshots/touchpad_thinkpad.png)<br>**Touchpad** — the ThinkPad-style pad: three trapezoid buttons over a matte pad, driving a real map. | ![Gamepad with symmetric sticks](packages/flutter_layered_keyboard/screenshots/gamepad-symmetric-sticks.jpg)<br>**Gamepad** — symmetric sticks: two thumbs at once, sticks, triggers and buttons together. |
-
-## Another example: LayerBoy
-
-[![LayerBoy cartridge menu](examples/layerboy/screenshots/layerboy-menu.jpg)](https://karnadii.github.io/flutter_layered_keyboard/layerboy/)
-
-LayerBoy is a second, self-contained example: a modern Game Boy-style
-handheld built entirely on this package's deck. Each cartridge —
-Snake, Breakout, Tetris and 2048, with two empty slots in the menu —
-is a keymap layer over the one shared layout, so inserting a cartridge
-is `controller.switchLayer(...)`, the same D-pad navigates the menus
-and steers in game, and Breakout binds the D-pad to the emulated
-gamepad as a hat. It runs full-screen on a phone and
-[in the browser](https://karnadii.github.io/flutter_layered_keyboard/layerboy/);
-see [`examples/layerboy/`](examples/layerboy) for the controls and how
-each piece maps to the package.
 
 ## Development
 

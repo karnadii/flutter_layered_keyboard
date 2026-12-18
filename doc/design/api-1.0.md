@@ -31,9 +31,9 @@ description instead of inventing another one.
 
 - Keep `dart format`, `flutter analyze --fatal-infos`, `flutter test`,
   `dart doc --dry-run` and `dart pub publish --dry-run` green for every
-  package in the workspace: `packages/*`, `example`, `examples/layerboy`
-  and `packages/flutter_layered_keyboard_haptics/example`.
-- Run `flutter build web --release` in `example` and `examples/layerboy`.
+  package in the workspace: `packages/*`, `example` and
+  `packages/flutter_layered_keyboard_haptics/example`.
+- Run `flutter build web --release` in `example`.
 - Goldens must not change unless a phase says so. If one changes, explain
   why in the PR.
 - No new runtime dependencies in the core.
@@ -127,10 +127,9 @@ library, plus `panel_kit.dart` for panel packages".
   `letter_keymap_builder.dart` follow the same rule: no emoji key unless
   asked for.
 
-### Example and LayerBoy
+### Example
 
-- `example` and `examples/layerboy` depend on the new package where they
-  use the moved panels.
+- `example` depends on the new package where it uses the moved panels.
 - The example registers the emoji, clipboard, text-editing, menu, language
   and appearance panels explicitly, and uses the emoji-key keymap, so the
   web demo looks and behaves the same.
@@ -259,8 +258,7 @@ exports.
   an `Emulation*` time type.
 - Device tests run in the devices package. Controller tests in the core use
   a small fake `DeviceOutput` in `test/`.
-- LayerBoy and the example's device pages work through
-  `devices.attach()`.
+- The example's device pages work through `devices.attach()`.
 - The README "Emulated devices and sensors" section is split: the core
   keeps sensors and `DeviceOutput`, and the devices README gets the models.
 - All the checks under "Rules for every phase" pass.
@@ -495,8 +493,6 @@ and read them from the theme.
 ### Exit gate
 
 - The README keymap examples use lists and plain string ids.
-- LayerBoy has no `MapEntry(KeyId(…))` and no repeated layer or layout
-  names.
 - The kiosk and theme recipes in the README need no `keyboardBuilder`.
 - All the checks under "Rules for every phase" pass.
 

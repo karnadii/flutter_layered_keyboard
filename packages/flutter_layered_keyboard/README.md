@@ -5,7 +5,6 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Web demo](https://karnadii.github.io/flutter_layered_keyboard/) ·
-[LayerBoy demo](https://karnadii.github.io/flutter_layered_keyboard/layerboy/) ·
 [API reference](https://pub.dev/documentation/flutter_layered_keyboard/latest/)
 
 An on-screen keyboard engine for Flutter. Layouts are sets of layers, modelled
@@ -269,7 +268,6 @@ See [`example/lib/extensions/`](https://github.com/karnadii/flutter_layered_keyb
 - [ROADMAP.md](https://github.com/karnadii/flutter_layered_keyboard/blob/main/ROADMAP.md) — what shipped and what is planned next.
 - [Minimal example](https://github.com/karnadii/flutter_layered_keyboard/tree/main/packages/flutter_layered_keyboard/example) — single-file quick start.
 - [Full gallery app](https://github.com/karnadii/flutter_layered_keyboard/tree/main/example) — fields, languages, themes, math keyboard, sensors, devices, KLE/Ergo, testers, and custom extensions.
-- [LayerBoy](https://github.com/karnadii/flutter_layered_keyboard/tree/main/examples/layerboy) — handheld game console built on layers and gamepad emulation.
 
 ## License
 
