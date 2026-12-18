@@ -12,7 +12,7 @@ final KeyboardLanguage teluguLanguage = KeyboardLanguage(
   name: 'Telugu',
   nativeName: 'తెలుగు',
   locales: const ['te'],
-  alphabet: 'అఆఇఈఉఊఋఎఏఐఒఓఔకఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరఱలవళశషసహ',
+  alphabet: 'అఆఇఈఉఊఋౠఎఏఐఒఓఔకఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరఱలవళశషసహ',
   letters: teluguKeymap,
   strings: teluguStrings,
 );

@@ -4,11 +4,11 @@ import '../letters.dart';
 
 /// Accented variants by letter, in long-press order.
 const Map<String, String> portugueseAccents = {
-  'a': 'àáâãä',
+  'a': 'áãâàä',
   'c': 'ç',
-  'e': 'éèêë',
+  'e': 'éêèë',
   'i': 'íìîï',
-  'o': 'óòôõö',
+  'o': 'óôõòö',
   'u': 'úùûü',
 };
 

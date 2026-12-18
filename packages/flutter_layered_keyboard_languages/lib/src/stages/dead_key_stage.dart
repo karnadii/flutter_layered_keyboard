@@ -68,17 +68,29 @@ final class DeadKeyStage extends InputStage {
     }
     if (action is CharacterAction) {
       final character = event.character ?? action.character;
+      final composed = _compose(pending, character);
+      if (composed != null) {
+        // Close the range: the composed text is done, not still being
+        // composed, and a field without word work must not be left with an
+        // open range.
+        target.setComposing(composed);
+        target.finishComposing();
+        reset();
+        return true;
+      }
+      if (character == pending) {
+        // The same dead key twice types its standalone mark instead of
+        // waiting forever for a base character.
+        target.commitText(_standalone[pending] ?? pending);
+        reset();
+        return true;
+      }
       if (_combinations.containsKey(character)) {
-        // A second dead key replaces the first instead of composing with it.
+        // A different dead key replaces the first instead of composing with
+        // it.
         target.setComposing(character);
         _pending = character;
         _expected = target.value;
-        return true;
-      }
-      final composed = _compose(pending, character);
-      if (composed != null) {
-        target.setComposing(composed);
-        reset();
         return true;
       }
       // No pair: the dead key stays as typed, and the character is typed
@@ -107,18 +119,9 @@ final class DeadKeyStage extends InputStage {
   /// Starts waiting on [dead], keeping any composing word before it.
   bool _start(TextTarget target, String dead) {
     final value = target.value;
-    final composing = value.composing;
-    if (_hasComposingIn(value)) {
-      final selection = value.selection;
-      final atEnd =
-          selection.isValid &&
-          selection.isCollapsed &&
-          selection.extentOffset == composing.end;
-      target.finishComposing();
-      // The cursor is elsewhere in the composing text: type the dead key as
-      // an ordinary character rather than replacing the whole range.
-      if (!atEnd) return false;
-    }
+    // A composing word before the dead key is committed first, so the dead
+    // key starts a range of its own, at the cursor wherever it is in it.
+    if (_hasComposingIn(value)) target.finishComposing();
     target.setComposing(dead);
     _pending = dead;
     _expected = target.value;

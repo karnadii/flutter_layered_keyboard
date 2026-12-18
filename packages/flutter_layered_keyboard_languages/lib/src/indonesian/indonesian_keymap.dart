@@ -8,7 +8,7 @@ import '../letters.dart';
 /// actually uses, `é` above all.
 const Map<String, String> indonesianAccents = {
   'a': 'àá',
-  'e': 'éè',
+  'e': 'éèê',
   'i': 'íì',
   'o': 'óò',
   'u': 'úù',

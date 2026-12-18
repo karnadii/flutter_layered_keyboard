@@ -30,7 +30,7 @@ const KeyboardStrings russianStrings = KeyboardStrings(
   selected: 'выбрано',
   tested: 'проверено',
   warning: 'предупреждение',
-  muted: 'без звука',
+  muted: 'приглушено',
   closeSelection: 'Закрыть выбор',
   privateCopiesNotKept: 'Приватный режим включён: копии здесь не сохраняются',
   clipboardKeepsForHour:

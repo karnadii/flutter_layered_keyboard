@@ -11,7 +11,7 @@ final KeyboardLanguage indonesianLanguage = KeyboardLanguage(
   id: 'id',
   name: 'Indonesian',
   nativeName: 'Bahasa Indonesia',
-  locales: const ['id'],
+  locales: const ['id', 'in'],
   alphabet: 'abcdefghijklmnopqrstuvwxyz',
   accents: indonesianAccents,
   letters: indonesianKeymap,

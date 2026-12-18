@@ -30,7 +30,7 @@ const KeyboardStrings ukrainianStrings = KeyboardStrings(
   selected: 'вибрано',
   tested: 'перевірено',
   warning: 'попередження',
-  muted: 'без звуку',
+  muted: 'приглушено',
   closeSelection: 'Закрити вибір',
   privateCopiesNotKept: 'Увімкнено приватний режим: копії тут не зберігаються',
   clipboardKeepsForHour:

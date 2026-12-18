@@ -12,7 +12,7 @@ final KeyboardLanguage tamilLanguage = KeyboardLanguage(
   name: 'Tamil',
   nativeName: 'தமிழ்',
   locales: const ['ta'],
-  alphabet: 'அஆஇஈஉஊஎஏஐஒஓஔகஙசஞடணதநபமயரலவழளறனஜஷஸஹ',
+  alphabet: 'அஆஇஈஉஊஎஏஐஒஓஔகஙசஞடணதநபமயரலவழளறனஜஷஸஹஃ',
   letters: tamilKeymap,
   strings: tamilStrings,
 );

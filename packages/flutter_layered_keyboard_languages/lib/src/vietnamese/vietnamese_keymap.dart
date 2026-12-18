@@ -4,11 +4,13 @@ import '../letters.dart';
 
 /// Accented variants by letter, in long-press order.
 const Map<String, String> vietnameseAccents = {
-  'a': 'ăâ',
+  'a': 'ăâáàảãạ',
   'd': 'đ',
-  'e': 'ê',
-  'o': 'ôơ',
-  'u': 'ư',
+  'e': 'êéèẻẽẹ',
+  'i': 'íìỉĩị',
+  'o': 'ôơóòỏõọ',
+  'u': 'ưúùủũụ',
+  'y': 'ýỳỷỹỵ',
 };
 
 /// The Vietnamese letters layout: US QWERTY with the Vietnamese letters on a

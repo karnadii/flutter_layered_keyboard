@@ -61,6 +61,67 @@ void main() {
     test('v types ü and takes its tone', () {
       type('lv4');
       expect(controller.text, 'lǜ');
+      controller.clear();
+      type('nv3');
+      expect(controller.text, 'nǚ');
+    });
+
+    test('v after j, q, x or y is u', () {
+      for (final (keys, expected) in [
+        ('jv4', 'jù'),
+        ('qv4', 'qù'),
+        ('xv4', 'xù'),
+        ('yv4', 'yù'),
+        ('jV4', 'jÙ'),
+      ]) {
+        controller.clear();
+        type(keys);
+        expect(controller.text, expected, reason: keys);
+      }
+    });
+
+    test('v converts when a new range starts mid-text', () {
+      controller.value = const TextEditingValue(
+        text: 'xab',
+        selection: TextSelection.collapsed(offset: 1),
+        composing: TextRange(start: 0, end: 3),
+      );
+      type('v');
+      expect(controller.text, 'xuab');
+      expect(controller.value.composing, const TextRange(start: 1, end: 2));
+      controller.value = const TextEditingValue(
+        text: 'lab',
+        selection: TextSelection.collapsed(offset: 1),
+        composing: TextRange(start: 0, end: 3),
+      );
+      type('v');
+      expect(controller.text, 'lüab');
+    });
+
+    test('a later syllable keeps the earlier tone', () {
+      for (final (keys, expected) in [
+        ('xi1an1', 'xīān'),
+        ('nv3er2', 'nǚér'),
+        ('di4er4', 'dìèr'),
+      ]) {
+        controller.clear();
+        type(keys);
+        expect(controller.text, expected, reason: keys);
+      }
+    });
+
+    test('punctuation commits the pinyin', () {
+      for (final (keys, expected) in [
+        ('ni3.', 'nǐ.'),
+        ('ni3,', 'nǐ,'),
+        ('ni3!', 'nǐ!'),
+        ('ni3?', 'nǐ?'),
+      ]) {
+        controller.clear();
+        type(keys);
+        expect(controller.text, expected, reason: keys);
+        expect(controller.value.composing.isValid, isFalse, reason: keys);
+      }
     });
 
     test('the mark follows pinyin vowel priority', () {
@@ -84,10 +145,17 @@ void main() {
     });
 
     test('a later digit replaces an earlier mark', () {
-      type('ni2');
-      expect(controller.text, 'ní');
-      type('3');
-      expect(controller.text, 'nǐ');
+      for (final (keys, expected) in [
+        ('ni23', 'nǐ'),
+        ('hao34', 'hào'),
+        ('bai12', 'bái'),
+        ('lei41', 'lēi'),
+        ('kou13', 'kǒu'),
+      ]) {
+        controller.clear();
+        type(keys);
+        expect(controller.text, expected, reason: keys);
+      }
     });
 
     test('a digit with no vowel types itself', () {

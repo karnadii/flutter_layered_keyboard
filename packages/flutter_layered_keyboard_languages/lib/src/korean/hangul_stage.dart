@@ -11,9 +11,10 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// final moving to the next syllable before a vowel), and Backspace
 /// decomposes the syllable being composed one step at a time.
 ///
-/// Everything else delegates to the default composing behavior: a
-/// Latin word already composing keeps extending, and any other action
-/// commits the composed text and lets the pipeline go on.
+/// Everything else is left to the pipeline: a character that is not a jamo
+/// is not consumed, so the default composing stage or the host's stages type
+/// it, Backspace still shortens a composing word that is not Hangul, and any
+/// other action commits the composed text and lets the pipeline go on.
 final class HangulStage extends InputStage {
   /// Creates a stage with nothing being composed.
   HangulStage();
@@ -73,23 +74,24 @@ final class HangulStage extends InputStage {
           target,
           char,
           hasComposing: hasComposing,
+          hangulComposing: hangulComposing,
           atEnd: atEnd,
         );
       }
+      // Not Hangul: leave the composing word (if any) to the pipeline's
+      // default stage or the host's own stages.
       if (hangulComposing) {
         reset();
         target.finishComposing();
-        return false;
       }
-      return _extendComposing(event, target);
+      return false;
     }
     if (action is MacroAction) {
       if (hangulComposing) {
         reset();
         target.finishComposing();
-        return false;
       }
-      return _extendComposing(event, target);
+      return false;
     }
     if (action is BackspaceAction) {
       if (hangulComposing) {
@@ -101,7 +103,7 @@ final class HangulStage extends InputStage {
         _backspace(target);
         return true;
       }
-      return _extendComposing(event, target);
+      return _backspaceComposing(target);
     }
     if (hasComposing) {
       reset();
@@ -114,11 +116,12 @@ final class HangulStage extends InputStage {
     TextTarget target,
     String char, {
     required bool hasComposing,
+    required bool hangulComposing,
     required bool atEnd,
   }) {
     final value = target.value;
     final composing = value.composing;
-    if (hasComposing && atEnd) {
+    if (hangulComposing && atEnd) {
       final text = value.text.substring(composing.start, composing.end);
       final activeStart = _activeStartIn(composing, text);
       final prefix = text.substring(0, activeStart - composing.start);
@@ -171,11 +174,9 @@ final class HangulStage extends InputStage {
     reset();
   }
 
-  /// The default composing behavior, for words that are not Hangul:
-  /// extend the composing range, shorten it on Backspace, and commit
-  /// it for anything else. Copied from the pipeline's default stage so
-  /// this stage can take its place.
-  bool _extendComposing(LayeredKeyboardEvent event, TextTarget target) {
+  /// Backspace in a composing word that is not Hangul: shorten the range,
+  /// or commit it when the cursor is not at its end.
+  bool _backspaceComposing(TextTarget target) {
     final value = target.value;
     final composing = value.composing;
     if (!_hasComposingIn(value)) return false;
@@ -184,34 +185,15 @@ final class HangulStage extends InputStage {
         selection.isValid &&
         selection.isCollapsed &&
         selection.extentOffset == composing.end;
-    final action = event.effectiveAction;
+    if (!atEnd) {
+      reset();
+      target.finishComposing();
+      return false;
+    }
     final word = value.text.substring(composing.start, composing.end);
-    if (action is CharacterAction || action is MacroAction) {
-      if (!atEnd) {
-        reset();
-        target.finishComposing();
-        return false;
-      }
-      final typed = action is CharacterAction
-          ? (event.character ?? action.character)
-          : (action as MacroAction).value;
-      target.setComposing('$word$typed');
-      reset();
-      return true;
-    }
-    if (action is BackspaceAction) {
-      if (!atEnd) {
-        reset();
-        target.finishComposing();
-        return false;
-      }
-      target.setComposing(word.characters.skipLast(1).toString());
-      reset();
-      return true;
-    }
+    target.setComposing(word.characters.skipLast(1).toString());
     reset();
-    target.finishComposing();
-    return false;
+    return true;
   }
 
   /// The offset where the syllable being composed starts: where this
@@ -239,7 +221,15 @@ final class HangulStage extends InputStage {
       if (vowel != null) return ('', _syllable(initial, vowel, 0));
       return (active, jamo);
     }
-    if (_vowelIndex.containsKey(active)) return (active, jamo);
+    if (_vowelIndex.containsKey(active)) {
+      // A lone vowel still takes its compound: ㅗ + ㅏ is ㅘ.
+      final vowel = _vowelIndex[jamo];
+      if (vowel != null) {
+        final compound = _compoundMedial[(_vowelIndex[active]!, vowel)];
+        if (compound != null) return ('', _vowelChars[compound]);
+      }
+      return (active, jamo);
+    }
     final decomposed = _decomposeSyllable(active);
     if (decomposed == null) return (active, jamo);
     final (initialIndex, vowelIndex, finalIndex) = decomposed;
@@ -280,6 +270,12 @@ final class HangulStage extends InputStage {
   /// vowel disappears.
   String _decomposeStep(String active) {
     if (active.runes.length != 1) return '';
+    final vowel = _vowelIndex[active];
+    if (vowel != null) {
+      // A lone compound vowel sheds its second vowel: ㅘ back to ㅗ.
+      final first = _compoundMedialReverse[vowel];
+      return first == null ? '' : _vowelChars[first];
+    }
     final decomposed = _decomposeSyllable(active);
     if (decomposed == null) return '';
     final (initialIndex, vowelIndex, finalIndex) = decomposed;

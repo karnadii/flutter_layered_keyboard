@@ -30,7 +30,7 @@ const KeyboardStrings thaiStrings = KeyboardStrings(
   selected: 'เลือกแล้ว',
   tested: 'ทดสอบแล้ว',
   warning: 'คำเตือน',
-  muted: 'ปิดเสียง',
+  muted: 'จางลง',
   closeSelection: 'ปิดการเลือก',
   privateCopiesNotKept: 'โหมดส่วนตัวเปิดอยู่: สำเนาไม่ถูกเก็บไว้ที่นี่',
   clipboardKeepsForHour: 'เก็บสิ่งที่คัดลอกด้วยแป้นพิมพ์นี้ไว้หนึ่งชั่วโมง',

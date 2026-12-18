@@ -30,7 +30,7 @@ const KeyboardStrings bengaliStrings = KeyboardStrings(
   selected: 'নির্বাচিত',
   tested: 'পরীক্ষিত',
   warning: 'সতর্কতা',
-  muted: 'নিঃশব্দ',
+  muted: 'অনুজ্জ্বল',
   closeSelection: 'নির্বাচন বন্ধ করুন',
   privateCopiesNotKept: 'ব্যক্তিগত মোড চালু: কপি এখানে রাখা হয় না',
   clipboardKeepsForHour: 'এই কীবোর্ডে কপি করা জিনিস এক ঘণ্টা রাখে',

@@ -30,7 +30,7 @@ const KeyboardStrings turkishStrings = KeyboardStrings(
   selected: 'seçildi',
   tested: 'test edildi',
   warning: 'uyarı',
-  muted: 'sessiz',
+  muted: 'soluk',
   closeSelection: 'Seçimi kapat',
   privateCopiesNotKept: 'Gizli mod açık: kopyalar burada tutulmaz',
   clipboardKeepsForHour: 'Bu klavyeyle kopyalananları bir saat boyunca tutar',

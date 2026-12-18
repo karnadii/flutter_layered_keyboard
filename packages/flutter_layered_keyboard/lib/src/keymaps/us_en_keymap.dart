@@ -238,6 +238,12 @@ abstract final class UsEnKeymap {
             KeyAlternate(action: KeyboardAction.character('€'), label: '€'),
             KeyAlternate(action: KeyboardAction.character('¥'), label: '¥'),
             KeyAlternate(action: KeyboardAction.character('₱'), label: '₱'),
+            KeyAlternate(action: KeyboardAction.character('₹'), label: '₹'),
+            KeyAlternate(action: KeyboardAction.character('₺'), label: '₺'),
+            KeyAlternate(action: KeyboardAction.character('₽'), label: '₽'),
+            KeyAlternate(action: KeyboardAction.character('₴'), label: '₴'),
+            KeyAlternate(action: KeyboardAction.character('฿'), label: '฿'),
+            KeyAlternate(action: KeyboardAction.character('₪'), label: '₪'),
           ],
         ),
         const KeyBinding(

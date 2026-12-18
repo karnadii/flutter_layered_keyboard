@@ -30,7 +30,7 @@ const KeyboardStrings vietnameseStrings = KeyboardStrings(
   selected: 'đã chọn',
   tested: 'đã thử',
   warning: 'cảnh báo',
-  muted: 'tắt tiếng',
+  muted: 'làm mờ',
   closeSelection: 'Đóng lựa chọn',
   privateCopiesNotKept:
       'Chế độ riêng tư đang bật: bản sao không được giữ ở đây',

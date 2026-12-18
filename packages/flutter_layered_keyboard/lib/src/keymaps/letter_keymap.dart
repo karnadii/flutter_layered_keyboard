@@ -80,7 +80,8 @@ class LetterKeymap {
   ///
   /// [rows] may have any number of rows. The last letter row carries Shift
   /// (when [hasShiftKey] is on) and Backspace; rows between the first and the
-  /// last are inset by half a key on both sides, as the US home row is.
+  /// last are inset by half a key on both sides when they are narrower than
+  /// the widest row, as the US home row is.
   ///
   /// [showDigitHints] puts the US digit alternates on the top row, as the US
   /// layout has them. [comma] and [period] replace the punctuation keys of the
@@ -177,20 +178,27 @@ class LetterKeymap {
     bool hasEmojiKey = false,
     bool hasNumberRow = false,
   }) {
+    final widestRowLength = rows.fold(
+      0,
+      (widest, row) => row.length > widest ? row.length : widest,
+    );
     return [
       if (hasNumberRow) UsEnKeymap.numberRow,
-      for (var index = 0; index < rows.length; index++) _row(index),
+      for (var index = 0; index < rows.length; index++)
+        _row(index, widestRowLength),
       _actionRow(hasEmojiKey: hasEmojiKey),
     ];
   }
 
-  List<RowItem> _row(int index) {
+  List<RowItem> _row(int index, int widestRowLength) {
     final isFirst = index == 0;
     final isLast = index == rows.length - 1;
+    final needsInset =
+        !isFirst && !isLast && rows[index].length < widestRowLength;
     return [
       if (isLast) ...[
         if (hasShiftKey) const RowSpan(KeyBinding.shift(), 1.5),
-      ] else if (!isFirst)
+      ] else if (needsInset)
         const RowGap(flex: 0.5),
       for (var column = 0; column < rows[index].length; column++)
         _binding(
@@ -199,7 +207,7 @@ class LetterKeymap {
         ),
       if (isLast)
         const RowSpan(KeyBinding.backspace(), 1.5)
-      else if (!isFirst)
+      else if (needsInset)
         const RowGap(flex: 0.5),
     ];
   }

@@ -30,7 +30,7 @@ const KeyboardStrings hindiStrings = KeyboardStrings(
   selected: 'चयनित',
   tested: 'परखा गया',
   warning: 'चेतावनी',
-  muted: 'मौन',
+  muted: 'धुंधला',
   closeSelection: 'चयन बंद करें',
   privateCopiesNotKept: 'निजी मोड चालू है: प्रतियाँ यहाँ नहीं रखी जातीं',
   clipboardKeepsForHour: 'इस कीबोर्ड से कॉपी की गई चीज़ें एक घंटे तक रखता है',

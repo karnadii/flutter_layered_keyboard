@@ -30,7 +30,7 @@ const KeyboardStrings chineseStrings = KeyboardStrings(
   selected: '已选择',
   tested: '已测试',
   warning: '警告',
-  muted: '静音',
+  muted: '变暗',
   closeSelection: '关闭选择',
   privateCopiesNotKept: '隐私模式已开启：副本不会保存在这里',
   clipboardKeepsForHour: '保留用此键盘复制的内容一小时',

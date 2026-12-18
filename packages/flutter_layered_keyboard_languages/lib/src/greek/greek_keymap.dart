@@ -19,4 +19,15 @@ final LetterKeymap greekKeymap = LetterKeymap.fromStrings(
   name: 'Greek',
   rows: const ['ςερτυθιοπ', 'ασδφγηξκλ', 'ζχψωβνμ'],
   alternates: letterAlternates(greekAccents),
+  period: const KeyBinding(
+    action: KeyboardAction.character('.'),
+    alternates: [
+      KeyAlternate(action: KeyboardAction.character(';'), label: ';'),
+      KeyAlternate(action: KeyboardAction.character('·'), label: '·'),
+      KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+      KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+      KeyAlternate(action: KeyboardAction.character('…'), label: '…'),
+      KeyAlternate(action: KeyboardAction.character(','), label: ','),
+    ],
+  ),
 );

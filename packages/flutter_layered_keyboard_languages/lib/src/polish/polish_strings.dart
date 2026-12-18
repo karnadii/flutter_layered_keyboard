@@ -30,7 +30,7 @@ const KeyboardStrings polishStrings = KeyboardStrings(
   selected: 'zaznaczono',
   tested: 'przetestowano',
   warning: 'ostrzeżenie',
-  muted: 'wyciszono',
+  muted: 'przyciemniono',
   closeSelection: 'Zamknij zaznaczenie',
   privateCopiesNotKept:
       'Tryb prywatny jest włączony: kopie nie są tu przechowywane',

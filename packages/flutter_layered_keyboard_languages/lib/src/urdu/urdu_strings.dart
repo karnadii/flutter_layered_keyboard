@@ -30,7 +30,7 @@ const KeyboardStrings urduStrings = KeyboardStrings(
   selected: 'منتخب',
   tested: 'آزمایا گیا',
   warning: 'انتباہ',
-  muted: 'خاموش',
+  muted: 'مدھم',
   closeSelection: 'انتخاب بند کریں',
   privateCopiesNotKept: 'نجی موڈ فعال ہے: نقول یہاں نہیں رکھی جاتیں',
   clipboardKeepsForHour:

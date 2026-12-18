@@ -30,7 +30,7 @@ const KeyboardStrings persianStrings = KeyboardStrings(
   selected: 'انتخاب‌شده',
   tested: 'آزمایش‌شده',
   warning: 'هشدار',
-  muted: 'بی‌صدا',
+  muted: 'کم‌رنگ',
   closeSelection: 'بستن انتخاب',
   privateCopiesNotKept: 'حالت خصوصی روشن است: نسخه‌ها اینجا نگهداری نمی‌شوند',
   clipboardKeepsForHour:

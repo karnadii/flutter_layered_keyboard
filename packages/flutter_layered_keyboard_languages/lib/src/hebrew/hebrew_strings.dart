@@ -30,7 +30,7 @@ const KeyboardStrings hebrewStrings = KeyboardStrings(
   selected: 'נבחרו',
   tested: 'נבדק',
   warning: 'אזהרה',
-  muted: 'מושתק',
+  muted: 'מעומעם',
   closeSelection: 'סגירת הבחירה',
   privateCopiesNotKept: 'מצב פרטי פועל: עותקים אינם נשמרים כאן',
   clipboardKeepsForHour: 'שומר את מה שהעתקת במקלדת זו למשך שעה',

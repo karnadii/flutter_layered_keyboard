@@ -10,7 +10,7 @@ final KeyboardLanguage hebrewLanguage = KeyboardLanguage(
   id: 'he',
   name: 'Hebrew',
   nativeName: 'עברית',
-  locales: const ['he'],
+  locales: const ['he', 'iw'],
   direction: TextDirection.rtl,
   alphabet: 'אבגדהוזחטיכלמנסעפצקרשתךםןףץ',
   letters: hebrewKeymap,

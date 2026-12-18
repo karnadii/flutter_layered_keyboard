@@ -5,8 +5,8 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 ///
 /// The usual Hepburn spellings convert as they finish: `ka` is `か`, `sha` is
 /// `しゃ`, `xtu` is `っ`. A doubled consonant becomes a small `っ` (`kka` is
-/// `っか`), `n` before a consonant or another `n` becomes `ん` (`hon` +
-/// `nya` is `ほんにゃ`), and an apostrophe separates it (`n'ya` is `んや`).
+/// `っか`), `n` before a consonant becomes `ん`, `nn` is `ん` right away
+/// (`honnya` is `ほんや`), and an apostrophe separates it (`n'ya` is `んや`).
 /// `-` types the long vowel mark `ー`.
 ///
 /// A spelling still waiting for its next letter stays visible as romaji
@@ -50,12 +50,9 @@ final class RomajiStage extends InputStage {
       // The cursor left the composing word: commit it and start a new one
       // from the typed character, still converting romaji.
       target.finishComposing();
-      if (_isRomaji(char)) {
-        final (kana, pending) = _convert(char.toLowerCase());
-        target.setComposing('$kana$pending');
-      } else {
-        target.setComposing(char);
-      }
+      if (!_isRomaji(char)) return false;
+      final (kana, pending) = _convert(char.toLowerCase());
+      target.setComposing('$kana$pending');
       return true;
     }
     final word = hasComposing
@@ -64,9 +61,12 @@ final class RomajiStage extends InputStage {
     final tail = _romajiTail(word);
     final prefix = word.substring(0, word.length - tail.length);
     if (!_isRomaji(char)) {
-      // Settle a waiting n before the separator, so `hon.` is ほん.
-      target.setComposing('$prefix${_settle(tail)}$char');
-      return true;
+      // Settle a waiting n before the separator, so `hon.` is ほん, then let
+      // the punctuation type after the committed word.
+      final settled = _settle(tail);
+      if (settled != tail) target.setComposing('$prefix$settled');
+      target.finishComposing();
+      return false;
     }
     final (kana, pending) = _convert(tail + char.toLowerCase());
     target.setComposing('$prefix$kana$pending');
@@ -122,6 +122,12 @@ final class RomajiStage extends InputStage {
     final out = StringBuffer();
     var rest = buffer;
     while (rest.isNotEmpty) {
+      // Hepburn `tch` is a small tsu before ち: `matcha` is まっちゃ.
+      if (rest.startsWith('tch')) {
+        out.write('っ');
+        rest = rest.substring(1);
+        continue;
+      }
       // A doubled consonant is a small tsu: `kka` is `っか`.
       if (rest.length >= 2 &&
           rest[0] == rest[1] &&
@@ -139,14 +145,8 @@ final class RomajiStage extends InputStage {
           continue;
         }
         if (next == 'n') {
-          // `nn` could be ん or the start of にゃ: wait for the next letter.
-          final after = rest.length > 2 ? rest[2] : null;
-          if (after == null) break;
-          if (_vowels.contains(after) || after == 'y') {
-            out.write('ん');
-            rest = rest.substring(1);
-            continue;
-          }
+          // `nn` is ん right away, as in Japanese IMEs: `honni` is ほんい,
+          // and `nnna` starts the next syllable with the third n.
           out.write('ん');
           rest = rest.substring(2);
           continue;
@@ -239,8 +239,17 @@ final class RomajiStage extends InputStage {
     'chi': 'ち',
     'tu': 'つ',
     'tsu': 'つ',
+    'tsa': 'つぁ',
+    'tsi': 'つぃ',
+    'tse': 'つぇ',
+    'tso': 'つぉ',
     'te': 'て',
+    'thi': 'てぃ',
+    'tha': 'てゃ',
+    'thu': 'てゅ',
+    'tho': 'てょ',
     'to': 'と',
+    'twu': 'とぅ',
     'na': 'な',
     'ni': 'に',
     'nu': 'ぬ',
@@ -250,6 +259,11 @@ final class RomajiStage extends InputStage {
     'hi': 'ひ',
     'hu': 'ふ',
     'fu': 'ふ',
+    'fa': 'ふぁ',
+    'fi': 'ふぃ',
+    'fe': 'ふぇ',
+    'fo': 'ふぉ',
+    'fyu': 'ふゅ',
     'he': 'へ',
     'ho': 'ほ',
     'ma': 'ま',
@@ -266,9 +280,16 @@ final class RomajiStage extends InputStage {
     're': 'れ',
     'ro': 'ろ',
     'wa': 'わ',
-    'wi': 'ゐ',
-    'we': 'ゑ',
+    'wi': 'うぃ',
+    'we': 'うぇ',
+    'wyi': 'ゐ',
+    'wye': 'ゑ',
     'wo': 'を',
+    'wha': 'うぁ',
+    'whi': 'うぃ',
+    'whe': 'うぇ',
+    'who': 'うぉ',
+    'ye': 'いぇ',
     'ga': 'が',
     'gi': 'ぎ',
     'gu': 'ぐ',
@@ -283,8 +304,17 @@ final class RomajiStage extends InputStage {
     'da': 'だ',
     'di': 'ぢ',
     'du': 'づ',
+    'dzu': 'づ',
     'de': 'で',
     'do': 'ど',
+    'dya': 'ぢゃ',
+    'dyu': 'ぢゅ',
+    'dyo': 'ぢょ',
+    'dha': 'でゃ',
+    'dhi': 'でぃ',
+    'dhu': 'でゅ',
+    'dho': 'でょ',
+    'dwu': 'どぅ',
     'ba': 'ば',
     'bi': 'び',
     'bu': 'ぶ',
@@ -296,6 +326,10 @@ final class RomajiStage extends InputStage {
     'pe': 'ぺ',
     'po': 'ぽ',
     'vu': 'ゔ',
+    'va': 'ゔぁ',
+    'vi': 'ゔぃ',
+    've': 'ゔぇ',
+    'vo': 'ゔぉ',
     'kya': 'きゃ',
     'kyu': 'きゅ',
     'kyo': 'きょ',
@@ -311,15 +345,29 @@ final class RomajiStage extends InputStage {
     'ja': 'じゃ',
     'ju': 'じゅ',
     'jo': 'じょ',
+    'jya': 'じゃ',
+    'jyu': 'じゅ',
+    'jyo': 'じょ',
+    'je': 'じぇ',
+    'jye': 'じぇ',
     'zya': 'じゃ',
     'zyu': 'じゅ',
     'zyo': 'じょ',
+    'zye': 'じぇ',
     'cha': 'ちゃ',
     'chu': 'ちゅ',
     'cho': 'ちょ',
+    'che': 'ちぇ',
+    'cya': 'ちゃ',
+    'cyu': 'ちゅ',
+    'cyo': 'ちょ',
+    'cye': 'ちぇ',
     'tya': 'ちゃ',
     'tyu': 'ちゅ',
     'tyo': 'ちょ',
+    'tye': 'ちぇ',
+    'sye': 'しぇ',
+    'she': 'しぇ',
     'nya': 'にゃ',
     'nyu': 'にゅ',
     'nyo': 'にょ',
@@ -349,7 +397,9 @@ final class RomajiStage extends InputStage {
     'xo': 'ぉ',
     'lo': 'ぉ',
     'xtu': 'っ',
+    'xtsu': 'っ',
     'ltu': 'っ',
+    'ltsu': 'っ',
     'xya': 'ゃ',
     'lya': 'ゃ',
     'xyu': 'ゅ',

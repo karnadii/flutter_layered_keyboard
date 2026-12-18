@@ -57,9 +57,110 @@ void main() {
       }
     });
 
-    test('a doubled tone key removes the tone', () {
+    test('a doubled tone key undoes the tone and types the key', () {
       type('ass');
+      expect(controller.text, 'as');
+      controller.clear();
+      type('off');
+      expect(controller.text, 'of');
+    });
+
+    test('z removes the tone without typing itself', () {
+      type('asz');
       expect(controller.text, 'a');
+      controller.clear();
+      type('afz');
+      expect(controller.text, 'a');
+    });
+
+    test('a doubled quality key undoes its mark and types the key', () {
+      for (final (keys, expected) in [
+        ('aww', 'aw'),
+        ('oww', 'ow'),
+        ('uww', 'uw'),
+        ('seee', 'see'),
+        ('tooo', 'too'),
+        ('ddd', 'dd'),
+        ('add', 'add'),
+        ('noww', 'now'),
+        ('saww', 'saw'),
+        ('wood', 'wood'),
+        ('window', 'window'),
+      ]) {
+        controller.clear();
+        type(keys);
+        expect(controller.text, expected, reason: keys);
+      }
+    });
+
+    test('a standalone w is ư', () {
+      for (final (keys, expected) in [
+        ('w', 'ư'),
+        ('W', 'Ư'),
+        ('tw', 'tư'),
+        ('nw', 'nư'),
+        ('chw', 'chư'),
+        ('trwong', 'trương'),
+      ]) {
+        controller.clear();
+        type(keys);
+        expect(controller.text, expected, reason: keys);
+      }
+    });
+
+    test('a doubled vowel marks late, across a final consonant', () {
+      for (final (keys, expected) in [
+        ('tana', 'tân'),
+        ('tiene', 'tiên'),
+        ('viete', 'viêt'),
+        ('khongo', 'không'),
+        ('dangd', 'đang'),
+      ]) {
+        controller.clear();
+        type(keys);
+        expect(controller.text, expected, reason: keys);
+      }
+    });
+
+    test('w horns the u before another vowel', () {
+      for (final (keys, expected) in [
+        ('muoiw', 'mươi'),
+        ('nguoiwf', 'người'),
+        ('huouw', 'hươu'),
+        ('muaw', 'mưa'),
+      ]) {
+        controller.clear();
+        type(keys);
+        expect(controller.text, expected, reason: keys);
+      }
+    });
+
+    test('qu and non-adjacent vowels keep their marks apart', () {
+      type('quow');
+      expect(controller.text, 'quơ');
+      controller.clear();
+      type('tutow');
+      expect(controller.text, 'tutơ');
+    });
+
+    test('a g before a non-i is not a gi glide', () {
+      type('gniaf');
+      expect(controller.text, 'gnìa');
+    });
+
+    test('punctuation and digits commit the word', () {
+      for (final (keys, expected) in [
+        ('as.', 'á.'),
+        ('as,', 'á,'),
+        ('as!', 'á!'),
+        ('as?', 'á?'),
+        ('as1', 'á1'),
+      ]) {
+        controller.clear();
+        type(keys);
+        expect(controller.text, expected, reason: keys);
+        expect(controller.value.composing.isValid, isFalse, reason: keys);
+      }
     });
 
     test('a tone replaces an earlier one', () {

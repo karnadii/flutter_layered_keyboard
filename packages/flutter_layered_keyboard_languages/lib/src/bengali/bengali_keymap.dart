@@ -14,7 +14,7 @@ const Map<String, List<String>> bengaliAlternates = {
   'ূ': ['ঊ'],
   'ো': ['ও'],
   'ে': ['এ'],
-  '্': ['্র', 'র্', 'জ্ঞ', 'ত্র', 'ক্ষ', 'শ্র'],
+  '্': ['্র', 'র্', 'জ্ঞ', 'ত্র', 'ক্ষ', 'শ্র', '\u09BC'],
   'ি': ['ই'],
   'ু': ['উ', 'ঋ', 'ৃ'],
   'ং': ['ঁ', 'ঃ'],
@@ -30,7 +30,7 @@ const Map<String, List<String>> bengaliAlternates = {
   'ট': ['ঠ'],
   'ন': ['ণ'],
   'স': ['শ', 'ষ'],
-  'য়': ['য'],
+  'য': ['য়'],
 };
 
 /// One row of keys with their alternates, each key spelled out so that
@@ -50,10 +50,25 @@ final LetterKeymap bengaliKeymap = LetterKeymap(
   rows: [
     _keys(['ৌ', 'ৈ', 'া', 'ী', 'ূ', 'ব', 'হ', 'গ', 'দ', 'জ', 'ড']),
     _keys(['ো', 'ে', '্', 'ি', 'ু', 'প', 'র', 'ক', 'ত', 'চ', 'ট']),
-    _keys(['ং', 'ম', 'ন', 'ব', 'ল', 'স', 'য়']),
+    _keys(['ং', 'ম', 'ন', 'য', 'ল', 'স']),
   ],
-  comma: const KeyBinding(action: KeyboardAction.character(',')),
-  period: const KeyBinding(action: KeyboardAction.character('।')),
+  comma: const KeyBinding(
+    action: KeyboardAction.character(','),
+    alternates: [
+      KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+      KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+    ],
+  ),
+  period: const KeyBinding(
+    action: KeyboardAction.character('।'),
+    alternates: [
+      KeyAlternate(action: KeyboardAction.character('.'), label: '.'),
+      KeyAlternate(action: KeyboardAction.character('॥'), label: '॥'),
+      KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+      KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+      KeyAlternate(action: KeyboardAction.character('…'), label: '…'),
+    ],
+  ),
   hasShiftKey: false,
   showDigitHints: false,
 );

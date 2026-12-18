@@ -13,8 +13,8 @@ const Map<String, List<String>> hindiAlternates = {
   'ी': ['ई'],
   'ू': ['ऊ'],
   'ो': ['ओ'],
-  'े': ['ए', 'ऍ', 'ॆ'],
-  '्': ['ऽ'],
+  'े': ['ए', 'ऍ', 'ॆ', 'ॅ'],
+  '्': ['ऽ', '\u093C'],
   'ि': ['इ'],
   'ु': ['उ', 'ऋ', 'ॠ', 'ृ'],
   'ॉ': ['ऑ'],
@@ -26,14 +26,14 @@ const Map<String, List<String>> hindiAlternates = {
   'ड': ['ढ', 'ड़', 'ढ़'],
   'प': ['फ', 'फ़'],
   'र': ['ऱ'],
-  'क': ['ख', 'क़'],
+  'क': ['ख', 'क़', 'ख़'],
   'त': ['थ'],
   'च': ['छ'],
   'ट': ['ठ'],
   'न': ['ण', 'ऩ'],
   'ल': ['ळ', 'ऴ'],
   'स': ['श', 'ष'],
-  'य': ['य़'],
+  'य': ['य\u093C'],
 };
 
 /// One row of single-character keys with their alternates.
@@ -54,8 +54,23 @@ List<LetterKey> _keys(String row) => [
 final LetterKeymap hindiKeymap = LetterKeymap(
   name: 'Hindi',
   rows: [_keys('ौैाीूबहगदजड'), _keys('ोे्िुपरकतचट'), _keys('ॉंमनवलसय')],
-  comma: const KeyBinding(action: KeyboardAction.character(',')),
-  period: const KeyBinding(action: KeyboardAction.character('।')),
+  comma: const KeyBinding(
+    action: KeyboardAction.character(','),
+    alternates: [
+      KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+      KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+    ],
+  ),
+  period: const KeyBinding(
+    action: KeyboardAction.character('।'),
+    alternates: [
+      KeyAlternate(action: KeyboardAction.character('.'), label: '.'),
+      KeyAlternate(action: KeyboardAction.character('॥'), label: '॥'),
+      KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+      KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+      KeyAlternate(action: KeyboardAction.character('…'), label: '…'),
+    ],
+  ),
   hasShiftKey: false,
   showDigitHints: false,
 );

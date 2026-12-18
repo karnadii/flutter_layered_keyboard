@@ -3,7 +3,16 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import '../letters.dart';
 
 /// Accented variants by letter, in long-press order.
-const Map<String, String> turkishAccents = {'a': 'â', 'i': 'î', 'u': 'û'};
+const Map<String, String> turkishAccents = {
+  'a': 'â',
+  'c': 'ç',
+  'g': 'ğ',
+  'i': 'î',
+  'ı': 'î',
+  'o': 'ö',
+  's': 'ş',
+  'u': 'üû',
+};
 
 /// Letters whose uppercase is not the default one.
 ///

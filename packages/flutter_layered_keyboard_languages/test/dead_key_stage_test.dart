@@ -54,15 +54,55 @@ void main() {
     void tap(KeyboardAction action) =>
         composer.applyEventToTarget(target, actionEvent(action));
 
-    test('a dead key composes with the next letter', () {
+    test('a dead key composes with the next letter and ends the range', () {
       type('´e');
       expect(controller.text, 'é');
-      expect(controller.value.composing, const TextRange(start: 0, end: 1));
+      expect(controller.value.composing.isValid, isFalse);
     });
 
     test('an uppercase base falls back to the lowercase pair', () {
       type('´E');
       expect(controller.text, 'É');
+      expect(controller.value.composing.isValid, isFalse);
+    });
+
+    test('the same dead key twice types its standalone mark', () {
+      for (final (keys, expected) in [('´´', '´'), ('``', '`'), ('^^', '^')]) {
+        controller.clear();
+        type(keys);
+        expect(controller.text, expected, reason: keys);
+        expect(controller.value.composing.isValid, isFalse, reason: keys);
+      }
+    });
+
+    test('the same dead key twice uses the standalone override', () {
+      final tilde = DeadKeyStage(
+        combinations: const {
+          '\u0303': {'a': 'ã', 'o': 'õ'},
+        },
+        standalone: const {'\u0303': '~'},
+      );
+      final tildeComposer = InputComposer(stages: [tilde]);
+      addTearDown(tildeComposer.dispose);
+      for (final key in ['\u0303', '\u0303']) {
+        tildeComposer.applyEventToTarget(target, charEvent(key));
+      }
+      expect(controller.text, '~');
+      expect(controller.value.composing.isValid, isFalse);
+    });
+
+    test('a listed pair wins over the same-key fallback', () {
+      final circumflex = DeadKeyStage(
+        combinations: const {
+          '^': {'^': 'ˆ'},
+        },
+      );
+      final circumflexComposer = InputComposer(stages: [circumflex]);
+      addTearDown(circumflexComposer.dispose);
+      for (final key in ['^', '^']) {
+        circumflexComposer.applyEventToTarget(target, charEvent(key));
+      }
+      expect(controller.text, 'ˆ');
     });
 
     test('a letter without a pair keeps the mark before it', () {
@@ -139,7 +179,7 @@ void main() {
       expect(controller.text, 'helé');
     });
 
-    test('a dead key mid-word types normally and ends the composing word', () {
+    test('a dead key mid-word commits the word and starts at the cursor', () {
       controller.value = const TextEditingValue(
         text: 'hel',
         selection: TextSelection.collapsed(offset: 1),
@@ -147,6 +187,21 @@ void main() {
       );
       type('´');
       expect(controller.text, 'h´el');
+      expect(controller.value.composing, const TextRange(start: 1, end: 2));
+      type('e');
+      expect(controller.text, 'héel');
+    });
+
+    test('a dead key leaves no open range in a field without word work', () {
+      final nameTarget = TextEditingControllerTarget(
+        controller,
+        hints: const TextTargetHints(inputType: TextInputType.name),
+      );
+      addTearDown(nameTarget.dispose);
+      for (final key in '´e'.characters) {
+        composer.applyEventToTarget(nameTarget, charEvent(key));
+      }
+      expect(controller.text, 'é');
       expect(controller.value.composing.isValid, isFalse);
     });
 

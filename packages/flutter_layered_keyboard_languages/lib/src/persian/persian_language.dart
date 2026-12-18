@@ -12,7 +12,7 @@ final KeyboardLanguage persianLanguage = KeyboardLanguage(
   nativeName: 'فارسی',
   locales: const ['fa'],
   direction: TextDirection.rtl,
-  alphabet: 'ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیآأإئؤءة',
+  alphabet: 'ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیآأإئؤءةۀ',
   accents: persianAccents,
   letters: persianKeymap,
   strings: persianStrings,

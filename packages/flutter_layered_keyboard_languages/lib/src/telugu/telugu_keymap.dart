@@ -14,12 +14,11 @@ const Map<String, List<String>> teluguAlternates = {
   'ే': ['ఏ'],
   '్': ['అ'],
   'ి': ['ఇ'],
-  'ు': ['ఉ', 'ఋ', 'ృ'],
+  'ు': ['ఉ', 'ఋ', 'ృ', 'ౠ', 'ౄ'],
   'ె': ['ఎ'],
   'ం': ['ఁ', 'ః'],
   'బ': ['భ'],
-  'హ': ['ఙ'],
-  'గ': ['ఘ'],
+  'గ': ['ఘ', 'ఙ'],
   'ద': ['ధ'],
   'జ': ['ఝ', 'ఞ'],
   'డ': ['ఢ'],
@@ -29,10 +28,9 @@ const Map<String, List<String>> teluguAlternates = {
   'త': ['థ'],
   'చ': ['ఛ'],
   'ట': ['ఠ'],
-  'మ': ['ణ'],
-  'వ': ['ళ'],
-  'ల': ['శ'],
-  'స': ['ష'],
+  'న': ['ణ'],
+  'ల': ['ళ'],
+  'స': ['శ', 'ష'],
 };
 
 /// One row of keys with their alternates, each key spelled out so that
@@ -54,8 +52,6 @@ final LetterKeymap teluguKeymap = LetterKeymap(
     _keys(['ో', 'ే', '్', 'ి', 'ు', 'ప', 'ర', 'క', 'త', 'చ', 'ట']),
     _keys(['ె', 'ం', 'మ', 'న', 'వ', 'ల', 'స', 'య']),
   ],
-  comma: const KeyBinding(action: KeyboardAction.character(',')),
-  period: const KeyBinding(action: KeyboardAction.character('.')),
   hasShiftKey: false,
   showDigitHints: false,
 );

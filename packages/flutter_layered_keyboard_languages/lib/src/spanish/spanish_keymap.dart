@@ -5,10 +5,12 @@ import '../letters.dart';
 /// Accented variants by letter, in long-press order.
 const Map<String, String> spanishAccents = {
   'a': 'áàäâ',
+  'c': 'ç',
   'e': 'éèëê',
   'i': 'íìïî',
+  'n': 'ñ',
   'o': 'óòöô',
-  'u': 'úùüû',
+  'u': 'úüùû',
   'y': 'ýÿ',
 };
 
@@ -18,4 +20,15 @@ final LetterKeymap spanishKeymap = LetterKeymap.fromStrings(
   name: 'Spanish',
   rows: const ['qwertyuiop', 'asdfghjklñ', 'zxcvbnm'],
   alternates: letterAlternates(spanishAccents),
+  period: const KeyBinding(
+    action: KeyboardAction.character('.'),
+    alternates: [
+      KeyAlternate(action: KeyboardAction.character('¿'), label: '¿'),
+      KeyAlternate(action: KeyboardAction.character('¡'), label: '¡'),
+      KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+      KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+      KeyAlternate(action: KeyboardAction.character('…'), label: '…'),
+      KeyAlternate(action: KeyboardAction.character(','), label: ','),
+    ],
+  ),
 );

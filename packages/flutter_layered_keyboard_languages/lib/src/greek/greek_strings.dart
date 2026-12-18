@@ -30,7 +30,7 @@ const KeyboardStrings greekStrings = KeyboardStrings(
   selected: 'επιλεγμένα',
   tested: 'δοκιμασμένο',
   warning: 'προειδοποίηση',
-  muted: 'σε σίγαση',
+  muted: 'αχνό',
   closeSelection: 'Κλείσιμο επιλογής',
   privateCopiesNotKept:
       'Η ιδιωτική λειτουργία είναι ενεργή: τα αντίγραφα δεν κρατούνται εδώ',
@@ -59,7 +59,7 @@ const KeyboardStrings greekStrings = KeyboardStrings(
   fonts: 'Γραμματοσειρές',
   closeAppearance: 'Κλείσιμο εμφάνισης',
   languages: 'Γλώσσες',
-  followSystem: 'Ακολουθήστε το σύστημα',
+  followSystem: 'Όπως στο σύστημα',
   back: 'Πίσω',
   moveCursorLeft: 'Μετακίνηση κέρσορα αριστερά',
   moveCursorRight: 'Μετακίνηση κέρσορα δεξιά',

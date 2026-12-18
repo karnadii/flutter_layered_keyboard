@@ -56,6 +56,11 @@ void main() {
       expect(registry.match(const [Locale('pt', 'BR')])?.id, 'pt');
     });
 
+    test('matches legacy locale codes', () {
+      expect(registry.match(const [Locale('in')])?.id, 'id');
+      expect(registry.match(const [Locale('iw')])?.id, 'he');
+    });
+
     test('tries the preferred locales in order', () {
       expect(registry.match(const [Locale('xx'), Locale('ko')])?.id, 'ko');
       expect(registry.match(const [Locale('ko'), Locale('ar')])?.id, 'ko');

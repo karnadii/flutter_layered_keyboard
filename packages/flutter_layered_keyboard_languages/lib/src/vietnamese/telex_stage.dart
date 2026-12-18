@@ -6,7 +6,8 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// Telex types Vietnamese letters with ASCII keys:
 ///
 /// - `aa`, `ee` and `oo` become `â`, `ê` and `ô`; `aw`, `ow` and `uw` become
-///   `ă`, `ơ` and `ư` (and `uow` becomes `ươ`); `dd` becomes `đ`.
+///   `ă`, `ơ` and `ư` (and `uow` becomes `ươ`); `dd` becomes `đ`. A standalone
+///   `w` is `ư`, so `tw` is `tư` and `w` alone is `ư`.
 /// - `s`, `f`, `r`, `x` and `j` add the acute, grave, hook above, tilde and
 ///   dot below tones; `z` removes a tone.
 ///
@@ -17,15 +18,22 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// before another vowel count as part of the onset, so `quy` + `s` is `quý`
 /// and `gia` + `f` is `già`.
 ///
-/// A tone key pressed twice removes the tone and is consumed: `as` is `á`,
-/// `ass` is `a`. When a modifier has nothing to change it is typed as an
-/// ordinary letter, so English words still type as themselves.
+/// A mark can be typed late: `tana` is `tân`, `khongo` is `không`, `dangd`
+/// is `đang`, and `muoiw` is `mươi`.
+///
+/// Pressing the same modifier again undoes its mark and types the key: `as`
+/// is `á` but `ass` is `as`, and `aw` is `ă` but `aww` is `aw`. `z` only
+/// removes the tone.
 ///
 /// The stage keeps the word in the target's composing range, so it works in
 /// front of the default composing stage or on its own.
 final class TelexStage extends InputStage {
   /// Creates a Telex composing stage.
   TelexStage();
+
+  /// Where a standalone `w` put its `ư`, while it is still there: undoing
+  /// that mark restores the `w` instead of a `u`.
+  int? _standaloneW;
 
   @override
   bool get isScriptComposition => true;
@@ -47,25 +55,37 @@ final class TelexStage extends InputStage {
   void finish(TextTarget target) => _finishWord(target);
 
   @override
-  void reset() {}
+  void reset() {
+    _standaloneW = null;
+  }
 
   @override
-  void dispose() {}
+  void dispose() => reset();
 
   bool _type(TextTarget target, String char) {
     final value = target.value;
     final composing = value.composing;
     final hasComposing = _hasComposingIn(value);
+    if (!hasComposing) reset();
     if (hasComposing && !_atEndOf(value)) {
       target.finishComposing();
-      target.setComposing(char);
+      reset();
+      if (!_isLetter(char)) return false;
+      target.setComposing(_transform('', char) ?? char);
       return true;
+    }
+    if (!_isLetter(char)) {
+      // Punctuation and digits end the word and type after it.
+      _finishWord(target);
+      return false;
     }
     final word = hasComposing
         ? value.text.substring(composing.start, composing.end)
         : '';
     final transformed = _transform(word, char);
-    target.setComposing(_repositionTone(transformed ?? '$word$char'));
+    target.setComposing(
+      _repositionTone(transformed ?? _appendLiteral(word, char)),
+    );
     return true;
   }
 
@@ -74,41 +94,56 @@ final class TelexStage extends InputStage {
     if (!_hasComposingIn(value)) return false;
     if (!_atEndOf(value)) {
       target.finishComposing();
+      reset();
       return false;
     }
     final composing = value.composing;
     final word = value.text.substring(composing.start, composing.end);
-    target.setComposing(
-      _repositionTone(word.characters.skipLast(1).toString()),
-    );
+    final shortened = word.characters.skipLast(1).toString();
+    final standaloneW = _standaloneW;
+    if (standaloneW != null && standaloneW >= shortened.characters.length) {
+      _standaloneW = null;
+    }
+    target.setComposing(_repositionTone(shortened));
     return true;
   }
 
-  static void _finishWord(TextTarget target) {
+  void _finishWord(TextTarget target) {
     if (_hasComposingIn(target.value)) target.finishComposing();
+    reset();
   }
 
   /// The Telex meaning of [char] in [word], or null when it has none and
   /// must be typed literally.
-  static String? _transform(String word, String char) {
+  String? _transform(String word, String char) {
     return switch (char.toLowerCase()) {
-      's' => _applyTone(word, 1),
-      'f' => _applyTone(word, 2),
-      'r' => _applyTone(word, 3),
-      'x' => _applyTone(word, 4),
-      'j' => _applyTone(word, 5),
+      's' => _applyTone(word, 1, char),
+      'f' => _applyTone(word, 2, char),
+      'r' => _applyTone(word, 3, char),
+      'x' => _applyTone(word, 4, char),
+      'j' => _applyTone(word, 5, char),
       'z' => _removeTone(word),
-      'a' || 'e' || 'o' || 'w' => _applyQuality(word, char.toLowerCase()),
-      'd' => _applyD(word),
+      'a' || 'e' || 'o' || 'w' => _applyQuality(word, char),
+      'd' => _applyD(word, char),
       _ => null,
     };
+  }
+
+  /// [word] with [char] typed literally: an `o` after `ư` becomes `ơ`, since
+  /// `ưo` is not a Vietnamese pair (`trwong` is `trương`).
+  static String _appendLiteral(String word, String char) {
+    if (char.toLowerCase() == 'o' && word.isNotEmpty) {
+      final (base, _) = _split(word.characters.last);
+      if (base == 'ư') return '$word${_withCase('ơ', char)}';
+    }
+    return '$word$char';
   }
 
   /// Applies tone [tone] to the last syllable of [word].
   ///
   /// Any tone already on the syllable is replaced; when it is the same tone,
-  /// it is removed instead (the second key toggles it off).
-  static String? _applyTone(String word, int tone) {
+  /// it is removed and [key] is typed instead (the second key toggles it off).
+  static String? _applyTone(String word, int tone, String key) {
     final chars = word.characters.toList();
     final start = _lastSyllableStart(chars);
     final syllable = chars.sublist(start);
@@ -122,7 +157,10 @@ final class TelexStage extends InputStage {
         chars[start + i] = _withCase(_tonedForm(base, 0), chars[start + i]);
       }
     }
-    if (already) return chars.join();
+    if (already) {
+      chars.add(key);
+      return chars.join();
+    }
     final (base, _) = _split(chars[index]);
     chars[index] = _withCase(_tonedForm(base, tone), chars[index]);
     return chars.join();
@@ -166,43 +204,31 @@ final class TelexStage extends InputStage {
     return chars.join();
   }
 
-  /// Applies the Telex quality mark [letter] (`a`, `e`, `o` or `w`) to
-  /// [word], keeping any tone.
-  static String? _applyQuality(String word, String letter) {
+  /// Applies the quality mark [key] (`a`, `e`, `o` or `w`) to [word],
+  /// keeping any tone.
+  ///
+  /// A key whose mark is already there undoes it and types itself instead.
+  String? _applyQuality(String word, String key) {
+    final letter = key.toLowerCase();
+    if (letter == 'w') return _applyW(word, key);
     final chars = word.characters.toList();
     final start = _lastSyllableStart(chars);
     final syllable = chars.sublist(start);
     final vowels = _vowelIndexes(syllable);
-    if (vowels.isEmpty) return null;
-    final lastIndex = start + vowels.last;
-    final (base, tone) = _split(chars[lastIndex]);
-    if (letter == 'w') {
-      final marked = switch (base) {
-        'a' => 'ă',
-        'o' => 'ơ',
-        'u' => 'ư',
-        _ => null,
-      };
-      if (marked == null) return null;
-      // `uo` + `w` marks both vowels, as in `ươ`.
-      if (base == 'o' && vowels.length >= 2) {
-        final previousIndex = start + vowels[vowels.length - 2];
-        final (previousBase, previousTone) = _split(chars[previousIndex]);
-        if (previousBase == 'u') {
-          chars[previousIndex] = _withCase(
-            _tonedForm('ư', previousTone),
-            chars[previousIndex],
-          );
-          chars[lastIndex] = _withCase(_tonedForm('ơ', tone), chars[lastIndex]);
-          return chars.join();
-        }
-      }
-      chars[lastIndex] = _withCase(_tonedForm(marked, tone), chars[lastIndex]);
+    int? index;
+    for (final i in vowels) {
+      if (_plain(_split(syllable[i]).$1) == letter) index = i;
+    }
+    if (index == null) return null;
+    final position = start + index;
+    final (base, tone) = _split(chars[position]);
+    if (base != letter) {
+      // The mark is already there: undo it and type the key.
+      chars[position] = _withCase(_tonedForm(letter, tone), chars[position]);
+      _restoreStandaloneW(chars);
+      chars.add(_withCase(letter, key));
       return chars.join();
     }
-    // The doubled letter must end the syllable: `ba` + `a` is `bâ`, but
-    // `ban` + `a` just types another `a`.
-    if (vowels.last != syllable.length - 1 || base != letter) return null;
     final marked = switch (letter) {
       'a' => 'â',
       'e' => 'ê',
@@ -210,18 +236,105 @@ final class TelexStage extends InputStage {
       _ => null,
     };
     if (marked == null) return null;
-    chars[lastIndex] = _withCase(_tonedForm(marked, tone), chars[lastIndex]);
+    chars[position] = _withCase(_tonedForm(marked, tone), chars[position]);
     return chars.join();
   }
 
-  /// Turns a trailing `d` of [word] into `đ`.
-  static String? _applyD(String word) {
+  /// Applies the horn or breve of `w`, or undoes it and types the key when it
+  /// is already there.
+  String? _applyW(String word, String key) {
     final chars = word.characters.toList();
-    if (chars.isEmpty) return null;
-    final last = chars.last;
-    if (last.toLowerCase() != 'd') return null;
-    chars[chars.length - 1] = last == 'D' ? 'Đ' : 'đ';
+    final start = _lastSyllableStart(chars);
+    final syllable = chars.sublist(start);
+    final vowels = _vowelIndexes(syllable);
+    // The u of qu is a glide, not a markable vowel.
+    final markable = [
+      for (final i in vowels)
+        if (!_isQuGlide(syllable, i)) i,
+    ];
+    if (markable.any((i) => _isWMarked(chars[start + i]))) {
+      _restoreStandaloneW(chars);
+      for (final i in markable) {
+        final index = start + i;
+        final (base, tone) = _split(chars[index]);
+        if (!_isWMarked(chars[index])) continue;
+        final unmarked = switch (base) {
+          'ă' => 'a',
+          'ơ' => 'o',
+          'ư' => 'u',
+          _ => base,
+        };
+        chars[index] = _withCase(_tonedForm(unmarked, tone), chars[index]);
+      }
+      chars.add(_withCase('w', key));
+      return chars.join();
+    }
+    if (markable.isEmpty) {
+      // No vowel to horn: w itself is ư.
+      chars.add(_withCase('ư', key));
+      _standaloneW = chars.length - 1;
+      return chars.join();
+    }
+    // A u right before another vowel takes the horn, and a following o
+    // becomes ơ: `muoi` + w is `mươi` and `mua` + w is `mưa`.
+    for (var i = markable.length - 1; i >= 0; i--) {
+      if (i + 1 >= markable.length) continue;
+      final index = markable[i];
+      if (markable[i + 1] != index + 1) continue;
+      final (base, _) = _split(syllable[index]);
+      if (base != 'u') continue;
+      final position = start + index;
+      final (_, tone) = _split(chars[position]);
+      chars[position] = _withCase(_tonedForm('ư', tone), chars[position]);
+      final next = start + markable[i + 1];
+      final (nextBase, nextTone) = _split(chars[next]);
+      if (nextBase == 'o') {
+        chars[next] = _withCase(_tonedForm('ơ', nextTone), chars[next]);
+      }
+      return chars.join();
+    }
+    final last = start + markable.last;
+    final (base, tone) = _split(chars[last]);
+    final marked = switch (base) {
+      'a' => 'ă',
+      'o' => 'ơ',
+      'u' => 'ư',
+      _ => null,
+    };
+    if (marked == null) return null;
+    chars[last] = _withCase(_tonedForm(marked, tone), chars[last]);
     return chars.join();
+  }
+
+  /// Puts back the `w` that a standalone `w` replaced with `ư`, if it is
+  /// still there.
+  void _restoreStandaloneW(List<String> chars) {
+    final index = _standaloneW;
+    _standaloneW = null;
+    if (index == null || index >= chars.length) return;
+    final (base, tone) = _split(chars[index]);
+    if (base != 'ư') return;
+    chars[index] = _withCase(_tonedForm('w', tone), chars[index]);
+  }
+
+  /// Marks the `d` that starts the last syllable as `đ`, or undoes it and
+  /// types [key] when it already is.
+  static String? _applyD(String word, String key) {
+    final chars = word.characters.toList();
+    final start = _lastSyllableStart(chars);
+    if (start >= chars.length) return null;
+    final current = chars[start];
+    final lower = current.toLowerCase();
+    if (lower == 'd') {
+      chars[start] = current == 'D' ? 'Đ' : 'đ';
+      return chars.join();
+    }
+    if (lower == 'đ') {
+      chars[start] = _withCase('d', current);
+      chars.add(key);
+      return chars.join();
+    }
+    return null;
   }
 
   /// Where the tone of a syllable goes, among its [vowels] indexes.
@@ -237,8 +350,9 @@ final class TelexStage extends InputStage {
       ];
     }
     // The `i` of `gi` before another vowel is a glide too.
-    if (syllable.isNotEmpty &&
+    if (syllable.length > 1 &&
         syllable[0].toLowerCase() == 'g' &&
+        _split(syllable[1]).$1 == 'i' &&
         candidates.length > 1 &&
         _split(syllable[candidates.first]).$1 == 'i') {
       candidates = candidates.sublist(1);
@@ -260,6 +374,13 @@ final class TelexStage extends InputStage {
       if (_isVowel(syllable[i])) i,
   ];
 
+  /// Whether the vowel at [index] is the `u` of `qu`.
+  static bool _isQuGlide(List<String> syllable, int index) =>
+      index == 1 &&
+      syllable.length > 1 &&
+      syllable[0].toLowerCase() == 'q' &&
+      _split(syllable[1]).$1 == 'u';
+
   /// Start of the trailing run of letters, the syllable being typed.
   static int _lastSyllableStart(List<String> chars) {
     var index = chars.length;
@@ -276,6 +397,18 @@ final class TelexStage extends InputStage {
 
   static bool _isMarked(String char) =>
       const {'ă', 'â', 'ê', 'ô', 'ơ', 'ư'}.contains(_split(char).$1);
+
+  static bool _isWMarked(String char) =>
+      const {'ă', 'ơ', 'ư'}.contains(_split(char).$1);
+
+  /// The plain vowel of a marked [base]: `ê` is `e`, `ơ` is `o`, `ư` is `u`.
+  static String _plain(String base) => switch (base) {
+    'ă' || 'â' => 'a',
+    'ê' => 'e',
+    'ô' || 'ơ' => 'o',
+    'ư' => 'u',
+    _ => base,
+  };
 
   static (String, int) _split(String char) =>
       _reverse[char.toLowerCase()] ?? (char.toLowerCase(), 0);

@@ -4,10 +4,11 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// Composes tone-marked pinyin for Chinese, typed on a Latin keymap.
 ///
 /// A digit after a syllable marks its tone: `ni3` is `nǐ`, `hao3` is `hǎo`
-/// and `lv4` is `lǜ` (`v` types `ü`). `5` (or `0`) leaves the syllable
-/// unmarked, the neutral tone. The mark goes on the vowel pinyin puts it on:
-/// `a` first, then `o`, then `e`, then the last vowel of the group, so `liu2`
-/// is `liú` and `hui4` is `huì`.
+/// and `lv4` is `lǜ` (`v` types `ü`, but `u` after `j`, `q`, `x` or `y`:
+/// `jv4` is `jù`). `5` (or `0`) leaves the syllable unmarked, the neutral
+/// tone. The mark goes on the vowel pinyin puts it on: `a` first, then `o`,
+/// then `e`, then the last vowel of the group, so `liu2` is `liú` and `hui4`
+/// is `huì`.
 ///
 /// Tone marks typed directly are kept (`nǐ` stays `nǐ`), and a later digit
 /// replaces an earlier mark. An apostrophe separates syllables
@@ -49,7 +50,8 @@ final class PinyinStage extends InputStage {
     final hasComposing = _hasComposingIn(value);
     if (hasComposing && !_atEndOf(value)) {
       target.finishComposing();
-      target.setComposing(char);
+      if (!_isPinyinLetter(char) && char != "'") return false;
+      target.setComposing(_letter(char, _textBeforeCursor(value)));
       return true;
     }
     final word = hasComposing
@@ -68,12 +70,35 @@ final class PinyinStage extends InputStage {
       target.setComposing('$word$char');
       return true;
     }
-    if (_isPinyinLetter(char) && char.toLowerCase() == 'v') {
-      target.setComposing('$word${_matchCase('ü', char)}');
+    if (_isPinyinLetter(char)) {
+      target.setComposing('$word${_letter(char, word)}');
       return true;
     }
-    target.setComposing('$word$char');
-    return true;
+    if (char == "'") {
+      target.setComposing('$word$char');
+      return true;
+    }
+    // Punctuation ends the pinyin and types after it.
+    target.finishComposing();
+    return false;
+  }
+
+  /// [char] as it types, [before] being the text before it: `v` is `ü`, or
+  /// `u` after `j`, `q`, `x` or `y`.
+  static String _letter(String char, String before) {
+    if (char.toLowerCase() != 'v') return char;
+    final previous = before.isEmpty ? '' : before.characters.last.toLowerCase();
+    final base = const {'j', 'q', 'x', 'y'}.contains(previous) ? 'u' : 'ü';
+    return _matchCase(base, char);
+  }
+
+  /// The text before the cursor in [value].
+  static String _textBeforeCursor(TextEditingValue value) {
+    final selection = value.selection;
+    final offset = selection.isValid
+        ? selection.start.clamp(0, value.text.length)
+        : value.text.length;
+    return value.text.substring(0, offset);
   }
 
   bool _backspace(TextTarget target) {
@@ -110,7 +135,13 @@ final class PinyinStage extends InputStage {
     return chars.join();
   }
 
-  /// The indexes of the last contiguous run of vowels in [chars].
+  /// The indexes of the last contiguous run of vowels in [chars], without
+  /// the previous syllable's toned vowels.
+  ///
+  /// Two syllables typed without an apostrophe run together, so a toned
+  /// vowel followed by an untoned one starts a new group: in `xīan` the `a`
+  /// is the group and `ī` keeps its tone. A tone on the group's own last
+  /// vowel is still replaced.
   static List<int> _lastVowelGroup(List<String> chars) {
     var end = chars.length;
     while (end > 0 && !_isVowel(chars[end - 1])) {
@@ -118,8 +149,19 @@ final class PinyinStage extends InputStage {
     }
     if (end == 0) return const [];
     var start = end;
+    var hasUntoned = false;
     while (start > 0 && _isVowel(chars[start - 1])) {
+      final (base, tone) = _split(chars[start - 1]);
+      if (tone != 0 && hasUntoned) {
+        final trailing = [
+          for (var i = start; i < end; i++) _split(chars[i]).$1,
+        ].join();
+        // Keep a single syllable whose tone sits before its off-glide
+        // (hǎo + 4 -> hào), but split across a syllable boundary (xīan -> a).
+        if (!const {'ai', 'ao', 'ei', 'ou'}.contains('$base$trailing')) break;
+      }
       start--;
+      if (tone == 0) hasUntoned = true;
     }
     return [for (var i = start; i < end; i++) i];
   }

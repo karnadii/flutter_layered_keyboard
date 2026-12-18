@@ -30,7 +30,7 @@ const KeyboardStrings japaneseStrings = KeyboardStrings(
   selected: '選択済み',
   tested: 'テスト済み',
   warning: '警告',
-  muted: 'ミュート',
+  muted: '薄く表示',
   closeSelection: '選択を閉じる',
   privateCopiesNotKept: 'プライベートモードがオンです: コピーはここに保存されません',
   clipboardKeepsForHour: 'このキーボードでコピーした内容を1時間保持します',

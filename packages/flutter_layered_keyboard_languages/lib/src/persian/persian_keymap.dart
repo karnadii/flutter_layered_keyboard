@@ -5,7 +5,7 @@ import '../letters.dart';
 /// Accented variants by letter, in long-press order.
 const Map<String, String> persianAccents = {
   'ا': 'آأإء',
-  'ه': 'ة',
+  'ه': 'ۀة',
   'و': 'ؤ',
   'ی': 'ئ',
 };
@@ -20,9 +20,39 @@ final LetterKeymap persianKeymap = LetterKeymap.fromStrings(
   rows: const ['ضصثقفغعهخحجچ', 'شسیبلاتنمکگ', 'ظطزرذدپوژ'],
   alternates: {
     ...letterAlternates(persianAccents),
-    // The half-space (ZWNJ) joins a prefix or suffix to the word.
-    'ی': const ['ئ', '\u200c'],
+    // Common diacritics, as explicit entries: a lone combining mark is one
+    // grapheme cluster and must not be split with a letter.
+    'ص': const ['\u064B'],
+    'ذ': const ['\u0651'],
+    'ض': const ['\u064E'],
+    'ث': const ['\u064F'],
+    'ش': const ['\u0650'],
   },
+  comma: const KeyBinding(
+    action: KeyboardAction.character('،'),
+    alternates: [
+      // The half-space (ZWNJ) joins a prefix or suffix to the word; its label
+      // is visible because the character itself is not.
+      KeyAlternate(label: 'نیم', action: KeyboardAction.character('\u200c')),
+      KeyAlternate(action: KeyboardAction.character('؟'), label: '؟'),
+      KeyAlternate(action: KeyboardAction.character('؛'), label: '؛'),
+      KeyAlternate(action: KeyboardAction.character(','), label: ','),
+      KeyAlternate(action: KeyboardAction.character('«'), label: '«'),
+      KeyAlternate(action: KeyboardAction.character('»'), label: '»'),
+    ],
+  ),
+  period: const KeyBinding(
+    action: KeyboardAction.character('.'),
+    alternates: [
+      KeyAlternate(action: KeyboardAction.character('؟'), label: '؟'),
+      KeyAlternate(action: KeyboardAction.character('،'), label: '،'),
+      KeyAlternate(action: KeyboardAction.character('؛'), label: '؛'),
+      KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+      KeyAlternate(action: KeyboardAction.character('…'), label: '…'),
+      KeyAlternate(action: KeyboardAction.character('«'), label: '«'),
+      KeyAlternate(action: KeyboardAction.character('»'), label: '»'),
+    ],
+  ),
   hasShiftKey: false,
   showDigitHints: false,
 );
