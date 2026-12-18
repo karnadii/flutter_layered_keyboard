@@ -17,6 +17,7 @@ import '../devices/gamepad_button.dart';
 import '../devices/target_keyboard_layout.dart';
 import '../devices/keyboard_leds.dart';
 import '../devices/mouse_button.dart';
+import '../gestures/combo_engine.dart';
 import '../gestures/key_press_session.dart';
 import '../gestures/sensor_engines/pointing_stick_engine.dart';
 import '../gestures/sensor_engines/sensor_engine_host.dart';
@@ -80,6 +81,7 @@ class KeyboardRuntime {
            (deviceOutput == null
                ? KeyboardOutput.textInput
                : KeyboardOutput.emulatedDevices) {
+    _comboEngine = ComboEngine(this);
     keymap.validate();
     _validateDeviceActions(keymap, deviceOutput);
     _validateDeviceSensors(keymap, deviceOutput);
@@ -279,6 +281,12 @@ class KeyboardRuntime {
   /// The device holds of each key press, so a release sends back exactly what
   /// its press sent.
   final Map<KeyBinding, List<_DeviceHold>> _deviceHolds = Map.identity();
+
+  /// Resolves key combos before presses start.
+  late final ComboEngine _comboEngine;
+
+  /// Resolves key combos before presses start.
+  ComboEngine get comboEngine => _comboEngine;
 
   /// Unfinished behaviour presses, and the state they span across presses.
   final List<BehaviorPressRecord> _behaviorRecords = [];
@@ -1220,6 +1228,14 @@ class KeyboardRuntime {
       slotId: keyId,
     );
     _codePresses[keyId] = session;
+    session.priorIdle = markKeyPressIdle();
+    // A combo resolves before the press does: hold it while it may still
+    // complete, and start nothing in the meantime.
+    if (_comboEngine.tryBuffer(session)) {
+      session.start(Offset.zero);
+      _syncPressedKeyIds();
+      return;
+    }
     // Before the press resolves, unfinished behaviours hear of it and
     // a hold-preferred hold-tap held from code decides in its favour,
     // as another key going down does for a touch.
@@ -1232,7 +1248,6 @@ class KeyboardRuntime {
       }
     }
     activatePendingSensorHoldTaps();
-    session.priorIdle = markKeyPressIdle();
     if (interrupt.deferred.isNotEmpty) {
       session.deferForBehaviors(interrupt.deferred);
     }
@@ -1274,6 +1289,44 @@ class KeyboardRuntime {
     _syncPressedKeyIds();
   }
 
+  /// The press of the binding of an activated combo, until it is released.
+  KeyPressSession? _comboPressSession;
+
+  /// Presses [binding] for a combo that activated.
+  ///
+  /// It goes through a press session like a key's, so a hold-tap, a
+  /// behaviour, a macro, a layer or a device action in the combo works as
+  /// it does on a key, and [releaseComboBinding] gives it exactly one
+  /// release.
+  void pressComboBinding(KeyBinding binding) {
+    if (_disposed || _comboPressSession != null) return;
+    final session = KeyPressSession(
+      pointer: _nextCodePointer--,
+      binding: binding,
+      controller: _controller,
+      host: _CodePressHost(this),
+    );
+    _comboPressSession = session;
+    session.onRemove = (_) {
+      if (identical(_comboPressSession, session)) _comboPressSession = null;
+    };
+    final interrupt = interruptBehaviors(other: binding, slotId: null);
+    session.markBehaviorsNotified();
+    if (interrupt.deferred.isNotEmpty) {
+      session.deferForBehaviors(interrupt.deferred);
+    }
+    session.start(Offset.zero);
+  }
+
+  /// Releases the press [pressComboBinding] started, if it is held.
+  void releaseComboBinding() {
+    if (_disposed) return;
+    final session = _comboPressSession;
+    if (session == null) return;
+    _comboPressSession = null;
+    session.releaseFromCode();
+  }
+
   /// Shows [keyId] pressed, or not, without pressing it.
   ///
   /// Nothing resolves, no event is sent and no action runs, in any
@@ -1302,6 +1355,9 @@ class KeyboardRuntime {
     if (_disposed || _isDisposing) return;
     _isDisposing = true;
     try {
+      // A held combo releases its own binding first, while its events can
+      // still be heard.
+      _comboEngine.dispose();
       // Keys pressed from code release the normal way first, while
       // their events can still be heard: one release per press.
       releaseAllKeys();
@@ -2759,6 +2815,14 @@ class KeyboardRuntime {
         binding.actions.forEach(validate);
       }
     }
+    for (final combo in keymap.combos) {
+      validate(combo.binding.action);
+      final shifted = combo.binding.shiftedAction;
+      if (shifted != null) validate(shifted);
+      for (final alternate in combo.binding.alternates) {
+        validate(alternate.action);
+      }
+    }
   }
 
   /// Validates that every sensor binding has the device it drives.
@@ -2849,6 +2913,9 @@ class KeyboardRuntime {
     value.validate();
     _validateDeviceActions(value, _deviceOutput);
     _validateDeviceSensors(value, _deviceOutput);
+    // Combos of the old keymap end before its layers go away: buffered keys
+    // are dropped as if never pressed, and a held combo gets its release.
+    _comboEngine.reset();
     releaseAllKeys();
     if (_disposed) return;
     _keymap = value;

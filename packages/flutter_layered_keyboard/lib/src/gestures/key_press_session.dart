@@ -185,6 +185,54 @@ class KeyPressSession {
   /// measured it. Null before any press, which counts as idle.
   Duration? priorIdle;
 
+  /// Whether a combo is holding this press, undecided.
+  bool _isBufferedByCombo = false;
+
+  /// Whether an activated combo owns this press, so its release is swallowed.
+  bool _isComboOwned = false;
+
+  /// Where this press went down, replayed when its combo does not complete.
+  Offset? _comboPressPosition;
+
+  /// Whether a combo is holding this press, undecided.
+  bool get isBufferedByCombo => _isBufferedByCombo;
+
+  /// Whether an activated combo owns this press.
+  bool get isOwnedByCombo => _isComboOwned;
+
+  /// Takes this press into a combo's buffer, before it starts.
+  void markBufferedByCombo() {
+    _isBufferedByCombo = true;
+  }
+
+  /// Makes the activated combo the owner of this press.
+  void markOwnedByCombo() {
+    _isBufferedByCombo = false;
+    _isComboOwned = true;
+  }
+
+  /// Starts this press as if no combo had held it.
+  void replayFromCombo() {
+    if (!_isBufferedByCombo) return;
+    _isBufferedByCombo = false;
+    _startNow(_comboPressPosition ?? Offset.zero);
+  }
+
+  /// Ends this press without pressing or releasing its key.
+  ///
+  /// The combo emitted its own binding instead, so the key has nothing left
+  /// to do: no tap, no device press and no second release.
+  void finishFromCombo() {
+    _isBufferedByCombo = false;
+    _isComboOwned = false;
+    _suppressNextTap = true;
+    _isPressed = false;
+    _host?.updateVisuals();
+    if (_keyUpEmitted) return;
+    _keyUpEmitted = true;
+    _finishSession();
+  }
+
   /// Whether require-prior-idle already decided this press taps.
   bool _holdTapForcedTap = false;
 
@@ -399,7 +447,14 @@ class KeyPressSession {
   }
 
   /// Starts the press: reports it, previews it and arms its timers.
+  ///
+  /// A press a combo holds starts nothing yet: it only remembers where it
+  /// went down, for a replay or an activation.
   void start(Offset position) {
+    if (_isBufferedByCombo || _isComboOwned) {
+      _comboPressPosition = position;
+      return;
+    }
     if (_isDeferralPending) {
       _deferredStartPosition = position;
       return;
@@ -619,6 +674,16 @@ class KeyPressSession {
 
   /// Feeds a lift of one of this press's pointers.
   void handlePointerUp(PointerEvent event) {
+    if (_isBufferedByCombo) {
+      if (!removePointer(event.pointer)) return;
+      runtime.comboEngine.bufferedPointerUp(this, event);
+      return;
+    }
+    if (_isComboOwned) {
+      if (!removePointer(event.pointer)) return;
+      runtime.comboEngine.ownedKeyReleased(this);
+      return;
+    }
     final wasLast = removePointer(event.pointer);
     if (!wasLast) return;
     if (_isDeferralPending) {
@@ -695,6 +760,16 @@ class KeyPressSession {
 
   /// Feeds a cancel of one of this press's pointers.
   void handlePointerCancel(PointerEvent event) {
+    if (_isBufferedByCombo) {
+      if (!removePointer(event.pointer)) return;
+      runtime.comboEngine.bufferedPointerCancel(this, event);
+      return;
+    }
+    if (_isComboOwned) {
+      if (!removePointer(event.pointer)) return;
+      runtime.comboEngine.ownedKeyReleased(this);
+      return;
+    }
     final wasLast = removePointer(event.pointer);
     if (!wasLast) return;
     if (_isDeferralPending) {
@@ -797,6 +872,14 @@ class KeyPressSession {
   /// again:
   /// one `keyDown` still gets exactly one `keyUp`.
   void cancelForScroll() {
+    if (_isBufferedByCombo) {
+      runtime.comboEngine.bufferedScrollCancel(this);
+      return;
+    }
+    if (_isComboOwned) {
+      runtime.comboEngine.ownedKeyReleased(this);
+      return;
+    }
     if (_isDevicePress && !_isTextDevicePress) return;
     if (_keyUpEmitted || _suppressedByScroll) return;
     _suppressedByScroll = true;
@@ -859,6 +942,10 @@ class KeyPressSession {
   ///
   /// Listeners cannot be notified while the tree is locked.
   void releaseForOwnerDispose() {
+    if (_isBufferedByCombo || _isComboOwned) {
+      runtime.comboEngine.releaseForOwnerDispose(this);
+      return;
+    }
     if (_isDeferralPending) {
       _cancelDeferredStart();
       return;
@@ -1095,6 +1182,14 @@ class KeyPressSession {
   /// no slide, swipe or trackpad is in play, and the repeat timer
   /// stops here rather than at its next tick.
   void releaseFromCode() {
+    if (_isBufferedByCombo) {
+      runtime.comboEngine.bufferedCodeRelease(this);
+      return;
+    }
+    if (_isComboOwned) {
+      runtime.comboEngine.ownedKeyReleased(this);
+      return;
+    }
     if (_keyUpEmitted) return;
     _stopRepeat();
     if (_isDeferralPending) {
@@ -1154,6 +1249,18 @@ class KeyPressSession {
   /// by a pointer cancel gets no tap, exactly as its lift or cancel
   /// would leave it, but still exactly one release.
   void endGroupPress({required bool isNormalRelease, bool isCancel = false}) {
+    if (_isBufferedByCombo) {
+      runtime.comboEngine.bufferedGroupRelease(
+        this,
+        isNormalRelease: isNormalRelease,
+        isCancel: isCancel,
+      );
+      return;
+    }
+    if (_isComboOwned) {
+      runtime.comboEngine.ownedKeyReleased(this);
+      return;
+    }
     if (_keyUpEmitted) return;
     if (isNormalRelease && !_pressInvalidated && !_suppressedByScroll) {
       releaseFromCode();
@@ -1197,6 +1304,14 @@ class KeyPressSession {
 
   /// The tap recognizer resolved this press.
   void handleTap() {
+    if (_isBufferedByCombo) {
+      runtime.comboEngine.bufferedTap(this);
+      return;
+    }
+    // An activated combo owns this press: it runs its own binding.
+    if (_isComboOwned) return;
+    // A press already ended, by a replay or a release, gets no second tap.
+    if (_keyUpEmitted) return;
     // A group coordinator ends a managed press on the lift or the roll
     // away, through releaseFromCode; the recognizer must not also tap.
     if (isGroupTouchManaged) return;
@@ -1225,6 +1340,9 @@ class KeyPressSession {
 
   /// The long-press recognizer started.
   void handleLongPressStart() {
+    // A combo owns this key, or still waits on it: its own long press is not
+    // the key's to run.
+    if (_isBufferedByCombo || _isComboOwned) return;
     if (_isDevicePress && !_isTextDevicePress) return;
     final action = binding.action;
     if (_suppressNextTap || _pressInvalidated || _keyUpEmitted) return;
@@ -1263,6 +1381,7 @@ class KeyPressSession {
 
   /// The finger moved during a long press.
   void handleLongPressMoveUpdate(Offset globalPosition) {
+    if (_isBufferedByCombo || _isComboOwned) return;
     final host = _host;
     if (host == null) return;
     if (_suppressNextTap) return;
@@ -1298,6 +1417,7 @@ class KeyPressSession {
 
   /// The long-press recognizer ended.
   void handleLongPressEnd() {
+    if (_isBufferedByCombo || _isComboOwned) return;
     if (_isDevicePress && !_isTextDevicePress) return;
     // The group coordinator ends a managed press on the lift.
     if (isGroupTouchManaged) return;

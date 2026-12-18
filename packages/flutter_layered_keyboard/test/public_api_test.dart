@@ -105,6 +105,16 @@ void main() {
     expect(KeyboardInteraction.typing, isA<KeyboardInteraction>());
     expect(KeyboardInteraction.select, isA<KeyboardInteraction>());
     expect(KeyboardInteraction.display, isA<KeyboardInteraction>());
+    const combo = KeyCombo(
+      keyIds: {'a', 'b'},
+      binding: KeyBinding(action: KeyboardAction.enter()),
+      layerNames: {'default'},
+    );
+    expect(combo.keyIds, {'a', 'b'});
+    expect(combo.timeout, const Duration(milliseconds: 50));
+    expect(combo.slowRelease, isFalse);
+    expect(combo.copyWith(layerNames: null).layerNames, isNull);
+    expect(controller.keymap.combos, isEmpty);
     final marks = KeyMarks({'a': const KeyMark.success()});
     addTearDown(marks.dispose);
     expect(marks['a'], const KeyMark.success());
