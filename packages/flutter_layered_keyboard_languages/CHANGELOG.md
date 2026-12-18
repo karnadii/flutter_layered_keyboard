@@ -48,3 +48,7 @@ In development and not yet published. Follows the core package to
   their matras, the nukta forms, and `ੴ` on long press.
 - Italian, a Latin layout with accented vowels and derived email, URL and
   password layouts.
+- Sundanese (`su-Sund`), Javanese (`jv-Java`) and Balinese (`ban-Bali`),
+  direct Aksara layouts in Unicode logical order (based on the Keyman layouts
+  and SNI 9048:2021), with the rest of each script's letters, vowel signs and
+  punctuation on long press.

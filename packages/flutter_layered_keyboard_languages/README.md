@@ -90,10 +90,17 @@ persisted.
 | Khmer | `km` | Khmer | NiDA rows, no Shift, coeng key, vowels and diacritics on long press |
 | Burmese | `my` | Myanmar3 | Three rows, no Shift, medials and vowels in logical order |
 | Chinese | `zh` | Pinyin QWERTY | PinyinStage marks tones; hanzi is a host stage |
+| Sundanese | `su-Sund` | Aksara Sunda | Four rows, no Shift, rarangkén and swara on long press |
+| Javanese | `jv-Java` | Aksara Jawa | Four rows, no Shift, murda and mahaprana on long press |
+| Balinese | `ban-Bali` | Aksara Bali | Three rows, no Shift, pangangge and wayah letters on long press |
 
 Latin languages also carry email, URL and password layouts derived from
 their letters with `EmailKeymap.from`, `UrlKeymap.from` and
 `PasswordKeymap.from`.
+
+The Nusantara scripts (Sundanese, Javanese and Balinese) need a host-bundled
+Unicode font such as Noto Sans Sundanese, Noto Sans Javanese or Noto Sans
+Balinese on platforms without system coverage.
 
 Korean brings `HangulStage`, a script composer that turns jamo into syllables
 and decomposes them on Backspace. It is exported here, so a host can add one to

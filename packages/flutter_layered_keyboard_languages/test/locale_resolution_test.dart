@@ -3,6 +3,14 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_languages/flutter_layered_keyboard_languages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// The locale a catalog tag names: a script subtag when the tag has one.
+Locale localeOf(String tag) {
+  final parts = tag.split('-');
+  return parts.length > 1
+      ? Locale.fromSubtags(languageCode: parts.first, scriptCode: parts[1])
+      : Locale(parts.first);
+}
+
 void main() {
   final registry = KeyboardLanguages.registry;
 
@@ -47,6 +55,9 @@ void main() {
           'km',
           'my',
           'zh',
+          'su-Sund',
+          'jv-Java',
+          'ban-Bali',
         ],
       );
     });
@@ -56,7 +67,7 @@ void main() {
         final tag = language.locales.isEmpty
             ? language.id
             : language.locales.first;
-        expect(registry.match([Locale(tag)]), same(language), reason: tag);
+        expect(registry.match([localeOf(tag)]), same(language), reason: tag);
       }
     });
 
@@ -92,6 +103,30 @@ void main() {
 
     test('matches Italian', () {
       expect(registry.match(const [Locale('it')])?.id, 'it');
+    });
+
+    test('matches Nusantara scripts by language and script', () {
+      expect(
+        registry.match(const [
+          Locale.fromSubtags(languageCode: 'su', scriptCode: 'Sund'),
+        ])?.id,
+        'su-Sund',
+      );
+      expect(
+        registry.match(const [
+          Locale.fromSubtags(languageCode: 'jv', scriptCode: 'Java'),
+        ])?.id,
+        'jv-Java',
+      );
+      expect(
+        registry.match(const [
+          Locale.fromSubtags(languageCode: 'ban', scriptCode: 'Bali'),
+        ])?.id,
+        'ban-Bali',
+      );
+      expect(registry.match(const [Locale('su')])?.id, 'su-Sund');
+      expect(registry.match(const [Locale('jv')])?.id, 'jv-Java');
+      expect(registry.match(const [Locale('ban')])?.id, 'ban-Bali');
     });
 
     test('tries the preferred locales in order', () {

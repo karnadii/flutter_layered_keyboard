@@ -1,6 +1,7 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 import 'arabic/arabic_language.dart';
+import 'balinese/balinese_language.dart';
 import 'bengali/bengali_language.dart';
 import 'burmese/burmese_language.dart';
 import 'chinese/chinese_language.dart';
@@ -14,6 +15,7 @@ import 'hindi/hindi_language.dart';
 import 'indonesian/indonesian_language.dart';
 import 'italian/italian_language.dart';
 import 'japanese/japanese_language.dart';
+import 'javanese/javanese_language.dart';
 import 'khmer/khmer_language.dart';
 import 'korean/korean_language.dart';
 import 'lao/lao_language.dart';
@@ -25,6 +27,7 @@ import 'portuguese/portuguese_language.dart';
 import 'punjabi/punjabi_language.dart';
 import 'russian/russian_language.dart';
 import 'spanish/spanish_language.dart';
+import 'sundanese/sundanese_language.dart';
 import 'swahili/swahili_language.dart';
 import 'tamil/tamil_language.dart';
 import 'telugu/telugu_language.dart';
@@ -152,6 +155,15 @@ abstract final class KeyboardLanguages {
   /// Chinese: pinyin QWERTY with a tone-mark composing stage.
   static final KeyboardLanguage chinese = chineseLanguage;
 
+  /// Sundanese: the Aksara Sunda Baku rows, typed directly.
+  static final KeyboardLanguage sundanese = sundaneseLanguage;
+
+  /// Javanese: the Aksara Jawa rows, typed directly.
+  static final KeyboardLanguage javanese = javaneseLanguage;
+
+  /// Balinese: the Aksara Bali rows, typed directly.
+  static final KeyboardLanguage balinese = balineseLanguage;
+
   /// Every language in picker order, US English first.
   static List<KeyboardLanguage> get all => [
     english,
@@ -188,6 +200,9 @@ abstract final class KeyboardLanguages {
     khmer,
     burmese,
     chinese,
+    sundanese,
+    javanese,
+    balinese,
   ];
 
   /// A registry of [all], falling back to US English.
