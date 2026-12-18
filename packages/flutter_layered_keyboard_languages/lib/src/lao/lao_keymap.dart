@@ -7,14 +7,18 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// consonants, the vowel forms and the tone marks that do not fit on the rows
 /// are a long press away.
 const Map<String, List<String>> laoAlternates = {
-  'ຜ': ['ຝ'],
-  'ິ': ['ຶ', '໌'],
-  'ຣ': ['ຼ'],
-  'ໂ': ['ໃ'],
-  'ຫ': ['ໜ', 'ໝ'],
-  '້': ['໊', '໋'],
-  'ຳ': ['ໍ'],
-  'ໆ': ['ຯ', '₭'],
+  'ຸ': ['໌'],
+  'ູ': ['ຼ'],
+  'ຮ': ['ຣ'],
+  'ນ': ['ໜ'],
+  'ຍ': ['ຽ'],
+  'ບ': ['ຫຼ'],
+  '້': ['໊'],
+  '່': ['໋'],
+  'ຜ': ['₭'],
+  'ແ': ['ຯ'],
+  'ທ': ['ໆ'],
+  'ມ': ['ໝ'],
 };
 
 /// One row of keys with their alternates, each key spelled out so that
@@ -34,10 +38,10 @@ List<LetterKey> _keys(List<String> keys) => [
 final LetterKeymap laoKeymap = LetterKeymap(
   name: 'Lao',
   rows: [
-    _keys(['ຢ', 'ຟ', 'ໂ', 'ຍ', 'ອ', 'ຮ', 'ກ', 'ຂ', 'ຄ', 'ງ', 'ເ']),
-    _keys(['ສ', 'ຊ', 'ຖ', 'ຸ', 'ີ', 'ດ', 'ຕ', 'ຈ', 'ບ', 'ລ', 'ວ']),
-    _keys(['ຫ', 'ປ', 'ຜ', 'ັ', 'າ', 'ິ', 'ມ', 'ື', 'ນ', 'ແ', 'ພ']),
-    _keys(['ໄ', 'ົ', '້', '່', 'ຳ', 'ູ', 'ທ', 'ຣ', 'ຽ', 'ະ', 'ໆ']),
+    _keys(['ຢ', 'ຟ', 'ໂ', 'ຖ', 'ຸ', 'ູ', 'ຄ', 'ຕ', 'ຈ', 'ຂ', 'ຊ', 'ໍ']),
+    _keys(['ົ', 'ໄ', 'ຳ', 'ພ', 'ະ', 'ິ', 'ີ', 'ຮ', 'ນ', 'ຍ', 'ບ', 'ລ']),
+    _keys(['ັ', 'ຫ', 'ກ', 'ດ', 'ເ', '້', '່', 'າ', 'ສ', 'ວ', 'ງ']),
+    _keys(['ຜ', 'ປ', 'ແ', 'ອ', 'ຶ', 'ື', 'ທ', 'ມ', 'ໃ', 'ຝ']),
   ],
   hasShiftKey: false,
   showDigitHints: false,

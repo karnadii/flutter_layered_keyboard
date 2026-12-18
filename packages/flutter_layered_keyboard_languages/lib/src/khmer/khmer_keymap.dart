@@ -2,19 +2,43 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// Long-press variants by key, in display order.
 ///
-/// The base rows follow the NiDA Khmer layout: the vowel signs and the coeng
-/// on the first two rows, the commonest consonants on the last. The rest of
-/// the consonants, the independent vowels and the diacritics are a long press
-/// away, grouped with the sign they belong to.
+/// The base rows follow the standard NiDA Khmer layout (matching AOSP /
+/// OpenBoard). The shifted NiDA consonants, vowels, independent vowels and
+/// diacritics sit on their standard NiDA keys as long-press alternates.
 const Map<String, List<String>> khmerAlternates = {
-  'ិ': ['ី', 'ឹ', 'ឺ', 'ឥ', 'ឦ'],
-  'ុ': ['ូ', 'ួ', 'ើ', 'ឿ', 'ៀ', 'ឧ', 'ឩ', 'ឪ', 'ឫ', 'ឬ', 'ឭ', 'ឮ'],
-  'េ': ['ែ', 'ៃ', 'ោ', 'ៅ', 'ឯ', 'ឰ', 'ឱ', 'ឲ', 'ឳ'],
-  'ំ': ['ះ', 'ៈ'],
-  '្': ['៉', '៊', '់', '៌', '៍', '៎', '៏', '័'],
-  'យ': ['ញ'],
-  'ដ': ['ឋ', 'ឌ', 'ឍ', 'ណ'],
+  'ឆ': ['ឈ'],
+  'ឹ': ['ឺ'],
+  'េ': ['ែ'],
+  'រ': ['ឬ', 'ឫ'],
+  'ត': ['ទ'],
+  'យ': ['ួ'],
+  'ុ': ['ូ'],
+  'ិ': ['ី', 'ឥ', 'ឦ'],
+  'ោ': ['ៅ'],
+  'ផ': ['ភ'],
+  'ៀ': ['ឿ'],
+  'ឪ': ['ឰ', 'ឧ', 'ឱ', 'ឲ', 'ឳ', 'ឩ', 'ឨ'],
+  'ា': ['ាំ'],
+  'ស': ['ៃ'],
+  'ដ': ['ឌ'],
   'ថ': ['ធ'],
+  'ង': ['អ'],
+  'ហ': ['ះ', 'ៈ'],
+  '្': ['ញ', '៌', '៍', '៎', '៏', '័'],
+  'ក': ['គ'],
+  'ល': ['ឡ'],
+  'ើ': ['ោះ'],
+  '់': ['៉'],
+  'ឮ': ['ឯ', 'ឭ'],
+  'ឋ': ['ឍ'],
+  'ខ': ['ឃ'],
+  'ច': ['ជ'],
+  'វ': ['េះ'],
+  'ប': ['ព'],
+  'ន': ['ណ'],
+  'ម': ['ំ'],
+  'ុំ': ['ុះ'],
+  '។': ['៕'],
 };
 
 /// One row of keys with their alternates, each key spelled out so that
@@ -34,9 +58,9 @@ List<LetterKey> _keys(List<String> keys) => [
 final LetterKeymap khmerKeymap = LetterKeymap(
   name: 'Khmer',
   rows: [
-    _keys(['ា', 'ិ', 'ុ', 'េ', 'ំ', '្', 'ក', 'ខ', 'គ', 'ឃ', 'ង']),
-    _keys(['ច', 'ឆ', 'ជ', 'ឈ', 'ដ', 'ត', 'ថ', 'ទ', 'ន', 'ប', 'ផ']),
-    _keys(['ព', 'ភ', 'ម', 'យ', 'រ', 'ល', 'វ', 'ស', 'ហ', 'ឡ', 'អ']),
+    _keys(['ឆ', 'ឹ', 'េ', 'រ', 'ត', 'យ', 'ុ', 'ិ', 'ោ', 'ផ', 'ៀ', 'ឪ']),
+    _keys(['ា', 'ស', 'ដ', 'ថ', 'ង', 'ហ', '្', 'ក', 'ល', 'ើ', '់', 'ឮ']),
+    _keys(['ឋ', 'ខ', 'ច', 'វ', 'ប', 'ន', 'ម', 'ុំ', '។', '៊']),
   ],
   comma: const KeyBinding(
     action: KeyboardAction.character(','),
