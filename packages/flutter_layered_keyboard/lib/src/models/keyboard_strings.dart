@@ -84,6 +84,11 @@ class KeyboardStrings {
     this.deletePreviousWord = 'Delete previous word',
     this.useDeviceKeyboard = 'Use device keyboard',
     this.hideKeyboard = 'Hide keyboard',
+    this.capsLockOn = 'Caps Lock on',
+    this.capsLockOff = 'Caps Lock off',
+    this.layer = 'layer',
+    this.panelOpened = 'panel opened',
+    this.panelClosed = 'panel closed',
   });
 
   /// The English strings, every keyboard's fallback.
@@ -165,6 +170,11 @@ class KeyboardStrings {
     'deletePreviousWord': deletePreviousWord,
     'useDeviceKeyboard': useDeviceKeyboard,
     'hideKeyboard': hideKeyboard,
+    'capsLockOn': capsLockOn,
+    'capsLockOff': capsLockOff,
+    'layer': layer,
+    'panelOpened': panelOpened,
+    'panelClosed': panelClosed,
   };
 
   /// Hint of the emoji search field.
@@ -380,6 +390,21 @@ class KeyboardStrings {
   /// Hide keyboard.
   final String hideKeyboard;
 
+  /// Spoken when Caps Lock turns on.
+  final String capsLockOn;
+
+  /// Spoken when Caps Lock turns off.
+  final String capsLockOff;
+
+  /// Spoken after a layer's name, as in "symbols layer".
+  final String layer;
+
+  /// Spoken after a panel's name when it opens.
+  final String panelOpened;
+
+  /// Spoken after a panel's name when it closes.
+  final String panelClosed;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -454,7 +479,12 @@ class KeyboardStrings {
           other.moveToEndOfLine == moveToEndOfLine &&
           other.deletePreviousWord == deletePreviousWord &&
           other.useDeviceKeyboard == useDeviceKeyboard &&
-          other.hideKeyboard == hideKeyboard;
+          other.hideKeyboard == hideKeyboard &&
+          other.capsLockOn == capsLockOn &&
+          other.capsLockOff == capsLockOff &&
+          other.layer == layer &&
+          other.panelOpened == panelOpened &&
+          other.panelClosed == panelClosed;
 
   @override
   int get hashCode => Object.hashAll([
@@ -529,5 +559,10 @@ class KeyboardStrings {
     deletePreviousWord,
     useDeviceKeyboard,
     hideKeyboard,
+    capsLockOn,
+    capsLockOff,
+    layer,
+    panelOpened,
+    panelClosed,
   ]);
 }

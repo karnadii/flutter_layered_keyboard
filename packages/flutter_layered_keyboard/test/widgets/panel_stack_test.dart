@@ -402,6 +402,31 @@ void main() {
       expect(announcements, ['Idiomas panel opened']);
     });
 
+    testWidgets('opening and closing speak the keyboard words', (tester) async {
+      final announcements = <String>[];
+      vk_a11y.debugKeyboardAnnouncementSender =
+          (view, message, direction) async {
+            announcements.add(message);
+          };
+      addTearDown(() => vk_a11y.debugKeyboardAnnouncementSender = null);
+
+      final controller = await pumpKeyboard(
+        tester,
+        strings: const KeyboardStrings(
+          panelOpened: 'dibuka',
+          panelClosed: 'ditutup',
+        ),
+        panels: {'symbols': placeholderPanel(semanticLabel: 'Symbols')},
+      );
+      controller.panels.open('symbols');
+      await tester.pumpAndSettle();
+      expect(announcements, ['Symbols dibuka']);
+
+      controller.panels.close();
+      await tester.pumpAndSettle();
+      expect(announcements, ['Symbols dibuka', 'Symbols ditutup']);
+    });
+
     testWidgets('the panel content is in the semantics tree', (tester) async {
       final semantics = tester.ensureSemantics();
       final controller = await pumpKeyboard(

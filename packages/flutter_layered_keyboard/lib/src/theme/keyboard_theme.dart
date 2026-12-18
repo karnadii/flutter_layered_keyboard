@@ -2387,50 +2387,59 @@ class KeyboardTheme {
   }
 
   /// Creates a copy of this theme with the given fields replaced.
+  ///
+  /// Nullable fields ([actionKeyColor], [keyTextStyle], [popup] and the rest)
+  /// take null to be cleared: omitted fields keep their value, and an explicit
+  /// null removes it. The nullable fields are `Object?` so that null can mean
+  /// "clear" while an omitted argument means "keep". Each accepts its field's
+  /// type or null: [actionKeyColor] a [Color], [keyTextStyle] a [TextStyle],
+  /// [popup] a [KeyboardPopupTheme], and so on. The double fields take any
+  /// [num]. Any other value throws a [TypeError]. Fields that are never null
+  /// are replaced by a value of their own type.
   KeyboardTheme copyWith({
     KeyboardBoardTheme? board,
     Color? keyColor,
     Color? keyPressedColor,
     Color? textColor,
-    Color? actionKeyColor,
-    Color? actionKeyPressedColor,
-    Color? actionKeyActiveColor,
-    Color? actionKeyTextColor,
-    Color? actionKeyActiveTextColor,
-    Color? primaryKeyColor,
-    Color? primaryKeyPressedColor,
-    Color? primaryKeyTextColor,
+    Object? actionKeyColor = _unset,
+    Object? actionKeyPressedColor = _unset,
+    Object? actionKeyActiveColor = _unset,
+    Object? actionKeyTextColor = _unset,
+    Object? actionKeyActiveTextColor = _unset,
+    Object? primaryKeyColor = _unset,
+    Object? primaryKeyPressedColor = _unset,
+    Object? primaryKeyTextColor = _unset,
     BorderRadiusGeometry? keyBorderRadius,
-    BorderRadiusGeometry? actionKeyBorderRadius,
-    BorderRadiusGeometry? primaryKeyBorderRadius,
-    BorderRadiusGeometry? layerKeyBorderRadius,
+    Object? actionKeyBorderRadius = _unset,
+    Object? primaryKeyBorderRadius = _unset,
+    Object? layerKeyBorderRadius = _unset,
     double? keySpacing,
-    double? horizontalKeySpacing,
-    double? verticalKeySpacing,
+    Object? horizontalKeySpacing = _unset,
+    Object? verticalKeySpacing = _unset,
     KeycapStyle? keycap,
-    Color? hoverColor,
-    TextStyle? keyTextStyle,
-    TextStyle? hintTextStyle,
+    Object? hoverColor = _unset,
+    Object? keyTextStyle = _unset,
+    Object? hintTextStyle = _unset,
     EdgeInsets? keyPadding,
     double? keyHeight,
-    Color? iconColor,
-    Color? actionIconColor,
-    Color? spacebarLabelColor,
-    Color? hintColor,
-    double? hintFontSize,
+    Object? iconColor = _unset,
+    Object? actionIconColor = _unset,
+    Object? spacebarLabelColor = _unset,
+    Object? hintColor = _unset,
+    Object? hintFontSize = _unset,
     bool? shouldScaleHintWithKey,
     KeyLegendLayout? legendLayout,
-    Color? captionColor,
-    double? captionFontSize,
-    Color? modifierActiveColor,
-    BorderSide? keyBorder,
-    KeyboardPopupTheme? popup,
-    KeyboardFocusTheme? focus,
-    KeyboardSensorTheme? sensor,
-    KeyboardSuggestionTheme? suggestion,
-    KeyboardMotionTheme? motion,
-    KeyboardMarkTheme? mark,
-    KeyGroupTheme? keyGroup,
+    Object? captionColor = _unset,
+    Object? captionFontSize = _unset,
+    Object? modifierActiveColor = _unset,
+    Object? keyBorder = _unset,
+    Object? popup = _unset,
+    Object? focus = _unset,
+    Object? sensor = _unset,
+    Object? suggestion = _unset,
+    Object? motion = _unset,
+    Object? mark = _unset,
+    Object? keyGroup = _unset,
     Map<Object, KeyboardThemeExtension<dynamic>>? extensions,
   }) {
     return KeyboardTheme(
@@ -2438,51 +2447,108 @@ class KeyboardTheme {
       keyColor: keyColor ?? this.keyColor,
       keyPressedColor: keyPressedColor ?? this.keyPressedColor,
       textColor: textColor ?? this.textColor,
-      actionKeyColor: actionKeyColor ?? this.actionKeyColor,
-      actionKeyPressedColor:
-          actionKeyPressedColor ?? this.actionKeyPressedColor,
-      actionKeyActiveColor: actionKeyActiveColor ?? this.actionKeyActiveColor,
-      actionKeyTextColor: actionKeyTextColor ?? this.actionKeyTextColor,
-      actionKeyActiveTextColor:
-          actionKeyActiveTextColor ?? this.actionKeyActiveTextColor,
-      primaryKeyColor: primaryKeyColor ?? this.primaryKeyColor,
-      primaryKeyPressedColor:
-          primaryKeyPressedColor ?? this.primaryKeyPressedColor,
-      primaryKeyTextColor: primaryKeyTextColor ?? this.primaryKeyTextColor,
+      actionKeyColor: identical(actionKeyColor, _unset)
+          ? this.actionKeyColor
+          : actionKeyColor as Color?,
+      actionKeyPressedColor: identical(actionKeyPressedColor, _unset)
+          ? this.actionKeyPressedColor
+          : actionKeyPressedColor as Color?,
+      actionKeyActiveColor: identical(actionKeyActiveColor, _unset)
+          ? this.actionKeyActiveColor
+          : actionKeyActiveColor as Color?,
+      actionKeyTextColor: identical(actionKeyTextColor, _unset)
+          ? this.actionKeyTextColor
+          : actionKeyTextColor as Color?,
+      actionKeyActiveTextColor: identical(actionKeyActiveTextColor, _unset)
+          ? this.actionKeyActiveTextColor
+          : actionKeyActiveTextColor as Color?,
+      primaryKeyColor: identical(primaryKeyColor, _unset)
+          ? this.primaryKeyColor
+          : primaryKeyColor as Color?,
+      primaryKeyPressedColor: identical(primaryKeyPressedColor, _unset)
+          ? this.primaryKeyPressedColor
+          : primaryKeyPressedColor as Color?,
+      primaryKeyTextColor: identical(primaryKeyTextColor, _unset)
+          ? this.primaryKeyTextColor
+          : primaryKeyTextColor as Color?,
       keyBorderRadius: keyBorderRadius ?? this.keyBorderRadius,
-      actionKeyBorderRadius:
-          actionKeyBorderRadius ?? this.actionKeyBorderRadius,
-      primaryKeyBorderRadius:
-          primaryKeyBorderRadius ?? this.primaryKeyBorderRadius,
-      layerKeyBorderRadius: layerKeyBorderRadius ?? this.layerKeyBorderRadius,
+      actionKeyBorderRadius: identical(actionKeyBorderRadius, _unset)
+          ? this.actionKeyBorderRadius
+          : actionKeyBorderRadius as BorderRadiusGeometry?,
+      primaryKeyBorderRadius: identical(primaryKeyBorderRadius, _unset)
+          ? this.primaryKeyBorderRadius
+          : primaryKeyBorderRadius as BorderRadiusGeometry?,
+      layerKeyBorderRadius: identical(layerKeyBorderRadius, _unset)
+          ? this.layerKeyBorderRadius
+          : layerKeyBorderRadius as BorderRadiusGeometry?,
       keySpacing: keySpacing ?? this.keySpacing,
-      horizontalKeySpacing: horizontalKeySpacing ?? this.horizontalKeySpacing,
-      verticalKeySpacing: verticalKeySpacing ?? this.verticalKeySpacing,
+      horizontalKeySpacing: identical(horizontalKeySpacing, _unset)
+          ? this.horizontalKeySpacing
+          : (horizontalKeySpacing as num?)?.toDouble(),
+      verticalKeySpacing: identical(verticalKeySpacing, _unset)
+          ? this.verticalKeySpacing
+          : (verticalKeySpacing as num?)?.toDouble(),
       keycap: keycap ?? this.keycap,
-      hoverColor: hoverColor ?? this.hoverColor,
-      keyTextStyle: keyTextStyle ?? this.keyTextStyle,
-      hintTextStyle: hintTextStyle ?? this.hintTextStyle,
+      hoverColor: identical(hoverColor, _unset)
+          ? this.hoverColor
+          : hoverColor as Color?,
+      keyTextStyle: identical(keyTextStyle, _unset)
+          ? this.keyTextStyle
+          : keyTextStyle as TextStyle?,
+      hintTextStyle: identical(hintTextStyle, _unset)
+          ? this.hintTextStyle
+          : hintTextStyle as TextStyle?,
       keyPadding: keyPadding ?? this.keyPadding,
       keyHeight: keyHeight ?? this.keyHeight,
-      iconColor: iconColor ?? this.iconColor,
-      actionIconColor: actionIconColor ?? this.actionIconColor,
-      spacebarLabelColor: spacebarLabelColor ?? this.spacebarLabelColor,
-      hintColor: hintColor ?? this.hintColor,
-      hintFontSize: hintFontSize ?? this.hintFontSize,
+      iconColor: identical(iconColor, _unset)
+          ? this.iconColor
+          : iconColor as Color?,
+      actionIconColor: identical(actionIconColor, _unset)
+          ? this.actionIconColor
+          : actionIconColor as Color?,
+      spacebarLabelColor: identical(spacebarLabelColor, _unset)
+          ? this.spacebarLabelColor
+          : spacebarLabelColor as Color?,
+      hintColor: identical(hintColor, _unset)
+          ? this.hintColor
+          : hintColor as Color?,
+      hintFontSize: identical(hintFontSize, _unset)
+          ? this.hintFontSize
+          : (hintFontSize as num?)?.toDouble(),
       shouldScaleHintWithKey:
           shouldScaleHintWithKey ?? this.shouldScaleHintWithKey,
       legendLayout: legendLayout ?? this.legendLayout,
-      captionColor: captionColor ?? this.captionColor,
-      captionFontSize: captionFontSize ?? this.captionFontSize,
-      modifierActiveColor: modifierActiveColor ?? this.modifierActiveColor,
-      keyBorder: keyBorder ?? this.keyBorder,
-      popup: popup ?? this.popup,
-      focus: focus ?? this.focus,
-      sensor: sensor ?? this.sensor,
-      suggestion: suggestion ?? this.suggestion,
-      motion: motion ?? this.motion,
-      mark: mark ?? this.mark,
-      keyGroup: keyGroup ?? this.keyGroup,
+      captionColor: identical(captionColor, _unset)
+          ? this.captionColor
+          : captionColor as Color?,
+      captionFontSize: identical(captionFontSize, _unset)
+          ? this.captionFontSize
+          : (captionFontSize as num?)?.toDouble(),
+      modifierActiveColor: identical(modifierActiveColor, _unset)
+          ? this.modifierActiveColor
+          : modifierActiveColor as Color?,
+      keyBorder: identical(keyBorder, _unset)
+          ? this.keyBorder
+          : keyBorder as BorderSide?,
+      popup: identical(popup, _unset)
+          ? this.popup
+          : popup as KeyboardPopupTheme?,
+      focus: identical(focus, _unset)
+          ? this.focus
+          : focus as KeyboardFocusTheme?,
+      sensor: identical(sensor, _unset)
+          ? this.sensor
+          : sensor as KeyboardSensorTheme?,
+      suggestion: identical(suggestion, _unset)
+          ? this.suggestion
+          : suggestion as KeyboardSuggestionTheme?,
+      motion: identical(motion, _unset)
+          ? this.motion
+          : motion as KeyboardMotionTheme?,
+      mark: identical(mark, _unset) ? this.mark : mark as KeyboardMarkTheme?,
+      keyGroup: identical(keyGroup, _unset)
+          ? this.keyGroup
+          : keyGroup as KeyGroupTheme?,
       extensions: extensions ?? this.extensions,
     );
   }

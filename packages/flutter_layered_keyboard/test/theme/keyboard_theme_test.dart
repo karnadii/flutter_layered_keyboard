@@ -488,6 +488,153 @@ void main() {
       expect(atEnd.muted.color!.a, 0);
     });
   });
+
+  group('KeyboardTheme.copyWith', () {
+    const rich = KeyboardTheme(
+      board: KeyboardBoardTheme(backgroundColor: Color(0xFFF0F2F5)),
+      keyColor: Color(0xFFE0E0E0),
+      keyPressedColor: Color(0xFFC0C0C0),
+      textColor: Color(0xFF000000),
+      actionKeyColor: Color(0xFF010101),
+      actionKeyPressedColor: Color(0xFF020202),
+      actionKeyActiveColor: Color(0xFF030303),
+      actionKeyTextColor: Color(0xFF040404),
+      actionKeyActiveTextColor: Color(0xFF050505),
+      primaryKeyColor: Color(0xFF060606),
+      primaryKeyPressedColor: Color(0xFF070707),
+      primaryKeyTextColor: Color(0xFF080808),
+      actionKeyBorderRadius: BorderRadius.all(Radius.circular(1)),
+      primaryKeyBorderRadius: BorderRadius.all(Radius.circular(2)),
+      layerKeyBorderRadius: BorderRadius.all(Radius.circular(3)),
+      horizontalKeySpacing: 1.5,
+      verticalKeySpacing: 2.5,
+      hoverColor: Color(0xFF090909),
+      keyTextStyle: TextStyle(fontSize: 12),
+      hintTextStyle: TextStyle(fontSize: 9),
+      iconColor: Color(0xFF0A0A0A),
+      actionIconColor: Color(0xFF0B0B0B),
+      spacebarLabelColor: Color(0xFF0C0C0C),
+      hintColor: Color(0xFF0D0D0D),
+      hintFontSize: 8,
+      captionColor: Color(0xFF0E0E0E),
+      captionFontSize: 7,
+      modifierActiveColor: Color(0xFF0F0F0F),
+      keyBorder: BorderSide(color: Color(0xFF101010)),
+      popup: KeyboardPopupTheme(backgroundColor: Color(0xFF111111)),
+      focus: KeyboardFocusTheme(scale: 1.1),
+      sensor: KeyboardSensorTheme(markColor: Color(0xFF121212)),
+      suggestion: KeyboardSuggestionTheme(textColor: Color(0xFF131313)),
+      motion: KeyboardMotionTheme(keyPressDepth: 2),
+      mark: KeyboardMarkTheme(
+        selected: KeyStyle(),
+        success: KeyStyle(),
+        warning: KeyStyle(),
+        muted: KeyStyle(),
+      ),
+      keyGroup: KeyGroupTheme(defaultPadding: 0.2),
+    );
+
+    test('omitted nullable fields keep their values', () {
+      expect(rich.copyWith(), rich);
+
+      final copy = rich.copyWith(keyColor: const Color(0xFF123456));
+      expect(copy.keyColor, const Color(0xFF123456));
+      expect(copy.actionKeyColor, rich.actionKeyColor);
+      expect(copy.keyTextStyle, rich.keyTextStyle);
+      expect(copy.popup, rich.popup);
+    });
+
+    test('explicit null clears nullable fields', () {
+      final cleared = rich.copyWith(
+        actionKeyColor: null,
+        actionKeyPressedColor: null,
+        actionKeyActiveColor: null,
+        actionKeyTextColor: null,
+        actionKeyActiveTextColor: null,
+        primaryKeyColor: null,
+        primaryKeyPressedColor: null,
+        primaryKeyTextColor: null,
+        actionKeyBorderRadius: null,
+        primaryKeyBorderRadius: null,
+        layerKeyBorderRadius: null,
+        horizontalKeySpacing: null,
+        verticalKeySpacing: null,
+        hoverColor: null,
+        keyTextStyle: null,
+        hintTextStyle: null,
+        iconColor: null,
+        actionIconColor: null,
+        spacebarLabelColor: null,
+        hintColor: null,
+        hintFontSize: null,
+        captionColor: null,
+        captionFontSize: null,
+        modifierActiveColor: null,
+        keyBorder: null,
+        popup: null,
+        focus: null,
+        sensor: null,
+        suggestion: null,
+        motion: null,
+        mark: null,
+        keyGroup: null,
+      );
+
+      expect(cleared.actionKeyColor, isNull);
+      expect(cleared.actionKeyPressedColor, isNull);
+      expect(cleared.actionKeyActiveColor, isNull);
+      expect(cleared.actionKeyTextColor, isNull);
+      expect(cleared.actionKeyActiveTextColor, isNull);
+      expect(cleared.primaryKeyColor, isNull);
+      expect(cleared.primaryKeyPressedColor, isNull);
+      expect(cleared.primaryKeyTextColor, isNull);
+      expect(cleared.actionKeyBorderRadius, isNull);
+      expect(cleared.primaryKeyBorderRadius, isNull);
+      expect(cleared.layerKeyBorderRadius, isNull);
+      expect(cleared.horizontalKeySpacing, isNull);
+      expect(cleared.verticalKeySpacing, isNull);
+      expect(cleared.hoverColor, isNull);
+      expect(cleared.keyTextStyle, isNull);
+      expect(cleared.hintTextStyle, isNull);
+      expect(cleared.iconColor, isNull);
+      expect(cleared.actionIconColor, isNull);
+      expect(cleared.spacebarLabelColor, isNull);
+      expect(cleared.hintColor, isNull);
+      expect(cleared.hintFontSize, isNull);
+      expect(cleared.captionColor, isNull);
+      expect(cleared.captionFontSize, isNull);
+      expect(cleared.modifierActiveColor, isNull);
+      expect(cleared.keyBorder, isNull);
+      expect(cleared.popup, isNull);
+      expect(cleared.focus, isNull);
+      expect(cleared.sensor, isNull);
+      expect(cleared.suggestion, isNull);
+      expect(cleared.motion, isNull);
+      expect(cleared.mark, isNull);
+      expect(cleared.keyGroup, isNull);
+
+      // Fields that are never null keep their values.
+      expect(cleared.board, rich.board);
+      expect(cleared.keyColor, rich.keyColor);
+      expect(cleared.keyBorderRadius, rich.keyBorderRadius);
+      expect(cleared.keySpacing, rich.keySpacing);
+      expect(cleared.keycap, rich.keycap);
+      expect(cleared.legendLayout, rich.legendLayout);
+    });
+
+    test('a nullable field rejects a value of another type', () {
+      expect(
+        () => rich.copyWith(actionKeyColor: 'not a color'),
+        throwsA(isA<TypeError>()),
+      );
+    });
+
+    test('double fields take an int literal', () {
+      final copy = rich.copyWith(hintFontSize: 11, horizontalKeySpacing: 3);
+      expect(copy.hintFontSize, 11.0);
+      expect(copy.horizontalKeySpacing, 3.0);
+    });
+  });
 }
 
 /// Tokens a host might register on a theme.
