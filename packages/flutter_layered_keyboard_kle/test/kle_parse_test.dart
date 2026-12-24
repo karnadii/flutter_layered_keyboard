@@ -12,6 +12,54 @@ String captureKle(String source) {
 }
 
 void main() {
+  group('typed hexadecimal syntax errors', () {
+    for (final source in [
+      r'[["\u+041"]]',
+      r'[["\u-001"]]',
+      r'[["\x+1"]]',
+      r'[["\x-1"]]',
+    ]) {
+      test('signed hexadecimal escape: $source', () {
+        expect(
+          () => KleLayout.parse(source),
+          throwsA(
+            isA<KleFormatException>()
+                .having((error) => error.row, 'row', -1)
+                .having((error) => error.key, 'key', isNull)
+                .having(
+                  (error) => error.reason,
+                  'reason',
+                  contains('offset 5'),
+                ),
+          ),
+        );
+      });
+    }
+
+    test('a hexadecimal integer exceeding the native int range is typed', () {
+      const source = '[[{x:0x10000000000000000},"A"]]';
+      expect(
+        () => KleLayout.parse(source),
+        throwsA(
+          isA<KleFormatException>()
+              .having((error) => error.row, 'row', -1)
+              .having((error) => error.key, 'key', isNull)
+              .having(
+                (error) => error.reason,
+                'reason',
+                contains('offset ${source.indexOf("}")}'),
+              ),
+        ),
+      );
+    });
+
+    test('ordinary JSON5 hex positions and exact escapes remain accepted', () {
+      final layout = KleLayout.parse(r'[[{x:0x2},"\u0041","\x41"]]');
+      expect(layout.keys.map((key) => key.primaryLabel), ['A', 'A']);
+      expect(layout.keys.map((key) => key.x), [2.0, 3.0]);
+    });
+  });
+
   group('the three spec fixtures', () {
     test('widths and a relative x offset', () {
       final kle = KleLayout.parse(

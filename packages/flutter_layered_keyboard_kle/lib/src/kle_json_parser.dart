@@ -193,6 +193,11 @@ class KleJsonParser {
   int _parseHex(int digits) {
     if (_pos + digits > _source.length) throw _error('short hex escape');
     final text = _source.substring(_pos, _pos + digits);
+    // Escapes require exactly the specified number of unsigned hex digits;
+    // int.tryParse alone also accepts a leading sign.
+    if (!text.split('').every(_isHexDigit)) {
+      throw _error('bad hex escape "\\$text"');
+    }
     final value = int.tryParse(text, radix: 16);
     if (value == null) throw _error('bad hex escape "\\$text"');
     _pos += digits;
@@ -249,7 +254,8 @@ class KleJsonParser {
         _pos++;
       }
       if (_pos == hexStart) throw _error('bad hexadecimal number');
-      final value = int.parse(_source.substring(hexStart, _pos), radix: 16);
+      final value = int.tryParse(_source.substring(hexStart, _pos), radix: 16);
+      if (value == null) throw _error('hexadecimal number out of range');
       return _source[start] == '-' ? -value : value;
     }
     var sawDigit = false;
