@@ -113,7 +113,7 @@ class KeyGroupScope extends InheritedWidget {
 /// [LayeredKeyboardScope], so it must be below a `LayeredKeyboard` or a
 /// `LayeredKeyboardOverlay`. The whole cell it is given is tappable; the gap to
 /// the neighboring keys is drawn inside it.
-class LayeredKeyboardKey extends StatefulWidget {
+final class LayeredKeyboardKey extends StatefulWidget {
   /// Creates the key described by [binding].
   const LayeredKeyboardKey({
     super.key,
@@ -1071,6 +1071,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         scaleFactor: scaleFactor,
       ),
       CustomKeycap() => const [],
+      UnlistedKeycapStyle() => throw StateError('Never made.'),
     };
   }
 

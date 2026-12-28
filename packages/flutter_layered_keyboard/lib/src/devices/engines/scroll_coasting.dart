@@ -9,7 +9,7 @@ import 'dart:math' as math;
 /// The touchpad engine calls [step] once per scheduler tick and sends the
 /// returned travel as wheel detents. [decay] is applied every [tick], so the
 /// speed falls geometrically until it is under [stopSpeed].
-class ScrollCoasting {
+final class ScrollCoasting {
   /// Creates a coasting run.
   ///
   /// [decay] is the speed kept after one [tick], from 0 to less than 1.

@@ -3,6 +3,8 @@
 // test/devices/engine_boundary_test.dart enforces the imports.
 
 /// The direction a multi-finger swipe went.
+///
+/// Closed: a `switch` over every value needs no default case.
 enum SwipeDirection {
   /// The fingers moved up.
   up,
@@ -26,7 +28,7 @@ enum SwipeDirection {
 ///
 /// Positions are plain doubles in logical pixels: X is positive to the right
 /// and Y is positive down.
-class SwipeDetector {
+final class SwipeDetector {
   /// Creates a detector with [threshold] logical pixels of travel.
   ///
   /// The default is a short deliberate swipe on a small pad, not a drag

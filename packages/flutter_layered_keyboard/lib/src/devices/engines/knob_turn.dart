@@ -8,7 +8,7 @@ import 'dart:math' as math;
 ///
 /// Positions are relative to the middle of the knob in logical pixels, with X
 /// positive to the right and Y positive down.
-class KnobTurn {
+final class KnobTurn {
   /// Creates a measure for a knob of [radius] pixels.
   ///
   /// With [isDragged] the finger moves along a line instead of around the

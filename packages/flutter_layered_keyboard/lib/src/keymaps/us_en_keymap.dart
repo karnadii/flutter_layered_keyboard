@@ -19,6 +19,8 @@ import '../models/sensor_binding.dart';
 /// Each floating value is named after the letters around the stick. A corner
 /// that four keys share suits it best, as every keycap then loses only a
 /// corner.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum PointingStickPlacement {
   /// Between G, H, V and B, as on a ThinkPad.
   ghvb,

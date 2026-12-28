@@ -16,7 +16,7 @@ import 'text_target_editing.dart';
 /// `LayeredKeyboardInput` owns one for the focused field and exposes it with
 /// `LayeredKeyboardInput.maybeOf(context)?.textTarget`, and feeds it the
 /// changes made to the field outside the target.
-class TextInputClientTarget with TextTargetEditing {
+final class TextInputClientTarget with TextTargetEditing {
   /// Edits [client], whose configuration is [configuration].
   ///
   /// Only `LayeredKeyboardInput` may construct this: its writes go through

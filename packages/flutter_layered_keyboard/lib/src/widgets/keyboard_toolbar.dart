@@ -15,7 +15,7 @@ import 'layered_keyboard_scope.dart';
 ///
 /// A tab shows [icon] when set, otherwise [label].
 @immutable
-class KeyboardToolbarTab {
+final class KeyboardToolbarTab {
   /// A tab that switches the current keymap to [layerName].
   ///
   /// The tab is disabled while the current keymap has no such layer.
@@ -64,7 +64,7 @@ class KeyboardToolbarTab {
 /// `onKeyEvent` handler as the keys. Use [onPressed] for work the keyboard
 /// knows nothing about.
 @immutable
-class KeyboardToolbarItem {
+final class KeyboardToolbarItem {
   /// Creates a toolbar button.
   const KeyboardToolbarItem({
     this.semanticLabel,
@@ -145,7 +145,7 @@ class KeyboardToolbarItem {
 /// on every controller change shows the state of that moment however long
 /// ago the host built the item.
 @immutable
-class _PrivateModeToolbarItem extends KeyboardToolbarItem {
+final class _PrivateModeToolbarItem extends KeyboardToolbarItem {
   /// Creates the item for [controller].
   _PrivateModeToolbarItem(this.controller, {super.semanticLabel})
     : super(
@@ -198,7 +198,7 @@ class _PrivateModeToolbarItem extends KeyboardToolbarItem {
 ///   ),
 /// ),
 /// ```
-class KeyboardToolbar extends StatelessWidget {
+final class KeyboardToolbar extends StatelessWidget {
   /// Creates a toolbar. It must be below a `LayeredKeyboard` or
   /// `LayeredKeyboardOverlay`.
   const KeyboardToolbar({

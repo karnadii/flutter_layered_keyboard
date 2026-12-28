@@ -22,7 +22,7 @@ import 'sensor_key_press.dart';
 /// [SensorEngine.visuals]. Fields that a kind does not use keep their
 /// defaults.
 @immutable
-class SensorPressVisuals {
+final class SensorPressVisuals {
   /// Creates an empty visual state.
   const SensorPressVisuals({
     this.vector = Offset.zero,
@@ -129,7 +129,7 @@ class SensorPressVisuals {
 /// They are captured at pointer-down and stay with the sequence across layer
 /// changes.
 @immutable
-class SensorEnvironment {
+final class SensorEnvironment {
   /// Creates an environment with the keyboard's defaults.
   const SensorEnvironment({
     this.feedback = KeyboardFeedback.none,
@@ -182,7 +182,7 @@ class SensorEnvironment {
 /// [SensorEngineContext.pressKey] and [SensorEngineContext.releaseKey]. A
 /// custom engine that only uses the facade works through any context that
 /// implements it.
-abstract class SensorEngine extends ChangeNotifier {
+abstract base class SensorEngine extends ChangeNotifier {
   /// Creates an engine working through [context], of the sensor the
   /// keymap names `context.sensorId`.
   SensorEngine({required this.context}) {

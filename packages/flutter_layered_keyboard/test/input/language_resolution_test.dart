@@ -50,7 +50,7 @@ Widget localizedInputApp({
 }
 
 /// A language stage that records what the composer does to it.
-class _RecordingStage implements InputStage {
+final class _RecordingStage extends InputStage {
   _RecordingStage(this.id, this.log);
 
   final String id;

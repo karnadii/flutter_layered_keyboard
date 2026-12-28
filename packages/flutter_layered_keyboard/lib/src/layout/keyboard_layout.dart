@@ -38,7 +38,7 @@ const double _canvasTolerance = 1e-9;
 /// calls it before it resolves anything. Use [KeyboardLayout.validated] to
 /// check at construction.
 @immutable
-class KeyboardLayout {
+final class KeyboardLayout {
   /// Creates a layout named [id] with the tree [root].
   ///
   /// [pinnedRoot] is the part kept fixed below the scrolling area, or null.
@@ -178,6 +178,7 @@ class KeyboardLayout {
               1.0,
               (widest, child) => math.max(widest, _widthOf(child)),
             ),
+    UnlistedLayoutNode() => throw StateError('Never made.'),
   };
 
   /// Every key id in [root] and [pinnedRoot], in tree order.
@@ -505,6 +506,9 @@ class KeyboardLayout {
         case final KeyGroupNode group:
           _validateGroup(group, seenIds, seenSensors, seenGroups);
         case Gap():
+          break;
+        case UnlistedLayoutNode():
+          throw StateError('Never made.');
       }
     }
   }

@@ -87,7 +87,7 @@ import 'web_scroll.dart';
 ///   focused keymap's least height, and press popups off for an
 ///   obscured field), while on `LayeredKeyboard` they are required
 ///   values with the built-in defaults already filled in.
-class LayeredKeyboardInput extends StatefulWidget {
+final class LayeredKeyboardInput extends StatefulWidget {
   /// Creates an app-wide keyboard around [child].
   const LayeredKeyboardInput({
     super.key,
@@ -326,6 +326,7 @@ class LayeredKeyboardInput extends StatefulWidget {
         s.bodyUnits != null
             ? sizing
             : s.copyWith(bodyUnits: keymapUnits > 0 ? keymapUnits : null),
+      UnlistedKeyboardSizing() => throw StateError('Never made.'),
     };
     final behavior = details.behavior ?? const KeyboardBehavior();
     final effectiveBehavior = behavior.showPressPopups != null
@@ -1504,6 +1505,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
           StretchedKeyboardSizing(:final bodyUnits) =>
             bodyUnits ?? (keymapUnits > 0 ? keymapUnits : null),
           null => keymapUnits > 0 ? keymapUnits : null,
+          UnlistedKeyboardSizing() => throw StateError('Never made.'),
         },
         child: AnimatedBuilder(
           animation: _slide,
@@ -1639,7 +1641,7 @@ class _InputScope extends InheritedWidget {
 ///   child: const TextField(),
 /// )
 /// ```
-class LayeredKeyboardInputOptions extends StatefulWidget {
+final class LayeredKeyboardInputOptions extends StatefulWidget {
   /// Gives the fields below the app's keyboard, with [keymap].
   const LayeredKeyboardInputOptions({
     super.key,

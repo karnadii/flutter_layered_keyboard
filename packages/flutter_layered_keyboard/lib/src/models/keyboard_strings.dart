@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 /// set the host passes through `LayeredKeyboard.strings`, falling back to
 /// [KeyboardStrings.english].
 @immutable
-class KeyboardStrings {
+final class KeyboardStrings {
   /// Creates keyboard strings; every word defaults to English.
   const KeyboardStrings({
     this.search = 'Search',

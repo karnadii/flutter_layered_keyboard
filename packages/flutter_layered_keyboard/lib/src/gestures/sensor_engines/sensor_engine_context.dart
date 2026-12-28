@@ -26,7 +26,14 @@ import 'sensor_key_press.dart';
 /// Every member is safe to call at any step of a touch sequence.
 /// [currentBinding] is read fresh each time, as the layer stack may have
 /// changed under a held finger.
-abstract interface class SensorEngineContext {
+///
+/// The keyboard makes the contexts. A test may extend this class to drive an
+/// engine without a keyboard; a member added later comes with a default, so
+/// that keeps compiling.
+abstract base class SensorEngineContext {
+  /// A constant base for the contexts the keyboard makes, and for test fakes.
+  const SensorEngineContext();
+
   /// What the sensor does on the active layers now, or null when no
   /// active layer says.
   ///
@@ -111,7 +118,7 @@ SensorEngineInternals sensorEngineInternalsOf(SensorEngineContext context) =>
 /// read the keyboard's timings. It is internal: a sensor written outside
 /// the package works through [SensorEngineContext] alone.
 @internal
-abstract interface class SensorEngineInternals implements SensorEngineContext {
+abstract base class SensorEngineInternals extends SensorEngineContext {
   /// The switch under this sensor, shared with the engine's press.
   SensorKeyPress get keyPress;
 

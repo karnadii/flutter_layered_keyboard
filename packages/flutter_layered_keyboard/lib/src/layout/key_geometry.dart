@@ -10,7 +10,7 @@ import 'key_shape.dart';
 ///
 /// All rectangles are relative to the top-left corner of the keyboard body.
 @immutable
-class KeyGeometry {
+final class KeyGeometry {
   /// Creates the geometry of one key.
   const KeyGeometry({
     required this.hitBounds,

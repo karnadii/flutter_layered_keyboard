@@ -34,7 +34,7 @@ import '../models/keyboard_action.dart';
 ///   KeyBehaviorState createState() => _MyBehaviorState();
 /// }
 /// ```
-abstract class KeyBehavior {
+abstract base class KeyBehavior {
   /// Creates a behaviour.
   const KeyBehavior();
 
@@ -59,7 +59,7 @@ abstract class KeyBehavior {
 /// The keyboard creates one per logical press and keeps it until the state
 /// finishes or the press is cancelled. Every callback receives the
 /// [KeyBehaviorContext] of the press.
-abstract class KeyBehaviorState {
+abstract base class KeyBehaviorState {
   /// The key went down.
   void onPress(KeyBehaviorContext context);
 
@@ -92,7 +92,14 @@ abstract class KeyBehaviorState {
 /// answers touch feedback and announces to screen readers. It is a facade
 /// over the keyboard's working state, which it never exposes. Every member
 /// is safe to call at any step of a press.
-abstract interface class KeyBehaviorContext {
+///
+/// The keyboard makes the contexts. A test may extend this class to drive a
+/// state without a keyboard; a member added later comes with a default, so
+/// that keeps compiling.
+abstract base class KeyBehaviorContext {
+  /// A constant base for the contexts the keyboard makes, and for test fakes.
+  const KeyBehaviorContext();
+
   /// Runs [action] once, as a tap of a key carrying it does.
   ///
   /// The tap arrives as its own event with this context's [binding] as the

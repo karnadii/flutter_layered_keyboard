@@ -27,7 +27,7 @@ import 'layered_keyboard_scope.dart';
 ///   onSelected: (suggestion) => print(suggestion.text),
 /// )
 /// ```
-class SuggestionStrip extends StatelessWidget {
+final class SuggestionStrip extends StatelessWidget {
   /// Creates a strip showing [suggestions].
   ///
   /// [onSelected] runs with the tapped suggestion. [height] is the height

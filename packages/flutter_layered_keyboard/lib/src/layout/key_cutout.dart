@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 /// A round bite out of a keycap, where a floating sensor sits.
 @immutable
-class KeyCutout {
+final class KeyCutout {
   /// Creates a bite of [radius] around [center].
   const KeyCutout({required this.center, required this.radius});
 

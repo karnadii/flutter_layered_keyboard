@@ -69,6 +69,8 @@ KeyLabelBuilder leftRightLabel(String left, String right) {
 }
 
 /// Where a [KeyLabelBuilder] is drawing.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyLabelSurface {
   /// On the keycap.
   key,
@@ -91,7 +93,7 @@ enum KeyLabelSurface {
 /// The ambient [DefaultTextStyle] and [IconTheme] already carry [color], so
 /// plain text and icons need no styling of their own.
 @immutable
-class KeyLabelInfo {
+final class KeyLabelInfo {
   /// Creates the information passed to a key label builder.
   const KeyLabelInfo({
     required this.color,

@@ -37,7 +37,7 @@ class _DirectionKey {
 ///
 /// A direction that is held keeps the key it pressed when the layer changes.
 /// The next direction takes its key from the new layer.
-class DirectionOutput {
+final class DirectionOutput {
   /// Creates an output that repeats with [defaultRepeat] when a binding leaves
   /// it open.
   ///

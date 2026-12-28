@@ -8,6 +8,7 @@ class KeyboardVibrationFeedback implements KeyboardFeedback
   void perform(KeyboardFeedbackEvent event)
 
 enum KeyboardVibrationMode
+  may grow: a switch needs a default
   value followSystem
   value always
   value off

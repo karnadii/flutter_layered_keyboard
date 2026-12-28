@@ -1775,6 +1775,8 @@ class KeyboardRuntime {
       case GamepadDPadAction():
       case TouchpadClickAction():
         break;
+      case UnlistedKeyboardAction():
+        throw StateError('Never made.');
     }
 
     // The Caps Lock key reaches the host by itself.
@@ -2891,6 +2893,10 @@ class KeyboardRuntime {
             CustomSensorBinding() ||
             NoSensorBinding():
           break;
+        case UnlistedSensorBinding():
+          throw StateError('Never made.');
+        case UnlistedMotionBinding():
+          throw StateError('Never made.');
       }
     }
 
@@ -3472,7 +3478,7 @@ class BehaviorPressRecord {
 }
 
 /// The context of one [BehaviorPressRecord] over its runtime.
-class _BehaviorContext implements KeyBehaviorContext {
+final class _BehaviorContext extends KeyBehaviorContext {
   _BehaviorContext(this._runtime, this._record);
 
   final KeyboardRuntime _runtime;

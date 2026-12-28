@@ -15,7 +15,7 @@ typedef FakeTouchContact = ({
 /// A small fake [DeviceOutput] for core tests: it records the calls the
 /// controller and the sensor engines make and tracks what is held, with the
 /// same edge-only-on-change behaviour as the emulated devices.
-class FakeDeviceOutput extends DeviceOutput {
+final class FakeDeviceOutput extends DeviceOutput {
   /// Creates a fake with the devices named by the flags.
   ///
   /// [mouseButtons] is how many mouse buttons it has, or 0 for no mouse.

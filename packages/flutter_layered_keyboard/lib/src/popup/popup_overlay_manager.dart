@@ -751,7 +751,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 ///   ),
 /// )
 /// ```
-class LayeredKeyboardOverlay extends StatelessWidget {
+final class LayeredKeyboardOverlay extends StatelessWidget {
   /// Creates a host for the keys in [child].
   const LayeredKeyboardOverlay({
     super.key,

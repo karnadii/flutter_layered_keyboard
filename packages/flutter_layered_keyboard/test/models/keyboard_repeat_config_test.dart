@@ -1,23 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_repeat_config.dart';
 
-/// Simulates a release build: `assert` is stripped there, so [assertValid] is a
-/// no-op and an otherwise-valid config with zero timing values reaches the
-/// interval math. The test runner has asserts enabled, so override it here.
-class _ReleaseLikeRepeatConfig extends KeyboardRepeatConfig {
-  const _ReleaseLikeRepeatConfig()
-    : super(
-        initialDelay: const Duration(milliseconds: 300),
-        startInterval: Duration.zero,
-        intervalStep: Duration.zero,
-        rampTicks: 10,
-        minInterval: Duration.zero,
-      );
-
-  @override
-  void assertValid() {}
-}
-
 void main() {
   group('KeyboardRepeatConfig', () {
     test('keeps the public defaults backwards compatible', () {
@@ -147,10 +130,14 @@ void main() {
       // with zero durations. Without the floor it would return Duration.zero
       // and KeyRepeatScheduler would arm Timer(Duration.zero), spinning a hot
       // loop. One microsecond is the smallest positive Duration available.
-      const config = _ReleaseLikeRepeatConfig();
+      const config = KeyboardRepeatConfig(
+        startInterval: Duration.zero,
+        intervalStep: Duration.zero,
+        minInterval: Duration.zero,
+      );
       for (var tick = 1; tick <= 12; tick++) {
         expect(
-          config.intervalForTick(tick),
+          config.uncheckedIntervalForTick(tick),
           const Duration(microseconds: 1),
           reason: 'tick $tick must never floor to zero',
         );

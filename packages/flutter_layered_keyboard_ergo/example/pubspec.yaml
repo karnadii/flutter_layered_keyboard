@@ -11,8 +11,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_layered_keyboard: ^0.7.0-dev.1
-  flutter_layered_keyboard_ergo: ^0.1.0-dev.3
+  flutter_layered_keyboard: ^0.8.0-dev.1
+  flutter_layered_keyboard_ergo: ^0.2.0-dev.1
   material_ui: ^1.11.1
 
 dev_dependencies:

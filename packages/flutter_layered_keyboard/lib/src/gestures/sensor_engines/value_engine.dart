@@ -46,6 +46,8 @@ final class ValueEngine extends SensorEngine {
         if (shouldJumpToTouch) {
           _moveTo(_geometryOf(contact).valueAt(contact.localPosition));
         }
+      case UnlistedValueSensor():
+        throw StateError('Never made.');
     }
   }
 
@@ -64,6 +66,8 @@ final class ValueEngine extends SensorEngine {
               geometry.valueAt(contact.localPosition) -
               geometry.valueAt(previous.localPosition),
         );
+      case UnlistedValueSensor():
+        throw StateError('Never made.');
     }
   }
 

@@ -12,7 +12,7 @@ import 'package:flutter/foundation.dart';
 ///
 /// Panels open and close; the keyboard itself shows and hides (see
 /// `LayeredKeyboardInputHandle`), and suggestions are dismissed.
-class KeyboardPanelController extends ChangeNotifier {
+final class KeyboardPanelController extends ChangeNotifier {
   /// Creates a panel controller.
   ///
   /// Only a `LayeredKeyboardController` creates one, for its `panels`

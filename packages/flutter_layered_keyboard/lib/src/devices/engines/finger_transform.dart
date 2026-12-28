@@ -10,7 +10,7 @@ import 'dart:math' as math;
 /// restarts it when a finger lands or lifts. Positions are plain doubles in
 /// logical pixels: X is positive to the right and Y is positive down, so a
 /// positive [rotation] is clockwise.
-class FingerTransform {
+final class FingerTransform {
   final Map<int, ({double x, double y})> _starts = {};
   final Map<int, ({double x, double y})> _positions = {};
   final Map<int, int> _moves = {};
@@ -150,6 +150,8 @@ class FingerTransform {
 }
 
 /// What two fingers on a touchpad do together.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum TwoFingerMotion {
   /// The fingers travel the same way.
   scroll,

@@ -240,6 +240,7 @@ class SensorEngineHost {
       RotaryEncoderSensor() => RotaryEncoderEngine(context: context),
       CustomSensor(:final createEngine) => createEngine(context),
       ValueSensor() => ValueEngine(context: context),
+      UnlistedKeyboardSensor() => throw StateError('Never made.'),
     };
   }
 

@@ -18,7 +18,18 @@ import 'text_case.dart';
 /// between several keys, [RowSensor] puts a sensor in a key's place and [RowGap]
 /// leaves empty space, so widths, splits and gaps belong to the layout, not to
 /// the binding.
-abstract interface class RowItem {}
+///
+/// A minor release may add subtypes: end a `switch` with a default case.
+sealed class RowItem {}
+
+/// Stands for every [RowItem] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new row item has to be handled in.
+@internal
+abstract final class UnlistedRowItem implements RowItem {}
 
 /// A key of a row, [flex] units wide.
 @immutable
@@ -192,7 +203,7 @@ final class RowGap implements RowItem {
 /// ];
 /// ```
 @immutable
-class KeyBinding implements RowItem {
+final class KeyBinding implements RowItem {
   /// Creates a key that runs [action].
   ///
   /// [primaryLegend] is what the key mainly shows; [label] and [icon] are

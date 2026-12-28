@@ -4,6 +4,8 @@
 /// `KeyboardAction.mouseButton`, always go to the emulated devices, whatever
 /// this is. It only decides the structural actions: enter, backspace, the
 /// arrows, Shift, modifiers and the rest of the fixed table.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyboardOutput {
   /// To the text path: `onKeyEvent` and `attachTarget`, as without devices.
   textInput,

@@ -55,7 +55,7 @@ class EmulatedGamepadState
   final double leftTrigger
   final double rightTrigger
 
-class EmulatedInputSource extends DeviceOutput
+final class EmulatedInputSource extends DeviceOutput
   ({double max, double min, double restingValue})? auxiliaryAxis(AuxiliaryAxis axis)
   TargetKeyboardLayout? get targetLayout
   ValueListenable<KeyboardLeds?> get keyboardLeds

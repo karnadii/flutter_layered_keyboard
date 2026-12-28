@@ -722,6 +722,8 @@ class _LayoutResolver {
         _placeCanvas(node, rect);
       case KeyGroupNode():
         _placeGroup(node, rect);
+      case UnlistedLayoutNode():
+        throw StateError('Never made.');
     }
   }
 
@@ -816,6 +818,7 @@ class _LayoutResolver {
               1.0,
               (widest, child) => math.max(widest, _naturalWidth(child)),
             ),
+    UnlistedLayoutNode() => throw StateError('Never made.'),
   };
 
   /// The keys of [node] that a strip shows itself.
@@ -844,6 +847,8 @@ class _LayoutResolver {
       case SensorSlot():
       case Gap():
         return;
+      case UnlistedLayoutNode():
+        throw StateError('Never made.');
     }
   }
 

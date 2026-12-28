@@ -7,6 +7,8 @@ import 'package:flutter/painting.dart';
 import '../layout/polygon_outline.dart';
 
 /// The shadow drawn behind a flat keycap.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyShadowStyle {
   /// A thin, hard edge below the key, as on phone keyboards.
   keycapLip,
@@ -24,7 +26,7 @@ enum KeyShadowStyle {
 /// sinks the key moves a sculpted cap's face. A style reads it to paint
 /// the cap, never to lay anything out.
 @immutable
-class KeycapState {
+final class KeycapState {
   /// Creates a keycap state.
   const KeycapState({
     this.press = 0,
@@ -97,7 +99,7 @@ class KeycapState {
 /// The colours a keycap is painted with, resolved from the theme, the
 /// binding's style and its mark.
 @immutable
-class KeycapColors {
+final class KeycapColors {
   /// Creates the colours of a keycap.
   const KeycapColors({
     required this.key,
@@ -166,7 +168,7 @@ class KeycapColors {
 /// them changes. Pressing never changes it: the pressed face is the resting
 /// one moved by a paint transform.
 @immutable
-class KeycapGeometry {
+final class KeycapGeometry {
   /// Creates a keycap geometry.
   const KeycapGeometry({
     required this.outline,
@@ -208,6 +210,8 @@ class KeycapGeometry {
 ///   keycap: KeycapStyle.sculpted(),
 /// );
 /// ```
+///
+/// A minor release may add subtypes: end a `switch` with a default case.
 @immutable
 sealed class KeycapStyle {
   /// Creates a keycap style.
@@ -293,6 +297,17 @@ sealed class KeycapStyle {
   /// not.
   @internal
   KeycapStyle scaled(double scaleFactor) => this;
+}
+
+/// Stands for every [KeycapStyle] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new style has to be handled in.
+@internal
+abstract final class UnlistedKeycapStyle extends KeycapStyle {
+  const UnlistedKeycapStyle._();
 }
 
 /// A flat keycap: the default, phone-keyboard look.

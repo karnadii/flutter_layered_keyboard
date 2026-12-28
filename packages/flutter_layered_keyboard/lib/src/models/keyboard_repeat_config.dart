@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 /// The first repeat comes after [initialDelay]. The gaps then shrink by
 /// [intervalStep] for [rampTicks] repeats, and stay at [minInterval].
 @immutable
-class KeyboardRepeatConfig {
+final class KeyboardRepeatConfig {
   /// Creates repeat timing.
   ///
   /// Every duration must be positive, except [intervalStep], which may be zero.
@@ -51,6 +51,12 @@ class KeyboardRepeatConfig {
   @internal
   Duration intervalForTick(int tick) {
     assertValid();
+    return uncheckedIntervalForTick(tick);
+  }
+
+  /// [intervalForTick] as a release build runs it, without the asserts.
+  @visibleForTesting
+  Duration uncheckedIntervalForTick(int tick) {
     var interval = minInterval;
     if (tick <= rampTicks) {
       final ramped = startInterval - intervalStep * tick;

@@ -13,7 +13,7 @@ import 'sensor_engine.dart';
 /// sensor's engine, its resolved theme, the shape and size of its slot,
 /// and whether it is focused, pressed and disabled.
 @immutable
-class SensorFaceDetails {
+final class SensorFaceDetails {
   /// Creates the details of one sensor's face.
   const SensorFaceDetails({
     required this.engine,

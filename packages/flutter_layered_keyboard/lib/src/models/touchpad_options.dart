@@ -11,7 +11,7 @@ import 'keyboard_action.dart';
 /// on, the gain stays 1 up to [threshold] and then rises linearly to [maxGain]
 /// at twice the threshold.
 @immutable
-class PointerAcceleration {
+final class PointerAcceleration {
   /// Creates a pointer acceleration.
   ///
   /// [threshold] is the speed in logical pixels per second where the gain
@@ -55,7 +55,7 @@ class PointerAcceleration {
 ///
 /// A null button disables that tap.
 @immutable
-class TouchpadTapButtons {
+final class TouchpadTapButtons {
   /// Creates tap buttons.
   const TouchpadTapButtons({
     this.oneFinger,
@@ -112,7 +112,7 @@ class TouchpadTapButtons {
 /// It is shared by two-finger scrolling, edge scrolling and a touchpad that
 /// scrolls with one finger.
 @immutable
-class TouchpadScrolling {
+final class TouchpadScrolling {
   /// Creates scroll settings.
   ///
   /// [detentPixels] is the finger travel of one detent in unscaled logical
@@ -158,7 +158,7 @@ class TouchpadScrolling {
 
 /// One-finger scrolling along the edges of a touchpad.
 @immutable
-class EdgeScrolling {
+final class EdgeScrolling {
   /// Creates edge scrolling with strips of [width] of the sensor.
   ///
   /// A finger that lands in the right strip scrolls vertically and one in the
@@ -196,7 +196,7 @@ class EdgeScrolling {
 /// A finger resting in it turns a [KeyboardAction.touchpadClick] into a right
 /// click, and its motion is suppressed.
 @immutable
-class ClickpadZone {
+final class ClickpadZone {
   /// Creates a zone of [width] and [height] fractions of the sensor.
   ///
   /// Both are greater than 0 and at most 1, anchored to the bottom-right
@@ -246,6 +246,8 @@ class ClickpadZone {
 ///
 /// Closed on purpose: a pinch translation of your own replaces the
 /// whole touchpad sensor with a `CustomSensor` instead.
+///
+/// A minor release may add subtypes: end a `switch` with a default case.
 @immutable
 sealed class TouchpadZoom {
   /// Creates a zoom.
@@ -272,6 +274,17 @@ sealed class TouchpadZoom {
 
   /// Throws an [ArgumentError] when an option is out of range.
   void validate() {}
+}
+
+/// Stands for every [TouchpadZoom] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new zoom has to be handled in.
+@internal
+abstract final class UnlistedTouchpadZoom extends TouchpadZoom {
+  const UnlistedTouchpadZoom._();
 }
 
 /// A [TouchpadZoom] that does nothing.
@@ -369,6 +382,8 @@ final class ActionsTouchpadZoom extends TouchpadZoom {
 }
 
 /// What one finger on a touchpad does.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum TouchpadMotion {
   /// Moves the mouse pointer. Two fingers scroll.
   pointer,

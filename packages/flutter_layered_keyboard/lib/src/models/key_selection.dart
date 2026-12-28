@@ -12,7 +12,7 @@ import 'sensor_binding.dart';
 /// `LayeredKeyboardOverlay`) and decides what being selected means:
 /// assigning a new binding to the slot is the editor's own work.
 @immutable
-class KeySelection {
+final class KeySelection {
   /// Creates a selection of the slot [slotId] on [layerName].
   ///
   /// [bounds] is the slot's bounds in the keyboard's coordinates, so
@@ -91,7 +91,7 @@ class KeySelection {
 /// same parameter on `LayeredKeyboardInput`, `LayeredKeyboardOverlay`
 /// and `KeymapView`) and decides what being selected means.
 @immutable
-class KeyGroupSelection {
+final class KeyGroupSelection {
   /// Creates a selection of the group [groupId] on [layerName].
   ///
   /// [memberIds] are the group's members in declaration order, and

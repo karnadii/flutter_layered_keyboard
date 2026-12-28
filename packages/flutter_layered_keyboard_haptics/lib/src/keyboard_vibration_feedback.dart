@@ -115,7 +115,6 @@ class KeyboardVibrationFeedback implements KeyboardFeedback {
     return switch (event.type) {
       KeyboardFeedbackType.press =>
         key != null && _isModifier(key) ? _strongPulse : _keyPulse,
-      KeyboardFeedbackType.release => null,
       KeyboardFeedbackType.longPress => _strongPulse,
       KeyboardFeedbackType.alternateHover => _tickPulse,
       KeyboardFeedbackType.cursorMove => _tickPulse,
@@ -125,6 +124,9 @@ class KeyboardVibrationFeedback implements KeyboardFeedback {
       KeyboardFeedbackType.detent => _tickPulse,
       KeyboardFeedbackType.gesture => _strongPulse,
       KeyboardFeedbackType.limit => _tickPulse,
+      // A release, and any moment a newer core reports that this version
+      // doesn't know.
+      _ => null,
     };
   }
 

@@ -50,7 +50,7 @@ typedef LayeredKeyboardSwitchBarBuilder =
 /// What a [LayeredKeyboardInputBuilder] needs to show a keyboard for the
 /// focused field.
 @immutable
-class LayeredKeyboardInputDetails {
+final class LayeredKeyboardInputDetails {
   /// Creates the details of one focused field.
   const LayeredKeyboardInputDetails({
     required this.controller,
@@ -162,6 +162,9 @@ class LayeredKeyboardInputDetails {
 /// The verbs are fixed per surface: panels open and close
 /// (`LayeredKeyboardController.panels`), the keyboard shows and hides
 /// here, and suggestions are dismissed.
+///
+/// The keyboard implements this. A minor release may add members, so don't
+/// implement it yourself.
 abstract interface class LayeredKeyboardInputHandle {
   /// The controller that drives the keyboard.
   LayeredKeyboardController get controller;

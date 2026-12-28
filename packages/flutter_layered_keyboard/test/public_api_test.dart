@@ -934,7 +934,7 @@ Path _outlineRect(Rect cell, double inset) =>
     Path()..addRect(cell.deflate(inset));
 
 /// A host-side input stage, to show the interface is implementable.
-class _TestInputStage extends InputStage {
+final class _TestInputStage extends InputStage {
   int handled = 0;
 
   @override
@@ -998,7 +998,7 @@ class _MixinTextTarget with TextTargetEditing {
 
 /// A host-side device output, to show a host extends it and overrides
 /// only what it drives, inheriting the no-op defaults for the rest.
-class _TestDeviceOutput extends DeviceOutput {
+final class _TestDeviceOutput extends DeviceOutput {
   final ValueNotifier<KeyboardLeds?> _leds = ValueNotifier(null);
 
   /// Releases the LED notifier.

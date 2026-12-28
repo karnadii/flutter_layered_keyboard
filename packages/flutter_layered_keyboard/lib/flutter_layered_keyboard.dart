@@ -58,10 +58,12 @@ export 'src/layout/floating_sensor.dart' hide bindFloatingSensor;
 export 'src/layout/key_cutout.dart' show KeyCutout;
 export 'src/layout/key_geometry.dart' hide selectionBoundsOf;
 export 'src/layout/key_group.dart' show KeyGroups;
-export 'src/layout/key_shape.dart';
+export 'src/layout/key_shape.dart' hide UnlistedKeyShape;
 export 'src/layout/keyboard_layout.dart';
 export 'src/layout/layout_node.dart'
     hide
+        UnlistedLayoutNode,
+        UnlistedKeyGroupOutline,
         fixedKeyIds,
         walkLayout,
         rotateClockwise,
@@ -79,12 +81,12 @@ export 'src/models/key_alternate.dart'
         isUppercaseableAlternate,
         resolveAlternateDisplayLabel,
         resolveAlternateSemanticLabel;
-export 'src/models/key_binding.dart';
+export 'src/models/key_binding.dart' hide UnlistedRowItem;
 export 'src/models/key_combo.dart';
 export 'src/models/key_label_builder.dart' hide leftRightLabel;
 export 'src/models/key_legend.dart';
 export 'src/models/key_role.dart';
-export 'src/models/keyboard_action.dart';
+export 'src/models/keyboard_action.dart' hide UnlistedKeyboardAction;
 export 'src/models/key_mark.dart';
 export 'src/models/key_selection.dart';
 export 'src/models/keyboard_interaction.dart';
@@ -93,14 +95,16 @@ export 'src/models/keyboard_language.dart';
 export 'src/models/keyboard_layer.dart';
 export 'src/models/keyboard_output.dart';
 export 'src/models/keyboard_panel.dart';
-export 'src/models/keyboard_sensor.dart';
+export 'src/models/keyboard_sensor.dart'
+    hide UnlistedKeyboardSensor, UnlistedValueSensor;
 export 'src/models/keyboard_strings.dart';
 export 'src/models/keyboard_repeat_config.dart';
 export 'src/models/layered_keyboard_event.dart';
 export 'src/models/radial_menu_item.dart';
-export 'src/models/sensor_binding.dart' hide LayerSensorBinding;
-export 'src/models/sensor_event.dart';
-export 'src/models/touchpad_options.dart';
+export 'src/models/sensor_binding.dart'
+    hide UnlistedSensorBinding, UnlistedMotionBinding, LayerSensorBinding;
+export 'src/models/sensor_event.dart' hide UnlistedSensorEvent;
+export 'src/models/touchpad_options.dart' hide UnlistedTouchpadZoom;
 export 'src/popup/popup_overlay_manager.dart' show LayeredKeyboardOverlay;
 export 'src/popup/popup_types.dart';
 export 'src/storage/keyboard_data_store.dart';
@@ -108,11 +112,11 @@ export 'src/suggestions/suggestion.dart';
 export 'src/theme/key_style.dart';
 export 'src/theme/key_legend_layout.dart';
 export 'src/theme/keyboard_theme.dart';
-export 'src/theme/keycap_style.dart';
+export 'src/theme/keycap_style.dart' hide UnlistedKeycapStyle;
 export 'src/widgets/keyboard_bar.dart'
     show KeyboardBarButton, KeyboardPanelHeader;
 export 'src/widgets/keyboard_footer.dart';
-export 'src/widgets/keyboard_options.dart';
+export 'src/widgets/keyboard_options.dart' hide UnlistedKeyboardSizing;
 export 'src/widgets/hardware_key_mirror.dart';
 export 'src/widgets/keyboard_toolbar.dart' hide KeyboardToolbarButton;
 export 'src/widgets/keymap_view.dart';

@@ -34,7 +34,7 @@ import '../models/keymap.dart';
 ///
 /// The handler returns [consumeEvents] for the keys it mirrors, so
 /// by default the app still receives the key events.
-class HardwareKeyMirror extends StatefulWidget {
+final class HardwareKeyMirror extends StatefulWidget {
   /// Creates a mirror around [child] for [controller].
   const HardwareKeyMirror({
     super.key,

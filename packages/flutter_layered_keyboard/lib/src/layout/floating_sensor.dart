@@ -27,7 +27,7 @@ import '../models/keyboard_action.dart';
 /// Like a sensor slot, it shows the sensor that `Keymap.sensors` names
 /// [id]. The keys are cut either way, so without a sensor there is a hole.
 @immutable
-class FloatingSensor {
+final class FloatingSensor {
   /// Creates a sensor named [id] in the middle of the keys [between].
   const FloatingSensor(this.id, {required this.between, this.size = 0.55});
 

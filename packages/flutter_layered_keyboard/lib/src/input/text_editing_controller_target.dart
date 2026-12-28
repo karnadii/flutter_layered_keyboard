@@ -19,7 +19,7 @@ import 'text_target_editing.dart';
 /// target.commitText('hello');
 /// target.dispose();
 /// ```
-class TextEditingControllerTarget with TextTargetEditing {
+final class TextEditingControllerTarget with TextTargetEditing {
   /// Listens to [controller].
   ///
   /// [hints] describe the field, since a controller has none of its own.

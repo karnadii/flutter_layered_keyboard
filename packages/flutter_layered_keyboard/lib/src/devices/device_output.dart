@@ -20,7 +20,7 @@ import 'mouse_button.dart';
 /// sink for one kind of device — say, an RC car over a gamepad — overrides
 /// just the gamepad methods. A custom action whose `isDeviceAction` is
 /// true also arrives here, through [handleCustomAction].
-abstract class DeviceOutput {
+abstract base class DeviceOutput {
   /// Creates a device output that drives nothing.
   const DeviceOutput();
 

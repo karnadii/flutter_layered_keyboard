@@ -17,6 +17,8 @@ const double keyboardBarHeight = 44;
 const Duration _changeDuration = Duration(milliseconds: 160);
 
 /// Where a bar is, which decides the room around its buttons.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyboardBarPlacement {
   /// Right above the keys, whose own spacing is part of the gap below.
   aboveKeys,
@@ -32,7 +34,7 @@ enum KeyboardBarPlacement {
 /// The sizes that the strips above the keys share, so that one can take the
 /// place of another without anything moving.
 @immutable
-class KeyboardBarMetrics {
+final class KeyboardBarMetrics {
   /// The sizes of a strip that is [height] tall before scaling.
   ///
   /// Strips shrink with the keyboard on narrow screens but never grow, to leave
@@ -124,7 +126,7 @@ class KeyboardBarMetrics {
 }
 
 /// A strip of [KeyboardBarButton]s and other [children].
-class KeyboardBar extends StatelessWidget {
+final class KeyboardBar extends StatelessWidget {
   /// Creates a strip that is [height] tall before scaling.
   const KeyboardBar({
     super.key,
@@ -190,7 +192,7 @@ class _KeyboardBarScope extends InheritedWidget {
 ///   ),
 /// )
 /// ```
-class KeyboardPanelHeader extends StatelessWidget {
+final class KeyboardPanelHeader extends StatelessWidget {
   /// Creates a header. It must be below a `LayeredKeyboard`, as every panel is.
   const KeyboardPanelHeader({
     super.key,
@@ -302,7 +304,7 @@ class KeyboardBarFeedbackScope extends InheritedWidget {
 ///   while recording, it takes the accent color.
 ///
 /// `KeyboardToolbar` makes its own from `KeyboardToolbarItem`s.
-class KeyboardBarButton extends StatefulWidget {
+final class KeyboardBarButton extends StatefulWidget {
   /// Creates a button. It must be below a `LayeredKeyboard`.
   const KeyboardBarButton({
     super.key,

@@ -22,7 +22,7 @@ import 'key_binding.dart';
 /// typing, and [slowRelease] keeps its action held until every key of the
 /// combo is released.
 @immutable
-class KeyCombo {
+final class KeyCombo {
   /// Creates a combo of [keyIds] that fires [binding].
   ///
   /// [keyIds] are slot ids, and must hold at least two keys. [timeout] is the

@@ -27,7 +27,7 @@ typedef KeySemanticLabelBuilder =
 ///
 /// `LayeredKeyboard` and `LayeredKeyboardOverlay` create the scope. Custom key
 /// widgets read it with [of].
-class LayeredKeyboardScope extends InheritedWidget {
+final class LayeredKeyboardScope extends InheritedWidget {
   /// Creates a scope. Use `LayeredKeyboard` or `LayeredKeyboardOverlay`
   /// instead.
   @internal

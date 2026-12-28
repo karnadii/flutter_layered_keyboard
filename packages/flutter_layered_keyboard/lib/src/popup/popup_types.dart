@@ -4,7 +4,7 @@ import '../theme/keyboard_theme.dart';
 
 /// What a [PressPopupBuilder] is told about the pressed key.
 @immutable
-class PressPopupDetails {
+final class PressPopupDetails {
   /// Creates the details of one press.
   const PressPopupDetails({
     required this.label,

@@ -78,7 +78,7 @@ export 'keyboard_clock.dart';
 /// [InputStage] when they come. Hangul composition needs no dictionary:
 /// `HangulStage` in `flutter_layered_keyboard_languages` is the Korean
 /// language's stage.
-class InputComposer {
+final class InputComposer {
   /// Creates a composer.
   ///
   /// [enableDoubleSpacePeriod] turns two spaces after a word into a period
@@ -983,6 +983,8 @@ class InputComposer {
       case GamepadDPadAction():
       case TouchpadClickAction():
         break;
+      case UnlistedKeyboardAction():
+        throw StateError('Never made.');
     }
   }
 
@@ -1208,7 +1210,7 @@ class _ValueTextTarget with TextTargetEditing {
 }
 
 /// The default stage: it extends the composing range while typing.
-class _ComposingStage extends InputStage {
+final class _ComposingStage extends InputStage {
   const _ComposingStage();
 
   @override

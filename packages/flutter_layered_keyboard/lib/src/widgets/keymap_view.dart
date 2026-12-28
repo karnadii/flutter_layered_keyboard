@@ -43,7 +43,7 @@ import 'layered_keyboard.dart';
 /// strip, panel or feedback here. The default [sizing] is true
 /// units, so the keyboard is drawn at its real proportions and
 /// centred, never stretched.
-class KeymapView extends StatefulWidget {
+final class KeymapView extends StatefulWidget {
   /// Creates a view of [keymap].
   ///
   /// Not const: the constructor throws an [ArgumentError] for

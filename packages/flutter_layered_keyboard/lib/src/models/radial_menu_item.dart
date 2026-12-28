@@ -8,7 +8,7 @@ import 'keyboard_action.dart';
 /// a key tap, so character, layer, panel and custom actions all work without
 /// host code.
 @immutable
-class RadialMenuItem {
+final class RadialMenuItem {
   /// Creates an item that runs [action].
   ///
   /// [label] is the text drawn in the item, and [icon] an icon drawn instead of

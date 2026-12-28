@@ -1,4 +1,6 @@
 /// The kind of a key, which decides how a theme styles it.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyRole {
   /// Standard character or snippet key.
   character,

@@ -60,7 +60,7 @@ export 'keyboard_body.dart' show KeyBuilder;
 ///   spacebarLabel: 'English',
 /// )
 /// ```
-class LayeredKeyboard extends StatefulWidget {
+final class LayeredKeyboard extends StatefulWidget {
   /// Creates a keyboard driven by [controller].
   const LayeredKeyboard({
     super.key,
@@ -305,6 +305,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         StretchedKeyboardSizing(:final bodyUnits) =>
           bodyUnits ?? scope?.bodyUnits,
         UnitKeyboardSizing _ => scope?.bodyUnits,
+        UnlistedKeyboardSizing() => throw StateError('Never made.'),
       };
 
   /// How long showing or hiding takes, from the theme's motion.
@@ -976,10 +977,16 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                             final StretchedKeyboardSizing s => s,
                             UnitKeyboardSizing _ =>
                               const StretchedKeyboardSizing(),
+                            UnlistedKeyboardSizing() => throw StateError(
+                              'Never made.',
+                            ),
                           };
                       final UnitKeyboardSizing units = switch (sizing) {
                         final UnitKeyboardSizing u => u,
                         StretchedKeyboardSizing _ => const UnitKeyboardSizing(),
+                        UnlistedKeyboardSizing() => throw StateError(
+                          'Never made.',
+                        ),
                       };
                       final double keymapWidthUnits = isUnits
                           ? (widget.controller.keymap.widthUnits > 0

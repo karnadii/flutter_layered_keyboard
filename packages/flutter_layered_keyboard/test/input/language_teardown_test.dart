@@ -7,7 +7,7 @@ import 'input_harness.dart';
 
 /// A language stage that writes on [finish], as a committing composition does,
 /// and records its lifecycle.
-class _WritingStage extends InputStage {
+final class _WritingStage extends InputStage {
   _WritingStage(this.id, this.log, {this.text = '!'});
 
   final String id;
@@ -44,7 +44,7 @@ class _WritingStage extends InputStage {
 }
 
 /// A language stage that composes typed letters into one composing range.
-class _ComposingStage extends InputStage {
+final class _ComposingStage extends InputStage {
   final List<LayeredKeyboardEvent> handled = [];
   bool disposed = false;
 

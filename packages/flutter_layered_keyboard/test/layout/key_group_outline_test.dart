@@ -9,11 +9,12 @@ String _describe(KeyGroupOutline outline) => switch (outline) {
     'plate ${shape.runtimeType} $padding',
   HullKeyGroupOutline(:final padding) => 'hull $padding',
   UnionKeyGroupOutline(:final padding) => 'union $padding',
+  _ => 'another outline',
 };
 
 void main() {
   group('KeyGroupOutline', () {
-    test('can be pattern matched exhaustively', () {
+    test('can be pattern matched', () {
       const outlines = <KeyGroupOutline>[
         KeyGroupOutline.none(),
         KeyGroupOutline.plate(KeyShape.ellipse(), padding: 0.25),

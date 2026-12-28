@@ -1,3 +1,10 @@
+## 0.2.0-dev.1
+
+Targets `flutter_layered_keyboard` `^0.8.0-dev.1`.
+
+- A feedback type that a newer core adds plays no pulse instead of stopping the
+  package from compiling.
+
 ## 0.1.0-dev.3
 
 Targets `flutter_layered_keyboard` `^0.7.0-dev.1`. No API or behavior changes
