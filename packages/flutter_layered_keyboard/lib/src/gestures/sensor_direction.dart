@@ -8,6 +8,8 @@ import '../models/keyboard_action.dart';
 ///
 /// A sensor reports a direction for its drawing. [binding] is the arrow key
 /// that points the same way.
+///
+/// Closed: a `switch` over every value needs no default case.
 enum SensorDirection {
   /// Towards the top of the sensor.
   up,

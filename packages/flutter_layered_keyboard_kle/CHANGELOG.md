@@ -1,3 +1,7 @@
+## 0.2.0-dev.1
+
+Targets `flutter_layered_keyboard` `^0.8.0-dev.1`.
+
 ## 0.1.0-dev.3
 
 Targets `flutter_layered_keyboard` `^0.7.0-dev.1`. No API or behavior changes

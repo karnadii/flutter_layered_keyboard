@@ -109,6 +109,8 @@ RowsLayout buildRowsLayout(
           final keyId = 'auto:$row:$column';
           bindings[keyId] = item;
           children.add(LayoutChild.flex(KeySlot(keyId), 1));
+        case UnlistedRowItem():
+          throw StateError('Never made.');
       }
     }
     (row < pinnedStart ? rowNodes : pinnedNodes).add(

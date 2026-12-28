@@ -80,7 +80,7 @@ typedef KeyboardPanelBuilder =
 /// );
 /// ```
 @immutable
-class KeyboardPanel {
+final class KeyboardPanel {
   /// Creates a panel.
   const KeyboardPanel({
     required this.builder,
@@ -143,7 +143,7 @@ class KeyboardPanel {
 /// It is a snapshot of one build: read [theme] and [scaleFactor] from the
 /// context you are given rather than keeping an old one.
 @immutable
-class KeyboardPanelContext {
+final class KeyboardPanelContext {
   /// Creates a context for the panel [panelId] of [controller].
   const KeyboardPanelContext({
     required this.panelId,

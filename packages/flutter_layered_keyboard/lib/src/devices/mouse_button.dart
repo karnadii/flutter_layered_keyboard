@@ -1,4 +1,6 @@
 /// A button of an emulated mouse, in HID button-bit order.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum MouseButton {
   /// The primary button, the left one on a right-handed mouse.
   left,

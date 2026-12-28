@@ -14,7 +14,7 @@ import 'key_shape.dart';
 ///
 /// All rectangles are relative to the top-left corner of the keyboard body.
 @immutable
-class SensorGeometry {
+final class SensorGeometry {
   /// Creates the geometry of one sensor.
   const SensorGeometry({
     required this.bounds,

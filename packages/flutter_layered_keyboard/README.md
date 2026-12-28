@@ -243,13 +243,35 @@ Use `KeymapView`, `HardwareKeyMirror`, `KeyboardInteraction.select` / `display`,
 `showPressed`, and `Keymap.replaceLayer` / `keyIdForPhysical` to build keyboard
 testers and visual keymap editors.
 
+## Stability
+
+Before 1.0 a minor release may break your code, and the changelog says what to
+do about each change. The API is already shaped by the rules that hold from 1.0
+on. A minor release keeps your code compiling when you follow them:
+
+- **Enums and sealed types may gain members.** End a `switch` over one with a
+  default case, unless its docs say it is closed. For sealed types the compiler
+  asks for it. For enums it doesn't, and it even calls a default unreachable
+  when every value of today is listed, so leave one of them to the default.
+- **Extend only what is there to be extended.** Classes you fill in, such as
+  `InputStage`, `KeyBehavior` or `SensorEngine`, are `abstract base`, so a new
+  member can come with a default. Everything else is `final`.
+- **Three small interfaces stay as they are:** `KeyboardFeedback`,
+  `KeyboardDataStore` and `ClipboardHistory`. Implement them freely.
+- **Types the keyboard hands you may gain members**, such as
+  `LayeredKeyboardInputHandle`. Don't implement those.
+- **Rows of the built-in keymaps may change**, and with them the
+  `auto:<row>:<column>` ids of their keys. Build your own rows when you depend
+  on a key's id. The layer names stay.
+- **`@internal` members are not API**, even where your editor shows them.
+
 ## Extending the keyboard
 
 Every extensible family has a single public escape hatch:
 
 - **Custom actions**: subclass `CustomAction` (or use `KeyboardAction.custom(...)`).
 - **Custom behaviors**: subclass `KeyBehavior` / `KeyBehaviorState`.
-- **Custom typing stages**: implement `InputStage`.
+- **Custom typing stages**: extend `InputStage`.
 - **Custom key shapes**: use `CustomKeyShape`.
 - **Custom sensors**: import `package:flutter_layered_keyboard/sensor_kit.dart` and implement `CustomSensor`, `CustomSensorBinding`, `CustomSensorEvent`, and `SensorEngine`.
 - **Custom panels**: import `package:flutter_layered_keyboard/panel_kit.dart`.

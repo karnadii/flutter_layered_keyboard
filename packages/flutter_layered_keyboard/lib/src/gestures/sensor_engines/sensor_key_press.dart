@@ -13,7 +13,7 @@ import 'sensor_engine_context.dart';
 /// It goes through the controller like a key on the keyboard, so a hold-tap, a
 /// layer key and a device key all work. The key that went down is the one that
 /// comes up, also when the layer changed in between.
-class SensorKeyPress {
+final class SensorKeyPress {
   /// Creates a switch that presses keys through [internals].
   ///
   /// The keyboard makes one per sensor; an engine reaches it as

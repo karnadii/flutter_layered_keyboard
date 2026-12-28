@@ -30,7 +30,9 @@ final _keyGroupThemeCache = Expando<KeyGroupTheme>();
 /// with `theme.extension<MyTokens>()`, as `ThemeData` extensions work in
 /// Flutter. [copyWith] makes a copy with new tokens, and [lerp] blends
 /// two token sets for a theme animation.
-abstract class KeyboardThemeExtension<T extends KeyboardThemeExtension<T>> {
+abstract base class KeyboardThemeExtension<
+  T extends KeyboardThemeExtension<T>
+> {
   /// Creates a theme extension.
   const KeyboardThemeExtension();
 
@@ -43,7 +45,7 @@ abstract class KeyboardThemeExtension<T extends KeyboardThemeExtension<T>> {
 
 /// Theme for the key press popup (the preview bubble shown above a pressed key).
 @immutable
-class KeyboardPopupTheme {
+final class KeyboardPopupTheme {
   /// Creates a [KeyboardPopupTheme].
   const KeyboardPopupTheme({
     this.backgroundColor,
@@ -217,7 +219,7 @@ class KeyboardPopupTheme {
 
 /// Theme for focused keys (remote/D-pad navigation).
 @immutable
-class KeyboardFocusTheme {
+final class KeyboardFocusTheme {
   /// Creates a [KeyboardFocusTheme].
   const KeyboardFocusTheme({
     this.keyColor,
@@ -305,7 +307,7 @@ class KeyboardFocusTheme {
 /// marks from its accent colour, as [KeyboardTheme.effectiveMark]
 /// does.
 @immutable
-class KeyboardMarkTheme {
+final class KeyboardMarkTheme {
   /// Creates a mark theme.
   const KeyboardMarkTheme({
     required this.selected,
@@ -390,7 +392,7 @@ class KeyboardMarkTheme {
 /// A sensor is a non-key touch area of the layout. Unset fields take their
 /// value from the key theme: see [KeyboardTheme.effectiveSensor].
 @immutable
-class KeyboardSensorTheme {
+final class KeyboardSensorTheme {
   /// Creates a [KeyboardSensorTheme].
   const KeyboardSensorTheme({
     this.backgroundColor,
@@ -543,7 +545,7 @@ class KeyboardSensorTheme {
 /// A plate is the surface behind a group's members. Unset fields take
 /// their value from the key theme: see [KeyboardTheme.effectiveKeyGroup].
 @immutable
-class KeyGroupTheme {
+final class KeyGroupTheme {
   /// Creates a key group theme.
   const KeyGroupTheme({
     this.plateColor,
@@ -638,7 +640,7 @@ class KeyGroupTheme {
 
 /// Theme for the suggestion strip that shares the toolbar slot.
 @immutable
-class KeyboardSuggestionTheme {
+final class KeyboardSuggestionTheme {
   /// Creates a suggestion strip theme.
   const KeyboardSuggestionTheme({
     this.backgroundColor,
@@ -759,7 +761,7 @@ class KeyboardSuggestionTheme {
 /// curve field, [showCurve], defaults to the ease-out cubic the
 /// presets use; the key and panel curves stay the presets'.
 @immutable
-class KeyboardMotionTheme {
+final class KeyboardMotionTheme {
   /// Creates a motion theme; every timing left null keeps its
   /// built-in value.
   const KeyboardMotionTheme({
@@ -1008,7 +1010,7 @@ class KeyboardMotionTheme {
 /// [KeyboardTheme.fromMaterialColors], so the keyboard matches the app
 /// around it. The field names are the scheme's role names.
 @immutable
-class KeyboardMaterialColors {
+final class KeyboardMaterialColors {
   /// Creates material colors from the given `ColorScheme` roles.
   const KeyboardMaterialColors({
     required this.primary,
@@ -1099,6 +1101,8 @@ class KeyboardMaterialColors {
 }
 
 /// How a keyboard case fits the space it is given.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyboardCaseFit {
   /// The case hugs the keys and their padding. The space beside it shows
   /// the board's background.
@@ -1122,7 +1126,7 @@ enum KeyboardCaseFit {
 /// )
 /// ```
 @immutable
-class KeyboardCaseTheme {
+final class KeyboardCaseTheme {
   /// Creates a case with no decoration and no padding.
   const KeyboardCaseTheme({
     this.decoration,
@@ -1264,7 +1268,7 @@ class KeyboardCaseTheme {
 /// The board a keyboard is drawn on: its background, its padding and the
 /// case around its key area.
 @immutable
-class KeyboardBoardTheme {
+final class KeyboardBoardTheme {
   /// Creates a board theme.
   const KeyboardBoardTheme({
     required this.backgroundColor,
@@ -1352,7 +1356,7 @@ class KeyboardBoardTheme {
 /// [KeyboardTheme.fromMaterialColors], [KeyboardTheme.fromSeed] or
 /// [KeyboardTheme.fromPalette], or set every field yourself.
 @immutable
-class KeyboardTheme {
+final class KeyboardTheme {
   /// Creates a [KeyboardTheme].
   const KeyboardTheme({
     required this.board,

@@ -8,6 +8,8 @@ import 'keyboard_strings.dart';
 ///
 /// Each kind has a [KeyStyle] in `KeyboardTheme.mark`, so a mark
 /// mostly says which kind it is and the theme says how it looks.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyMarkKind {
   /// The editor's current selection: the theme's accent colour, as a
   /// border and a tint.
@@ -34,7 +36,7 @@ enum KeyMarkKind {
 /// and is never resized by the package. Its [semanticLabel] is
 /// appended to the key's spoken label.
 @immutable
-class KeyMark {
+final class KeyMark {
   /// Creates a mark.
   ///
   /// [style] overrides the theme style of [kind] field by field.
@@ -142,7 +144,7 @@ class KeyMark {
 /// Pass one as `LayeredKeyboard(marks: …)` and change the marks from
 /// the host; keys rebuild on every change. One notification goes out
 /// per call to the setters, [setAll] and [clear].
-class KeyMarks extends ChangeNotifier {
+final class KeyMarks extends ChangeNotifier {
   /// Creates an empty set of marks, or one holding [marks].
   KeyMarks([Map<String, KeyMark> marks = const {}])
     : _marks = Map<String, KeyMark>.of(marks);

@@ -715,7 +715,7 @@ class EmulatedDevices {
 /// [DeviceOutput.handleCustomAction] as a no-op; hosts that use
 /// `CustomAction(isDeviceAction: true)` can wrap or subclass [DeviceOutput] or
 /// listen to the controller's events.
-class EmulatedInputSource extends DeviceOutput {
+final class EmulatedInputSource extends DeviceOutput {
   EmulatedInputSource._(this._devices);
 
   final EmulatedDevices _devices;

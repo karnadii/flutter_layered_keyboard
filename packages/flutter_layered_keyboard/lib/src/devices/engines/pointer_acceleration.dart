@@ -8,7 +8,7 @@
 /// default. When it is on, the gain stays 1 up to [threshold] and then rises
 /// linearly to [maxGain] at twice the threshold, so a slow drag is precise and
 /// a fast flick crosses the screen.
-class PointerAccelerationCurve {
+final class PointerAccelerationCurve {
   /// Creates a curve with [threshold] in logical pixels per second.
   ///
   /// [threshold] must not be negative and [maxGain] must be at least 1.

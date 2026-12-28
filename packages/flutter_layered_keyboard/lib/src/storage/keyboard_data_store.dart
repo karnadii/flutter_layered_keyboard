@@ -2,6 +2,8 @@ import 'dart:async';
 
 /// Keeps small lists between runs. The app implements it, for example on top
 /// of shared_preferences, so the keyboard itself needs no storage plugin.
+///
+/// These three methods are all it will ever have.
 abstract interface class KeyboardDataStore {
   /// Reads the values stored under [key], or null when nothing is there.
   Future<List<String>?> read(String key);
@@ -17,7 +19,7 @@ abstract interface class KeyboardDataStore {
 ///
 /// Nothing survives the app closing. It is for tests and as a default where
 /// keeping recents between runs does not matter.
-class InMemoryKeyboardDataStore implements KeyboardDataStore {
+final class InMemoryKeyboardDataStore implements KeyboardDataStore {
   final Map<String, List<String>> _values = {};
 
   @override

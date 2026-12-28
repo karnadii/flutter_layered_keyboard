@@ -14,7 +14,7 @@ import '../models/text_case.dart';
 ///
 /// The stage updates it on each press of the same key; the composer reads it
 /// once, when the letter settles.
-class MultiTapPending {
+final class MultiTapPending {
   /// Creates the pending letter the stage is holding.
   MultiTapPending({
     required this.key,
@@ -93,7 +93,7 @@ class MultiTapPending {
 /// its characters, the case of the first press, the range of the pending
 /// letter and the timer that settles it. Settling itself, which hands the
 /// letter to the stages, stays with the composer.
-class MultiTapStage {
+final class MultiTapStage {
   /// Creates a stage that settles a letter after [timeout] of no press.
   ///
   /// [onTimeout] runs when the timer fires; the composer decides there

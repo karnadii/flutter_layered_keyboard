@@ -12,6 +12,8 @@ import '../devices/engines/hat_switch_composer.dart';
 
 /// How a [KeyboardAction.holdTap] key decides between its tap and hold
 /// actions while undecided.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum HoldTapFlavor {
   /// Time only: the hold activates when [HoldTapAction.tappingTerm] expires,
   /// as firmware's default mode does. A second key pressed inside the term
@@ -30,7 +32,7 @@ enum HoldTapFlavor {
 /// The layer, hold-tap and macro actions follow the behaviors of ZMK keyboard
 /// firmware, named here as `&mo`, `&lt` and so on.
 ///
-/// Minor releases may add subtypes, so give a `switch` over them a default case.
+/// A minor release may add subtypes: end a `switch` with a default case.
 @immutable
 sealed class KeyboardAction {
   /// Initializes a [KeyboardAction].
@@ -359,6 +361,7 @@ sealed class KeyboardAction {
     GamepadButtonAction(:final button) => _gamepadButtonLabel(button),
     GamepadDPadAction(:final direction) => _dPadLabel(direction),
     TouchpadClickAction() => 'Click',
+    UnlistedKeyboardAction() => throw StateError('Never made.'),
   };
 
   /// The English name screen readers say, such as `Backspace` where
@@ -439,7 +442,19 @@ sealed class KeyboardAction {
       'Gamepad ${_gamepadButtonLabel(button)}',
     GamepadDPadAction(:final direction) => 'D-pad ${direction.name}',
     TouchpadClickAction() => 'Touchpad click',
+    UnlistedKeyboardAction() => throw StateError('Never made.'),
   };
+}
+
+/// Stands for every [KeyboardAction] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new action has to be handled in.
+@internal
+abstract final class UnlistedKeyboardAction extends KeyboardAction {
+  const UnlistedKeyboardAction._();
 }
 
 String _mouseButtonLabel(MouseButton button) => switch (button) {
@@ -702,6 +717,8 @@ final class PageDownAction extends KeyboardAction {
 }
 
 /// Types of modifier keys.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum ModifierType {
   /// Control key.
   ctrl,

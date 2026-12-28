@@ -19,7 +19,7 @@ import 'keyboard_strings.dart';
 /// the host's keymap resolver, which is what changes ordinary fields'
 /// letters.
 @immutable
-class KeyboardLanguage {
+final class KeyboardLanguage {
   /// Creates a language.
   ///
   /// A language has either a configurable letters layout ([letters]) or a
@@ -380,7 +380,7 @@ Iterable<String> _accentsOf(LetterKey key) => key.alternates.where(
 /// host owns the instance and the selected language's id; the registry only
 /// holds the choices and matches them to device locales.
 @immutable
-class KeyboardLanguageRegistry {
+final class KeyboardLanguageRegistry {
   /// Creates a registry holding [languages].
   ///
   /// A later language with the same [KeyboardLanguage.id] replaces an

@@ -20,7 +20,7 @@ import 'dart:math' as math;
 ///
 /// The direction of the motion is the direction of the force itself, not a
 /// sector, so a diagonal moves both axes in proportion.
-class PointingStickCurve {
+final class PointingStickCurve {
   /// Creates a pointing stick curve.
   ///
   /// [deadZone] is the displacement where motion starts, [plateauEnd] where
@@ -178,7 +178,7 @@ class PointingStickCurve {
 /// The output never flips sign against the filtered force F: when the
 /// derivative would push past zero it is clamped to it. A [factor] of 0
 /// disables the filter and returns the force unchanged.
-class NegativeInertiaFilter {
+final class NegativeInertiaFilter {
   /// Creates a filter with [factor] and an EMA [smoothing] from 0 to 1.
   ///
   /// [smoothing] is the weight of each new sample: 1 follows the force

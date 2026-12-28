@@ -6,6 +6,8 @@ import 'key_binding.dart';
 import 'keyboard_action.dart';
 
 /// What happened to a key.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum LayeredKeyboardEventType {
   /// The key went down.
   keyDown,
@@ -35,7 +37,7 @@ enum LayeredKeyboardEventType {
 /// Receive events with `LayeredKeyboardController.addKeyEventListener` and act
 /// on [effectiveAction].
 @immutable
-class LayeredKeyboardEvent {
+final class LayeredKeyboardEvent {
   /// Creates an event.
   const LayeredKeyboardEvent({
     required this.type,

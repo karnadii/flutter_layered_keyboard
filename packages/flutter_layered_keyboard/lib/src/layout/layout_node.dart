@@ -14,7 +14,8 @@ import 'key_shape.dart';
 ///
 /// Closed on purpose: the resolver handles exactly these nodes, so a
 /// custom node could not be laid out. Build the tree from the built-in
-/// nodes instead.
+/// nodes instead. A minor release may add one, so end a `switch` with
+/// a default case.
 sealed class LayoutNode {
   /// Creates a layout node.
   const LayoutNode();
@@ -25,6 +26,17 @@ sealed class LayoutNode {
   /// its children, a grid uses its row count, a canvas its height and a leaf is
   /// one unit. The resolver multiplies it by the resolved unit.
   double get intrinsicUnits;
+}
+
+/// Stands for every [LayoutNode] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new node has to be handled in.
+@internal
+abstract final class UnlistedLayoutNode extends LayoutNode {
+  const UnlistedLayoutNode._();
 }
 
 /// A key of the layout, identified by [id].
@@ -137,7 +149,7 @@ final class Gap extends LayoutNode {
 /// Exactly one of [flex] and [units] is set. A flexible child shares the space
 /// that is left after the fixed ones; a fixed child takes [units] row units.
 @immutable
-class LayoutChild {
+final class LayoutChild {
   /// Creates a child that shares the remaining space with the weight [flex].
   ///
   /// [flex] must be finite and greater than zero.
@@ -238,7 +250,7 @@ final class ColumnNode extends LayoutNode {
 
 /// One entry of a [GridNode]: [node] at [column], [row], spanning cells.
 @immutable
-class GridCell {
+final class GridCell {
   /// Creates a cell of [node] at [column], [row].
   ///
   /// [column] and [row] are zero based. [columnSpan] and [rowSpan] are at least
@@ -419,6 +431,8 @@ final class ScrollNode extends LayoutNode {
 }
 
 /// How a [CanvasNode] maps its unit space onto the slot it is given.
+///
+/// Closed: a `switch` over every value needs no default case.
 enum CanvasFit {
   /// Fills the slot, scaling x and y independently.
   ///
@@ -440,7 +454,7 @@ enum CanvasFit {
 /// so a placement that turns keys, such as a KLE layout's `r` with its
 /// `rx`/`ry` pivot, maps directly: [pivot] is that turn's centre.
 @immutable
-class CanvasChild {
+final class CanvasChild {
   /// Places [node] at ([x], [y]) with [width] and [height] canvas units,
   /// turned by [rotation] degrees clockwise about [pivot].
   const CanvasChild(
@@ -710,6 +724,8 @@ final class CanvasNode extends LayoutNode {
 ///
 /// The group only decides which member a touch belongs to; members stay
 /// ordinary keys with their own bindings on every layer.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyGroupTouch {
   /// Each member is touched only where it lies.
   ///
@@ -740,6 +756,8 @@ enum KeyGroupTouch {
 /// paints nothing, [KeyGroupOutline.plate] paints the group's own shape,
 /// and [KeyGroupOutline.hull] and [KeyGroupOutline.union] take their
 /// outline from the members. Equality is by value.
+///
+/// A minor release may add subtypes: end a `switch` with a default case.
 sealed class KeyGroupOutline {
   /// Creates a group outline.
   const KeyGroupOutline();
@@ -802,6 +820,17 @@ sealed class KeyGroupOutline {
   /// Internal: the resolver asks.
   @internal
   bool get isUnion => false;
+}
+
+/// Stands for every [KeyGroupOutline] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new outline has to be handled in.
+@internal
+abstract final class UnlistedKeyGroupOutline extends KeyGroupOutline {
+  const UnlistedKeyGroupOutline._();
 }
 
 /// No plate: the members are still one group.
@@ -1192,6 +1221,9 @@ Iterable<LayoutNode> walkLayout(LayoutNode root) sync* {
     case KeySlot():
     case SensorSlot():
     case Gap():
+      break;
+    case UnlistedLayoutNode():
+      throw StateError('Never made.');
   }
 }
 
@@ -1217,6 +1249,8 @@ Iterable<String> fixedKeyIds(LayoutNode node) sync* {
       }
     case KeyGroupNode(:final memberIds):
       yield* memberIds;
+    case UnlistedLayoutNode():
+      throw StateError('Never made.');
   }
 }
 

@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import '../input/text_target.dart';
 
 /// What a [Suggestion] is, for styling and for provider bookkeeping.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum SuggestionKind {
   /// An ordinary candidate, such as a completion.
   plain,
@@ -25,7 +27,7 @@ enum SuggestionKind {
 /// (for example a shorter form of a long candidate) and [kind] lets the strip
 /// style the entry and a provider tell its own results apart.
 @immutable
-class Suggestion {
+final class Suggestion {
   /// Creates a suggestion of [text].
   const Suggestion(this.text, {this.label, this.kind = SuggestionKind.plain})
     : assert(text != '', 'A suggestion needs text to insert');
@@ -70,7 +72,7 @@ class Suggestion {
 /// Build one from a field's value with [forValue], which takes the composing
 /// word when there is one and the word before the cursor otherwise.
 @immutable
-class SuggestionQuery {
+final class SuggestionQuery {
   /// Creates a query for [word] with the text before the cursor around it.
   const SuggestionQuery({
     required this.word,
@@ -206,7 +208,7 @@ class SuggestionQuery {
 /// can poll [isCancelled], await [whenCancelled] to race it against slow work,
 /// or call [throwIfCancelled] between steps. It is plain Dart, so a provider
 /// can use it off the UI isolate.
-class SuggestionCancellation {
+final class SuggestionCancellation {
   /// Creates a cancellation that starts out live.
   SuggestionCancellation();
 
@@ -236,7 +238,7 @@ class SuggestionCancellation {
 }
 
 /// Thrown by [SuggestionCancellation.throwIfCancelled] after cancellation.
-class SuggestionCancelledException implements Exception {
+final class SuggestionCancelledException implements Exception {
   /// Creates the exception.
   const SuggestionCancelledException();
 

@@ -5,6 +5,8 @@
 import 'dart:math' as math;
 
 /// How a stick's dead zone is shaped.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum DeadZoneShape {
   /// One circular dead zone around the centre, so the output keeps the
   /// direction of the input.
@@ -26,7 +28,7 @@ enum DeadZoneShape {
 /// Inputs and outputs are plain doubles: X is positive to the right and Y is
 /// positive down, as in HID. The class is pure Dart with no Flutter types, so
 /// a host can use it without a widget tree.
-class StickResponse {
+final class StickResponse {
   /// Creates a stick response.
   ///
   /// [deadZone] is the fraction of travel where the output stays zero, from 0

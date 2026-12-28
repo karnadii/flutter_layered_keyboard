@@ -36,8 +36,8 @@ can change. Before 1.0, minor releases may make breaking changes.
   `UrlKeymap.from`, `PasswordKeymap.from`, `KeyboardStrings.toMap`, and
   `KeyboardTextAttachment.setLanguage`.
 - **1.0 API polish**: `KeyboardTheme.copyWith` takes `_unset` sentinels so a
-  field can be cleared, `KeyGroupOutline`'s variants are public and
-  exhaustively matchable (`NoneKeyGroupOutline`, `PlateKeyGroupOutline` with
+  field can be cleared, `KeyGroupOutline`'s variants are public
+  (`NoneKeyGroupOutline`, `PlateKeyGroupOutline` with
   its `shape` and `padding`, `HullKeyGroupOutline`, `UnionKeyGroupOutline`),
   `SensorEngine` runs on a plain `SensorEngineContext` with fallbacks for the
   binding, stored values and the sensor's press key, web scrolling uses

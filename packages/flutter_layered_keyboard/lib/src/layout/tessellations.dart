@@ -5,6 +5,8 @@ import 'key_shape.dart';
 import 'layout_node.dart';
 
 /// How a hexagon tile points.
+///
+/// Closed: a `switch` over every value needs no default case.
 enum HexOrientation {
   /// A vertex at the top and bottom, flat sides at left and right.
   ///

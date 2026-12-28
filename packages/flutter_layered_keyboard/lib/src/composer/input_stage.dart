@@ -35,7 +35,7 @@ import 'input_composer.dart';
 /// edit end it, calling [reset]. A language can carry its own stages with
 /// `KeyboardLanguage.createInputStages`; they run after the composer's
 /// own stages.
-abstract class InputStage {
+abstract base class InputStage {
   /// A constant base for stages that hold no fields, such as the default
   /// composing stage.
   const InputStage();

@@ -3,7 +3,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A host stage that consumes nothing and records its lifecycle.
-class _TrackingStage extends InputStage {
+final class _TrackingStage extends InputStage {
   _TrackingStage({this.onDispose});
 
   final void Function(_TrackingStage stage)? onDispose;
@@ -32,7 +32,7 @@ class _TrackingStage extends InputStage {
 
 /// A language stage that appends typed characters to the composing range,
 /// standing in for a script composer.
-class _ComposingStage extends InputStage {
+final class _ComposingStage extends InputStage {
   @override
   bool handle(LayeredKeyboardEvent event, TextTarget target) {
     final action = event.effectiveAction;

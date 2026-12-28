@@ -69,7 +69,7 @@ abstract final class SystemKeys {
 
 /// A short label and a spoken label for a key.
 @immutable
-class EmulatedKeyLabel {
+final class EmulatedKeyLabel {
   /// Creates a label with [label] for display and [spokenLabel] for semantics.
   const EmulatedKeyLabel(this.label, this.spokenLabel);
 

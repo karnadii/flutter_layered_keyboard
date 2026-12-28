@@ -20,7 +20,7 @@ import 'us_en_keymap.dart';
 /// example, can keep that layout for ordinary fields while still getting the
 /// built-in email, URL and password layouts.
 @immutable
-class DefaultKeymapResolver {
+final class DefaultKeymapResolver {
   /// Creates a resolver; null slots use the language's keymaps, then the
   /// built-in ones.
   const DefaultKeymapResolver({

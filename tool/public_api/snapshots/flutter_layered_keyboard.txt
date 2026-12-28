@@ -8,6 +8,7 @@ final class ActionsTouchpadZoom extends TouchpadZoom
   void validate()
 
 enum AlternatePopupOrientation
+  closed: a switch needs no default
   value horizontal
   value vertical
 
@@ -20,6 +21,7 @@ final class ArrowRightAction extends KeyboardAction
 final class ArrowUpAction extends KeyboardAction
 
 enum AuxiliaryAxis
+  may grow: a switch needs a default
   value throttle
   value rudder
   value twist
@@ -40,7 +42,7 @@ final class BackspaceAction extends KeyboardAction
 final class BehaviorAction extends KeyboardAction
   final KeyBehavior behavior
 
-class CanvasChild
+final class CanvasChild
   const new(LayoutNode node, {Offset? pivot, bool isLabelUpright = false, double rotation = 0, required double height, required double width, required double x, required double y})
   final LayoutNode node
   final Offset? pivot
@@ -52,6 +54,7 @@ class CanvasChild
   final double y
 
 enum CanvasFit
+  closed: a switch needs no default
   value stretch
   value contain
 
@@ -71,7 +74,7 @@ final class CharacterAction extends KeyboardAction
 
 final class ClearAction extends KeyboardAction
 
-class ClickpadZone
+final class ClickpadZone
   const new({double height = 0.2, double width = 0.5})
   final double height
   final double width
@@ -87,7 +90,7 @@ final class ColumnNode extends LayoutNode
   double get intrinsicUnits
   final List<LayoutChild> children
 
-class ConditionalLayer
+final class ConditionalLayer
   const new({required Set<String> ifLayerNames, required String thenLayerName})
   final Set<String> ifLayerNames
   final String thenLayerName
@@ -155,6 +158,7 @@ final class CustomSensorEvent extends SensorEvent
 final class CutAction extends KeyboardAction
 
 enum DPadDirection
+  closed: a switch needs no default
   value up
   value down
   value left
@@ -174,10 +178,11 @@ abstract final class DateTimeKeymap
   static final Keymap standard
 
 enum DeadZoneShape
+  may grow: a switch needs a default
   value radial
   value axial
 
-class DefaultKeymapResolver
+final class DefaultKeymapResolver
   Keymap call(TextInputConfiguration configuration, KeyboardLanguage language)
   const new({Keymap? dateTime, Keymap? digitPad, Keymap? email, Keymap? numeric, Keymap? password, Keymap? phone, Keymap? signed, Keymap? text, Keymap? url})
   final Keymap? dateTime
@@ -201,7 +206,7 @@ final class DeviceKeyAction extends KeyboardAction
 final class DeviceKeyChordAction extends KeyboardAction
   final List<PhysicalKeyboardKey> keys
 
-abstract class DeviceOutput
+abstract base class DeviceOutput
   ({double max, double min, double restingValue})? auxiliaryAxis(AuxiliaryAxis axis)
   TargetKeyboardLayout? get targetLayout
   ValueListenable<KeyboardLeds?> get keyboardLeds
@@ -256,12 +261,13 @@ final class DirectionBinding extends SensorBinding
   final KeyboardAction? upRight
 
 enum DirectionRepeat
+  may grow: a switch needs a default
   value hold
   value pulsed
 
 final class DismissKeyboardAction extends KeyboardAction
 
-class EdgeScrolling
+final class EdgeScrolling
   const new({double width = 0.1})
   final double width
   void validate()
@@ -274,7 +280,7 @@ abstract final class EmailKeymap
   static Keymap from(Keymap base)
   static final Keymap standard
 
-class EmulatedKeyLabel
+final class EmulatedKeyLabel
   const new(String label, String spokenLabel)
   final String label
   final String spokenLabel
@@ -295,13 +301,14 @@ final class FlatKeycap extends KeycapStyle
   final double elevation
   void paint(Canvas canvas, Path outline, KeycapState state, KeycapColors colors)
 
-class FloatingSensor
+final class FloatingSensor
   const new(String id, {double size = 0.55, required List<String> between})
   final List<String> between
   final String id
   final double size
 
 enum GamepadAxis
+  closed: a switch needs no default
   value leftStickX
   value leftStickY
   value rightStickX
@@ -310,6 +317,7 @@ enum GamepadAxis
   value rightTrigger
 
 enum GamepadButton
+  may grow: a switch needs a default
   value south
   value east
   value west
@@ -336,7 +344,7 @@ final class Gap extends LayoutNode
   const new()
   double get intrinsicUnits
 
-class GridCell
+final class GridCell
   const new({int columnSpan = 1, int rowSpan = 1, required LayoutNode node, required int column, required int row})
   final LayoutNode node
   final int column
@@ -351,7 +359,7 @@ final class GridNode extends LayoutNode
   final int columns
   final int rows
 
-class HardwareKeyMirror extends StatefulWidget
+final class HardwareKeyMirror extends StatefulWidget
   State<HardwareKeyMirror> createState()
   const new({Key? key, PhysicalKeyLookup lookup = PhysicalKeyLookup.layoutThenBindings, String? Function(KeyEvent, Keymap)? keyIdFor, bool consumeEvents = false, bool runActions = false, required LayeredKeyboardController controller, required Widget child, void Function(String, {required bool isDown})? onKey})
   final LayeredKeyboardController controller
@@ -363,6 +371,7 @@ class HardwareKeyMirror extends StatefulWidget
   final void Function(String, {required bool isDown})? onKey
 
 enum HatSwitchPosition
+  closed: a switch needs no default
   value neutral
   value up
   value upRight
@@ -374,6 +383,7 @@ enum HatSwitchPosition
   value upLeft
 
 enum HexOrientation
+  closed: a switch needs no default
   value pointyTop
   value flatTop
 
@@ -385,6 +395,7 @@ final class HoldTapAction extends KeyboardAction
   final KeyboardAction tap
 
 enum HoldTapFlavor
+  may grow: a switch needs a default
   value tapPreferred
   value holdPreferred
 
@@ -395,13 +406,13 @@ final class HullKeyGroupOutline extends KeyGroupOutline
   const new({double? padding})
   final double? padding
 
-class InMemoryKeyboardDataStore implements KeyboardDataStore
+final class InMemoryKeyboardDataStore implements KeyboardDataStore
   Future<List<String>?> read(String key)
   Future<void> delete(String key)
   Future<void> write(String key, List<String> values)
   new()
 
-class InputComposer
+final class InputComposer
   List<InputStage> get stages
   TextEditingValue applyToValue(TextEditingValue value, LayeredKeyboardEvent event, {ClipboardHistory? clipboardHistory, bool isObscured = false, bool isPrivate = false, bool? enableDoubleSpacePeriod, void Function()? onPaste})
   bool? applyEventToTarget(TextTarget target, LayeredKeyboardEvent event, {ClipboardHistory? clipboardHistory, TextCapitalization textCapitalization = TextCapitalization.none, bool Function()? isStillAttached, bool isPrivate = false, void Function()? onRedo, void Function()? onUndo})
@@ -418,7 +429,7 @@ class InputComposer
   void handle(LayeredKeyboardEvent event, TextTarget target, {Object? stateKey, bool? enableDoubleSpacePeriod})
   void reset()
 
-abstract class InputStage
+abstract base class InputStage
   abstract bool handle(LayeredKeyboardEvent event, TextTarget target)
   abstract void dispose()
   abstract void reset()
@@ -438,7 +449,7 @@ final class JoystickSensor extends KeyboardSensor
   final int directions
   void validate()
 
-class KeyAlternate
+final class KeyAlternate
   KeyAlternate copyWith({IconData? icon, KeyboardAction? action, String? label, String? semanticLabel, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder})
   const new({IconData? icon, String? label, String? semanticLabel, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder, required KeyboardAction action})
   final IconData? icon
@@ -448,13 +459,13 @@ class KeyAlternate
   final Widget Function(BuildContext, KeyLabelInfo)? labelBuilder
   new.character(String value, {String? label, String? semanticLabel, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder})
 
-abstract class KeyBehavior
+abstract base class KeyBehavior
   Iterable<KeyboardAction> get emittedActions
   String? get semanticLabel
   abstract KeyBehaviorState createState()
   const new()
 
-abstract interface class KeyBehaviorContext
+abstract base class KeyBehaviorContext
   abstract DateTime Function() get clock
   abstract Duration get tappingTerm
   abstract KeyBinding get binding
@@ -475,15 +486,16 @@ abstract interface class KeyBehaviorContext
   abstract void showAlternate(KeyAlternate? alternate)
   abstract void startTimer(Object id, Duration duration)
   abstract void tap(KeyboardAction action)
+  const new()
 
-abstract class KeyBehaviorState
+abstract base class KeyBehaviorState
   abstract void onPress(KeyBehaviorContext context)
   abstract void onRelease(KeyBehaviorContext context)
   void onCancel(KeyBehaviorContext context)
   void onOtherKeyPress(KeyBehaviorContext context, KeyBinding other)
   void onTimer(KeyBehaviorContext context, Object timerId)
 
-class KeyBinding implements RowItem
+final class KeyBinding implements RowItem
   IconData? get icon
   KeyBinding copyWith({AlternatePopupOrientation? alternatePopupOrientation, IconData? activeIcon, IconData? icon, KeyLegend? primaryLegend, KeyLegendPosition? primaryPosition, KeyRole? role, KeyStyle? style, KeyboardAction? action, KeyboardAction? shiftedAction, List<KeyAlternate>? alternates, Map<KeyLegendPosition, KeyLegend>? legends, Object? data, String? fallThroughId, String? label, String? semanticLabel, String? shiftedLabel, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder, bool? enableBackspaceWordSwipe, bool? shouldTypeKeyOnReleaseWithoutMoving, bool? showLongPressSemantics, bool? showPressPopup})
   KeyLegend? get primaryLegend
@@ -531,7 +543,7 @@ class KeyBinding implements RowItem
 
 typedef KeyBuilder = Widget Function(BuildContext, KeyBinding, Widget)
 
-class KeyCombo
+final class KeyCombo
   KeyCombo copyWith({Duration? timeout, KeyBinding? binding, Object? layerNames = _unset, Object? requirePriorIdle = _unset, Set<String>? keyIds, bool? slowRelease})
   const new({Duration timeout = const Duration(milliseconds: 50), Duration? requirePriorIdle, Set<String>? layerNames, bool slowRelease = false, required KeyBinding binding, required Set<String> keyIds})
   final Duration timeout
@@ -541,14 +553,14 @@ class KeyCombo
   final Set<String>? layerNames
   final bool slowRelease
 
-class KeyCutout
+final class KeyCutout
   KeyCutout shift(Offset offset)
   bool overlaps(Rect rect)
   const new({required Offset center, required double radius})
   final Offset center
   final double radius
 
-class KeyGeometry
+final class KeyGeometry
   KeyGeometry withCutouts(List<KeyCutout> cutouts)
   Offset get center
   Offset toBody(Offset point)
@@ -591,21 +603,21 @@ final class KeyGroupNode extends LayoutNode
   final double width
 
 sealed class KeyGroupOutline
-  closed: a switch needs no default
+  may grow: a switch needs a default
   const factory new.hull({double? padding})
   const factory new.none()
   const factory new.plate(KeyShape shape, {double padding})
   const factory new.union({double? padding})
   const new()
 
-class KeyGroupSelection
+final class KeyGroupSelection
   const new({required List<String> memberIds, required Rect bounds, required String groupId, required String layerName})
   final List<String> memberIds
   final Rect bounds
   final String groupId
   final String layerName
 
-class KeyGroupTheme
+final class KeyGroupTheme
   KeyGroupTheme copyWith({BorderSide? plateBorder, Color? plateColor, Color? sectorDividerColor, List<BoxShadow>? plateShadows, double? defaultPadding})
   const new({BorderSide? plateBorder, Color? plateColor, Color? sectorDividerColor, List<BoxShadow>? plateShadows, double defaultPadding = 0.1})
   final BorderSide? plateBorder
@@ -616,6 +628,7 @@ class KeyGroupTheme
   static KeyGroupTheme lerp(KeyGroupTheme? a, KeyGroupTheme? b, double t)
 
 enum KeyGroupTouch
+  may grow: a switch needs a default
   value independent
   value roll
   value chord
@@ -628,7 +641,7 @@ abstract final class KeyGroups
 
 typedef KeyLabelBuilder = Widget Function(BuildContext, KeyLabelInfo)
 
-class KeyLabelInfo
+final class KeyLabelInfo
   const new({KeyLabelSurface surface = KeyLabelSurface.key, required Color color, required bool isUpperCase, required double scaleFactor})
   final Color color
   final KeyLabelSurface surface
@@ -636,13 +649,14 @@ class KeyLabelInfo
   final double scaleFactor
 
 enum KeyLabelSurface
+  may grow: a switch needs a default
   value key
   value hint
   value pressPopup
   value alternate
   value sourceHighlight
 
-class KeyLegend
+final class KeyLegend
   KeyLegend copyWith({IconData? icon, String? text, TextStyle? style, Widget Function(BuildContext, KeyLabelInfo)? builder, double? scale})
   bool get isEmpty
   const new(String? text, {IconData? icon, TextStyle? style, Widget Function(BuildContext, KeyLabelInfo)? builder, double scale = 1})
@@ -654,10 +668,11 @@ class KeyLegend
   final double scale
 
 enum KeyLegendAlignment
+  may grow: a switch needs a default
   value left
   value center
 
-class KeyLegendLayout
+final class KeyLegendLayout
   KeyLegendLayout copyWith({KeyLegendPosition? primaryPosition, Object? edgeInset = _unset, Object? hintPosition = _unset, Object? shiftedPosition = _unset, bool? isPrinted, double? primaryScale, double? shiftedScale})
   const new({KeyLegendPosition primaryPosition = KeyLegendPosition.center, KeyLegendPosition? hintPosition = KeyLegendPosition.topRight, KeyLegendPosition? shiftedPosition, bool isPrinted = false, double primaryScale = 1, double shiftedScale = 1, double? edgeInset})
   const new.centered()
@@ -673,6 +688,7 @@ class KeyLegendLayout
   final double? edgeInset
 
 enum KeyLegendPosition
+  closed: a switch needs no default
   value topLeft
   value topCenter
   value topRight
@@ -686,7 +702,7 @@ enum KeyLegendPosition
   value frontCenter
   value frontRight
 
-class KeyMark
+final class KeyMark
   const new({Alignment badgeAlignment = Alignment.topRight, KeyMarkKind? kind, KeyStyle? style, String? semanticLabel, Widget? badge})
   const new.muted()
   const new.selected()
@@ -699,12 +715,13 @@ class KeyMark
   final Widget? badge
 
 enum KeyMarkKind
+  may grow: a switch needs a default
   value selected
   value success
   value warning
   value muted
 
-class KeyMarks extends ChangeNotifier
+final class KeyMarks extends ChangeNotifier
   KeyMark? [](String slotId)
   Map<String, KeyMark> get all
   new([Map<String, KeyMark> marks = const {}])
@@ -713,6 +730,7 @@ class KeyMarks extends ChangeNotifier
   void setAll(Map<String, KeyMark> marks)
 
 enum KeyRole
+  may grow: a switch needs a default
   value character
   value space
   value modifier
@@ -720,7 +738,7 @@ enum KeyRole
   value action
   value primary
 
-class KeySelection
+final class KeySelection
   const new({KeyBinding? binding, SensorBinding? sensorBinding, String? groupId, bool isSensor = false, required Rect bounds, required String layerName, required String slotId})
   final KeyBinding? binding
   final Rect bounds
@@ -733,12 +751,13 @@ class KeySelection
 typedef KeySemanticLabelBuilder = String Function(KeyBinding, {required bool isCapsLocked, required bool isShifted})
 
 enum KeyShadowStyle
+  may grow: a switch needs a default
   value keycapLip
   value soft
   value none
 
 sealed class KeyShape
-  closed: a switch needs no default
+  may grow: a switch needs a default
   abstract Path pathFor(Rect keycap)
   bool contains(Rect keycap, Offset point)
   const factory new.custom(Path Function(Rect) builder)
@@ -752,6 +771,7 @@ sealed class KeyShape
   const new()
 
 enum KeyShapeHitPolicy
+  may grow: a switch needs a default
   value none
   value nearest
 
@@ -761,7 +781,7 @@ final class KeySlot extends LayoutNode
   final KeyShape? shape
   final String id
 
-class KeyStyle
+final class KeyStyle
   KeyStyle copyWith({BorderRadiusGeometry? borderRadius, BorderSide? border, Color? color, Color? iconColor, Color? pressedColor, Color? textColor, KeycapStyle? keycap, List<BoxShadow>? shadow, TextStyle? hintTextStyle, TextStyle? textStyle, bool? isHoming})
   KeyStyle over(KeyStyle? base)
   const new({BorderRadiusGeometry? borderRadius, BorderSide? border, Color? color, Color? iconColor, Color? pressedColor, Color? textColor, KeycapStyle? keycap, List<BoxShadow>? shadow, TextStyle? hintTextStyle, TextStyle? textStyle, bool? isHoming})
@@ -779,7 +799,7 @@ class KeyStyle
   static KeyStyle lerp(KeyStyle? a, KeyStyle? b, double t)
 
 sealed class KeyboardAction
-  closed: a switch needs no default
+  may grow: a switch needs a default
   String get defaultLabel
   String get defaultSemanticLabel
   const factory new.arrowDown()
@@ -831,7 +851,7 @@ sealed class KeyboardAction
   const factory new.undo()
   const new()
 
-class KeyboardBarButton extends StatefulWidget
+final class KeyboardBarButton extends StatefulWidget
   State<KeyboardBarButton> createState()
   const new({IconData? icon, Key? key, String? label, bool isEnabled = true, bool isProminent = false, bool isSelected = false, double fill = 0, required String semanticLabel, required void Function() onPressed, void Function(bool)? onHoldChanged})
   final IconData? icon
@@ -844,7 +864,7 @@ class KeyboardBarButton extends StatefulWidget
   final void Function() onPressed
   final void Function(bool)? onHoldChanged
 
-class KeyboardBehavior
+final class KeyboardBehavior
   KeyboardBehavior copyWith({AlternatePopupOrientation? alternatePopupOrientation, Duration? longPressDuration, KeyShapeHitPolicy? shapeHitPolicy, Object? alternateSlideThreshold = _unset, Object? showPressPopups = _unset, bool? enableAlternateSlide, bool? enableFocusNavigation, bool? enableKeyPressAnimation, bool? enableSpacebarTrackpad, bool? isDimmedOnAlternatePopup, bool? showKeyCaptions, bool? showKeyHints})
   const new({AlternatePopupOrientation alternatePopupOrientation = AlternatePopupOrientation.horizontal, Duration longPressDuration = defaultLongPressDuration, KeyShapeHitPolicy shapeHitPolicy = KeyShapeHitPolicy.nearest, bool enableAlternateSlide = true, bool enableFocusNavigation = false, bool enableKeyPressAnimation = true, bool enableSpacebarTrackpad = true, bool isDimmedOnAlternatePopup = true, bool showKeyCaptions = true, bool showKeyHints = true, bool? showPressPopups, double? alternateSlideThreshold})
   final AlternatePopupOrientation alternatePopupOrientation
@@ -861,7 +881,7 @@ class KeyboardBehavior
   final double? alternateSlideThreshold
   static const Duration defaultLongPressDuration
 
-class KeyboardBoardTheme
+final class KeyboardBoardTheme
   KeyboardBoardTheme copyWith({Color? backgroundColor, EdgeInsets? padding, KeyboardCaseTheme? caseTheme, Object? outerBackgroundColor = _unset})
   const new({Color? outerBackgroundColor, EdgeInsets padding = EdgeInsets.zero, KeyboardCaseTheme caseTheme = const KeyboardCaseTheme(), required Color backgroundColor})
   final Color backgroundColor
@@ -871,10 +891,11 @@ class KeyboardBoardTheme
   static KeyboardBoardTheme lerp(KeyboardBoardTheme a, KeyboardBoardTheme b, double t)
 
 enum KeyboardCaseFit
+  may grow: a switch needs a default
   value keys
   value width
 
-class KeyboardCaseTheme
+final class KeyboardCaseTheme
   KeyboardCaseTheme copyWith({EdgeInsets? padding, Object? decoration = _unset, Object? fit = _unset, Object? plate = _unset})
   const new({Decoration? decoration, Decoration? plate, EdgeInsets padding = EdgeInsets.zero, KeyboardCaseFit? fit})
   factory new.physical({Brightness brightness = Brightness.light, Color? color, EdgeInsets padding = const EdgeInsets.all(14), KeyboardCaseFit? fit})
@@ -896,7 +917,7 @@ abstract interface class KeyboardFeedback
   static KeyboardFeedback all(List<KeyboardFeedback> parts)
   static const KeyboardFeedback none
 
-class KeyboardFeedbackEvent
+final class KeyboardFeedbackEvent
   KeyboardFeedbackEvent copyWith({KeyBinding? key, KeyboardFeedbackType? type, KeyboardSensor? sensor, String? sensorId, bool? isObscured, int? count})
   const new(KeyboardFeedbackType type, {KeyBinding? key, KeyboardSensor? sensor, String? sensorId, bool isObscured = false, int count = 1})
   final KeyBinding? key
@@ -906,7 +927,7 @@ class KeyboardFeedbackEvent
   final bool isObscured
   final int count
 
-class KeyboardFeedbackSettings
+final class KeyboardFeedbackSettings
   KeyboardFeedback toFeedback({KeyboardFeedback haptics = const KeyboardHapticFeedback(), KeyboardFeedback sounds = const SystemSoundFeedback()})
   KeyboardFeedbackSettings copyWith({bool? enableHaptics, bool? enableSensorFeedback, bool? enableSounds})
   Map<String, Object?> toJson()
@@ -917,6 +938,7 @@ class KeyboardFeedbackSettings
   final bool enableSounds
 
 enum KeyboardFeedbackType
+  may grow: a switch needs a default
   value press
   value release
   value longPress
@@ -928,7 +950,7 @@ enum KeyboardFeedbackType
   value gesture
   value limit
 
-class KeyboardFocusTheme
+final class KeyboardFocusTheme
   KeyboardFocusTheme copyWith({BorderSide? border, Color? highlightColor, Color? keyColor, TextStyle? textStyle, double? scale})
   const new({BorderSide? border, Color? highlightColor, Color? keyColor, TextStyle? textStyle, double? scale})
   final BorderSide? border
@@ -938,14 +960,14 @@ class KeyboardFocusTheme
   final double? scale
   static KeyboardFocusTheme? lerp(KeyboardFocusTheme? a, KeyboardFocusTheme? b, double t)
 
-class KeyboardFooter extends StatelessWidget
+final class KeyboardFooter extends StatelessWidget
   Widget build(BuildContext context)
   const new({Key? key, List<KeyboardToolbarItem> leading = const [], List<KeyboardToolbarItem> trailing = const []})
   final List<KeyboardToolbarItem> leading
   final List<KeyboardToolbarItem> trailing
   static KeyboardFooter? forPlatform(TargetPlatform platform, {KeyboardStrings strings = KeyboardStrings.english, void Function()? onSwitchKeyboard})
 
-class KeyboardHapticFeedback implements KeyboardFeedback
+final class KeyboardHapticFeedback implements KeyboardFeedback
   KeyboardHapticType hapticFor(KeyboardFeedbackEvent event)
   const new({KeyboardHapticType alternateHover = KeyboardHapticType.selection, KeyboardHapticType backspaceRepeat = KeyboardHapticType.selection, KeyboardHapticType cursorMove = KeyboardHapticType.selection, KeyboardHapticType deleteWord = KeyboardHapticType.medium, KeyboardHapticType detent = KeyboardHapticType.selection, KeyboardHapticType gesture = KeyboardHapticType.medium, KeyboardHapticType limit = KeyboardHapticType.selection, KeyboardHapticType longPress = KeyboardHapticType.medium, KeyboardHapticType modifierPress = KeyboardHapticType.heavy, KeyboardHapticType press = KeyboardHapticType.key})
   final KeyboardHapticType alternateHover
@@ -962,6 +984,7 @@ class KeyboardHapticFeedback implements KeyboardFeedback
   void perform(KeyboardFeedbackEvent event)
 
 enum KeyboardHapticType
+  may grow: a switch needs a default
   value none
   value key
   value light
@@ -1035,11 +1058,12 @@ abstract final class KeyboardIcons
   static const IconData undo
 
 enum KeyboardInteraction
+  may grow: a switch needs a default
   value typing
   value select
   value display
 
-class KeyboardLanguage
+final class KeyboardLanguage
   KeyboardLanguage copyWith({List<InputStage> Function()? createInputStages, List<String>? locales, Map<String, String>? accents, Object? dateTimeKeymap = _unset, Object? digitPadKeymap = _unset, Object? emailKeymap = _unset, Object? letters = _unset, Object? nativeName = _unset, Object? numericKeymap = _unset, Object? passwordKeymap = _unset, Object? phoneKeymap = _unset, Object? signedKeymap = _unset, Object? strings = _unset, Object? textKeymap = _unset, Object? urlKeymap = _unset, String? alphabet, String? id, String? name, TextDirection? direction})
   Keymap? get resolvedTextKeymap
   const new({KeyboardStrings? strings, Keymap? dateTimeKeymap, Keymap? digitPadKeymap, Keymap? emailKeymap, Keymap? numericKeymap, Keymap? passwordKeymap, Keymap? phoneKeymap, Keymap? signedKeymap, Keymap? textKeymap, Keymap? urlKeymap, LetterKeymap? letters, List<InputStage> Function() createInputStages = _noInputStages, List<String> locales = const [], Map<String, String> accents = const {}, String alphabet = '', String? nativeName, TextDirection direction = TextDirection.ltr, required String id, required String name})
@@ -1064,7 +1088,7 @@ class KeyboardLanguage
   final TextDirection direction
   static final KeyboardLanguage usEnglish
 
-class KeyboardLanguageRegistry
+final class KeyboardLanguageRegistry
   KeyboardLanguage resolve(List<Locale> preferred)
   KeyboardLanguage? byId(String? id)
   KeyboardLanguage? match(List<Locale> preferred)
@@ -1072,7 +1096,7 @@ class KeyboardLanguageRegistry
   final List<KeyboardLanguage> languages
   new(Iterable<KeyboardLanguage> languages, {KeyboardLanguage? fallback})
 
-class KeyboardLayer
+final class KeyboardLayer
   KeyboardLayer copyWith({Map<String, KeyBinding>? bindings, Map<String, SensorBinding>? sensorBindings, String? layoutId, String? name, bool? showKeyHints})
   KeyboardLayer mapBindings(KeyBinding Function(String, KeyBinding) transform)
   KeyboardLayer withBinding(String slotId, KeyBinding? binding)
@@ -1085,7 +1109,7 @@ class KeyboardLayer
   final String? layoutId
   final bool showKeyHints
 
-class KeyboardLayout
+final class KeyboardLayout
   Iterable<String> get keyIds
   Iterable<String> get sensorIds
   KeyboardLayout copyWith({LayoutNode? pinnedRoot, LayoutNode? root, List<FloatingSensor>? floatingSensors, Map<String, PhysicalKeyboardKey>? physicalKeys, String? id})
@@ -1103,7 +1127,7 @@ class KeyboardLayout
   final String id
   void validate()
 
-class KeyboardLeds
+final class KeyboardLeds
   const new({bool isCapsLock = false, bool isCompose = false, bool isKana = false, bool isNumLock = false, bool isScrollLock = false})
   final bool isCapsLock
   final bool isCompose
@@ -1111,7 +1135,7 @@ class KeyboardLeds
   final bool isNumLock
   final bool isScrollLock
 
-class KeyboardMarkTheme
+final class KeyboardMarkTheme
   KeyStyle styleFor(KeyMarkKind kind)
   KeyboardMarkTheme copyWith({KeyStyle? muted, KeyStyle? selected, KeyStyle? success, KeyStyle? warning})
   const new({required KeyStyle muted, required KeyStyle selected, required KeyStyle success, required KeyStyle warning})
@@ -1121,7 +1145,7 @@ class KeyboardMarkTheme
   final KeyStyle warning
   static KeyboardMarkTheme? lerp(KeyboardMarkTheme? a, KeyboardMarkTheme? b, double t)
 
-class KeyboardMaterialColors
+final class KeyboardMaterialColors
   const new({required Color onPrimary, required Color onSecondaryContainer, required Color onSurface, required Color onSurfaceVariant, required Color outline, required Color primary, required Color secondaryContainer, required Color surfaceContainer, required Color surfaceContainerHigh, required Color surfaceContainerHighest, required Color surfaceContainerLow, required Color surfaceContainerLowest})
   final Color onPrimary
   final Color onSecondaryContainer
@@ -1136,7 +1160,7 @@ class KeyboardMaterialColors
   final Color surfaceContainerLow
   final Color surfaceContainerLowest
 
-class KeyboardMotionTheme
+final class KeyboardMotionTheme
   KeyboardMotionTheme copyWith({Curve? showCurve, Duration? alternatePopupDuration, Duration? barColorDuration, Duration? keyAreaDuration, Duration? keyPressDuration, Duration? keyReleaseDuration, Duration? keySlideDuration, Duration? keySlideReturnDuration, Duration? panelCloseDuration, Duration? panelOpenDuration, Duration? popupShowDuration, Duration? showDuration, Duration? suggestionSwapDuration, double? keyPressDepth})
   const new({Curve? showCurve, Duration? alternatePopupDuration, Duration? barColorDuration, Duration? keyAreaDuration, Duration? keyPressDuration, Duration? keyReleaseDuration, Duration? keySlideDuration, Duration? keySlideReturnDuration, Duration? panelCloseDuration, Duration? panelOpenDuration, Duration? popupShowDuration, Duration? showDuration, Duration? suggestionSwapDuration, double? keyPressDepth})
   final Curve? showCurve
@@ -1156,11 +1180,12 @@ class KeyboardMotionTheme
   static KeyboardMotionTheme? lerp(KeyboardMotionTheme? a, KeyboardMotionTheme? b, double t)
 
 enum KeyboardOutput
+  may grow: a switch needs a default
   value textInput
   value emulatedDevices
   value both
 
-class KeyboardPanel
+final class KeyboardPanel
   const new({String Function(KeyboardStrings)? semanticLabelBuilder, String? keyLayerName, String? semanticLabel, bool showToolbar = true, double? headerHeight, required Widget Function(BuildContext, KeyboardPanelContext) builder})
   final String Function(KeyboardStrings)? semanticLabelBuilder
   final String? keyLayerName
@@ -1171,7 +1196,7 @@ class KeyboardPanel
 
 typedef KeyboardPanelBuilder = Widget Function(BuildContext, KeyboardPanelContext)
 
-class KeyboardPanelContext
+final class KeyboardPanelContext
   TextTarget? get redirectedTextTarget
   const new({required KeyboardStrings strings, required KeyboardTheme theme, required LayeredKeyboardController controller, required String panelId, required double scaleFactor})
   final KeyboardStrings strings
@@ -1183,7 +1208,7 @@ class KeyboardPanelContext
   void redirectTextTo(TextTarget? target)
   void tap(KeyBinding binding, {KeyAlternate? alternate, KeyboardAction? actionOverride})
 
-class KeyboardPanelController extends ChangeNotifier
+final class KeyboardPanelController extends ChangeNotifier
   List<String> get stack
   String? get topPanelId
   bool get hasOpenPanel
@@ -1194,7 +1219,7 @@ class KeyboardPanelController extends ChangeNotifier
   void replaceTop(String panelId)
   void setBackHandler(String panelId, bool Function()? handler)
 
-class KeyboardPanelHeader extends StatelessWidget
+final class KeyboardPanelHeader extends StatelessWidget
   Widget build(BuildContext context)
   const new({IconData backIcon = KeyboardIcons.arrowBack, Key? key, List<Widget> children = const [], String backSemanticLabel = 'Back', String? title, required void Function() onBack})
   final IconData backIcon
@@ -1212,7 +1237,7 @@ abstract final class KeyboardPanelIds
   static const String menu
   static const String textEditing
 
-class KeyboardPopupTheme
+final class KeyboardPopupTheme
   KeyboardPopupTheme copyWith({BorderRadiusGeometry? borderRadius, Color? backgroundColor, Color? highlightColor, Color? highlightTextColor, Color? textColor, TextStyle? textStyle, bool? shouldHighlightSourceKey, double? backdropBlur, double? gapAboveKey, double? itemScale, double? minItemSize, double? padding, double? screenMargin})
   const new({BorderRadiusGeometry? borderRadius, Color? backgroundColor, Color? highlightColor, Color? highlightTextColor, Color? textColor, TextStyle? textStyle, bool? shouldHighlightSourceKey, double? backdropBlur, double? gapAboveKey, double? itemScale, double? minItemSize, double? padding, double? screenMargin})
   final BorderRadiusGeometry? borderRadius
@@ -1230,7 +1255,7 @@ class KeyboardPopupTheme
   final double? screenMargin
   static KeyboardPopupTheme? lerp(KeyboardPopupTheme? a, KeyboardPopupTheme? b, double t)
 
-class KeyboardRepeatConfig
+final class KeyboardRepeatConfig
   const new({Duration initialDelay = const Duration(milliseconds: 300), Duration intervalStep = const Duration(milliseconds: 5), Duration minInterval = const Duration(milliseconds: 30), Duration startInterval = const Duration(milliseconds: 80), int rampTicks = 10})
   final Duration initialDelay
   final Duration intervalStep
@@ -1239,7 +1264,7 @@ class KeyboardRepeatConfig
   final int rampTicks
 
 sealed class KeyboardSensor
-  closed: a switch needs no default
+  may grow: a switch needs a default
   String? get label
   String? get pressKeyId
   abstract String get defaultSemanticLabel
@@ -1248,7 +1273,7 @@ sealed class KeyboardSensor
   final String? semanticLabel
   void validate()
 
-class KeyboardSensorTheme
+final class KeyboardSensorTheme
   KeyboardSensorTheme copyWith({BorderRadiusGeometry? borderRadius, BorderSide? border, Color? accentColor, Color? backgroundColor, Color? controlColor, Color? markColor, Color? onAccentColor, Color? pressedColor, Color? trackColor})
   const new({BorderRadiusGeometry? borderRadius, BorderSide? border, Color? accentColor, Color? backgroundColor, Color? controlColor, Color? markColor, Color? onAccentColor, Color? pressedColor, Color? trackColor})
   final BorderRadiusGeometry? borderRadius
@@ -1263,12 +1288,12 @@ class KeyboardSensorTheme
   static KeyboardSensorTheme lerp(KeyboardSensorTheme? a, KeyboardSensorTheme? b, double t)
 
 sealed class KeyboardSizing
-  closed: a switch needs no default
+  may grow: a switch needs a default
   const factory new.stretched({double baseWidth, double maxScale, double maxWidth, double minScale, double minWidth, double? bodyUnits, double? height, double? width})
   const factory new.units({KeyboardUnitOverflow overflow, double maxUnitSize, double minUnitSize, double spacing, double unitAspectRatio, double? unitSize})
   const new()
 
-class KeyboardStrings
+final class KeyboardStrings
   Map<String, String> toMap()
   const new({String add = 'Add', String addFromClipboard = 'Add from clipboard', String addToClipboard = 'Add to clipboard', String appearance = 'Appearance', String back = 'Back', String backspace = 'Backspace', String cancel = 'Cancel', String capsLockOff = 'Caps Lock off', String capsLockOn = 'Caps Lock on', String clearSearch = 'Clear search', String clipboard = 'Clipboard', String clipboardKeepsForHour = 'Keeps what you copy with this keyboard for an hour', String closeAppearance = 'Close appearance', String closeClipboardPanel = 'Close clipboard panel', String closeMenu = 'Close menu', String closeSelection = 'Close selection', String copy = 'Copy', String delete = 'Delete', String deletePreviousWord = 'Delete previous word', String deleteSelectedItems = 'Delete selected items', String editClipboard = 'Edit clipboard', String emoji = 'Emoji', String emoticons = 'Emoticons', String field = 'Field', String floating = 'Floating', String followSystem = 'Follow system', String fonts = 'Fonts', String hideKeyboard = 'Hide keyboard', String icons = 'Icons', String languages = 'Languages', String layer = 'layer', String menu = 'Menu', String moveCursorDown = 'Move cursor down', String moveCursorLeft = 'Move cursor left', String moveCursorRight = 'Move cursor right', String moveCursorUp = 'Move cursor up', String moveToEndOfLine = 'Move to end of line', String moveToStartOfLine = 'Move to start of line', String muted = 'muted', String noCopiedTextYet = 'No copied text yet', String oneHanded = 'One-handed', String page = 'Page', String panel = 'Panel', String panelClosed = 'panel closed', String panelOpened = 'panel opened', String paste = 'Paste', String pin = 'Pin', String pinSelectedItems = 'Pin selected items', String pinned = 'Pinned', String privateCopiesNotKept = 'Private mode is on: copies are not kept here', String privateMode = 'Private mode', String recent = 'Recent', String redo = 'Redo', String resize = 'Resize', String returnToLetters = 'Return to letters', String save = 'Save', String saveClipboardEntry = 'Save clipboard entry', String search = 'Search', String searchEmoji = 'Search emoji', String select = 'Select', String selectAll = 'Select all', String selectGroup = 'Select group', String selectItems = 'Select items', String selected = 'selected', String tested = 'tested', String textEditing = 'Text editing', String themes = 'Themes', String turnClipboardOff = 'Turn clipboard off', String turnClipboardOn = 'Turn clipboard on', String turnOn = 'Turn on', String turnOnClipboard = 'Turn on clipboard', String undo = 'Undo', String unpin = 'Unpin', String unpinSelectedItems = 'Unpin selected items', String useDeviceKeyboard = 'Use device keyboard', String warning = 'warning'})
   final String add
@@ -1349,7 +1374,7 @@ class KeyboardStrings
   final String warning
   static const KeyboardStrings english
 
-class KeyboardSuggestionTheme
+final class KeyboardSuggestionTheme
   KeyboardSuggestionTheme copyWith({BorderRadiusGeometry? borderRadius, Color? backgroundColor, Color? emphasisBackgroundColor, Color? emphasisTextColor, Color? textColor, TextStyle? emphasisTextStyle, TextStyle? textStyle})
   const new({BorderRadiusGeometry? borderRadius, Color? backgroundColor, Color? emphasisBackgroundColor, Color? emphasisTextColor, Color? textColor, TextStyle? emphasisTextStyle, TextStyle? textStyle})
   final BorderRadiusGeometry? borderRadius
@@ -1361,12 +1386,12 @@ class KeyboardSuggestionTheme
   final TextStyle? textStyle
   static KeyboardSuggestionTheme? lerp(KeyboardSuggestionTheme? a, KeyboardSuggestionTheme? b, double t)
 
-class KeyboardTextAttachment
+final class KeyboardTextAttachment
   final InputComposer composer
   void detach()
   void setLanguage(KeyboardLanguage? language)
 
-class KeyboardTheme
+final class KeyboardTheme
   Color get effectiveActionKeyActiveColor
   Color get effectiveModifierActiveColor
   KeyGroupTheme get effectiveKeyGroup
@@ -1438,12 +1463,12 @@ class KeyboardTheme
   static const KeyboardTheme windowsDark
   static const KeyboardTheme windowsLight
 
-abstract class KeyboardThemeExtension<T extends KeyboardThemeExtension<T>>
+abstract base class KeyboardThemeExtension<T extends KeyboardThemeExtension<T>>
   abstract T copyWith()
   abstract T lerp(T other, double t)
   const new()
 
-class KeyboardToolbar extends StatelessWidget
+final class KeyboardToolbar extends StatelessWidget
   Widget build(BuildContext context)
   const new({Key? key, List<KeyboardToolbarItem> items = const [], List<KeyboardToolbarItem> leadingItems = const [], List<KeyboardToolbarItem> trailingItems = const [], List<KeyboardToolbarTab> tabs = const [], double height = defaultHeight})
   final List<KeyboardToolbarItem> items
@@ -1453,7 +1478,7 @@ class KeyboardToolbar extends StatelessWidget
   final double height
   static const double defaultHeight
 
-class KeyboardToolbarItem
+final class KeyboardToolbarItem
   const new({IconData? icon, KeyboardAction? action, String? label, String? semanticLabel, bool isEnabled = true, bool isProminent = false, bool isSelected = false, double fill = 0, void Function()? onPressed})
   factory new.privateMode(LayeredKeyboardController controller, {String? semanticLabel})
   final IconData? icon
@@ -1466,7 +1491,7 @@ class KeyboardToolbarItem
   final double fill
   final void Function()? onPressed
 
-class KeyboardToolbarTab
+final class KeyboardToolbarTab
   const new.keymap(Keymap keymap, {IconData? icon, String? label, String? semanticLabel})
   const new.layer(String layerName, {IconData? icon, String? label, String? semanticLabel})
   final IconData? icon
@@ -1476,10 +1501,11 @@ class KeyboardToolbarTab
   final String? semanticLabel
 
 enum KeyboardUnitOverflow
+  may grow: a switch needs a default
   value scale
   value scroll
 
-class KeycapColors
+final class KeycapColors
   KeycapColors copyWith({Color? key, Color? legend, Color? pressed, Color? rim})
   const new({required Color key, required Color legend, required Color pressed, required Color rim})
   final Color key
@@ -1488,14 +1514,14 @@ class KeycapColors
   final Color rim
   static KeycapColors? lerp(KeycapColors? a, KeycapColors? b, double t)
 
-class KeycapGeometry
+final class KeycapGeometry
   const new({required Path face, required Path outline, required Rect frontLegendBounds, required Rect legendBounds})
   final Path face
   final Path outline
   final Rect frontLegendBounds
   final Rect legendBounds
 
-class KeycapState
+final class KeycapState
   KeycapState copyWith({bool? isActive, bool? isFocused, bool? isHovered, bool? isMarked, double? press, double? scale})
   const new({bool isActive = false, bool isFocused = false, bool isHovered = false, bool isMarked = false, double press = 0, double scale = 1})
   final bool isActive
@@ -1507,7 +1533,7 @@ class KeycapState
   static const KeycapState resting
 
 sealed class KeycapStyle
-  closed: a switch needs no default
+  may grow: a switch needs a default
   KeycapGeometry geometry(Path outline, Rect bounds)
   KeycapStyle lerpTo(KeycapStyle other, double t)
   Offset pressOffset(Size size, double press)
@@ -1518,7 +1544,7 @@ sealed class KeycapStyle
   const new()
   static KeycapStyle lerp(KeycapStyle? a, KeycapStyle? b, double t)
 
-class Keymap
+final class Keymap
   Iterable<String> get layerNames
   Iterable<String> keyIdsWhere(bool Function(KeyBinding) test, {String? layerName})
   KeyboardLayer get defaultLayer
@@ -1552,7 +1578,7 @@ class Keymap
 
 typedef KeymapResolver = Keymap Function(TextInputConfiguration, KeyboardLanguage)
 
-class KeymapView extends StatefulWidget
+final class KeymapView extends StatefulWidget
   State<KeymapView> createState()
   final KeyMarks? marks
   final KeyboardInteraction interaction
@@ -1567,6 +1593,7 @@ class KeymapView extends StatefulWidget
   new({Key? key, KeyMarks? marks, KeyboardInteraction interaction = KeyboardInteraction.display, KeyboardSizing sizing = const KeyboardSizing.units(), KeyboardStrings? strings, KeyboardTheme? theme, LayeredKeyboardController? controller, String? layerName, required Keymap keymap, void Function(KeyGroupSelection)? onGroupSelected, void Function(KeySelection)? onKeySelected})
 
 enum KnobMotion
+  may grow: a switch needs a default
   value automatic
   value turn
   value drag
@@ -1590,7 +1617,7 @@ final class LayerToAction extends KeyboardAction
 final class LayerToggleAction extends KeyboardAction
   final String layerName
 
-class LayeredKeyboard extends StatefulWidget
+final class LayeredKeyboard extends StatefulWidget
   State<LayeredKeyboard> createState()
   const new({IconData Function(IconData)? iconResolver, Key? key, KeyMarks? marks, KeyboardBehavior behavior = const KeyboardBehavior(), KeyboardFeedback? feedback, KeyboardInteraction interaction = KeyboardInteraction.typing, KeyboardSizing sizing = const KeyboardSizing.stretched(), KeyboardStrings? strings, KeyboardTheme? theme, Map<String, KeyboardPanel> panels = const {}, Object? tapRegionGroupId, String Function(KeyBinding, {required bool isCapsLocked, required bool isShifted})? semanticLabelBuilder, String? spacebarLabel, String? textInputActionLabel, SuggestionProvider? suggestionProvider, TextInputAction? textInputAction, TextTarget? suggestionTarget, Widget Function(BuildContext, KeyBinding, Widget)? keyBuilder, Widget Function(BuildContext, PressPopupDetails)? pressPopupBuilder, Widget? footer, Widget? toolbar, bool isVisible = true, bool shouldRevealCursor = true, required LayeredKeyboardController controller, void Function(KeyGroupSelection)? onGroupSelected, void Function(KeySelection)? onKeySelected})
   final IconData Function(IconData)? iconResolver
@@ -1619,7 +1646,7 @@ class LayeredKeyboard extends StatefulWidget
   final void Function(KeyGroupSelection)? onGroupSelected
   final void Function(KeySelection)? onKeySelected
 
-class LayeredKeyboardController extends ChangeNotifier
+final class LayeredKeyboardController extends ChangeNotifier
   DeviceOutput? get deviceOutput
   Duration get minimumTapDuration
   Duration get shiftDoubleTapTimeout
@@ -1684,7 +1711,7 @@ class LayeredKeyboardController extends ChangeNotifier
   void tapBinding(KeyBinding key, {KeyAlternate? alternate, KeyboardAction? actionOverride})
   void toggleLayer(String layerName)
 
-class LayeredKeyboardEvent
+final class LayeredKeyboardEvent
   KeyboardAction get effectiveAction
   bool get isActivation
   const new({KeyAlternate? alternate, KeyboardAction? actionOverride, Set<ModifierType> modifiers = const {}, String? character, bool isCapsLocked = false, bool isShifted = false, required KeyBinding binding, required LayeredKeyboardEventType type, required String layerName})
@@ -1699,13 +1726,14 @@ class LayeredKeyboardEvent
   final bool isShifted
 
 enum LayeredKeyboardEventType
+  may grow: a switch needs a default
   value keyDown
   value keyUp
   value keyTap
   value keyLongPress
   value keyRepeat
 
-class LayeredKeyboardInput extends StatefulWidget
+final class LayeredKeyboardInput extends StatefulWidget
   State<LayeredKeyboardInput> createState()
   const new({ClipboardHistory? clipboardHistory, InputComposer? composer, Key? key, KeyMarks? marks, KeyboardBehavior? behavior, KeyboardFeedback feedback = const KeyboardHapticFeedback(), KeyboardInteraction interaction = KeyboardInteraction.typing, KeyboardLanguage? language, KeyboardLanguageRegistry? languages, KeyboardSizing? sizing, KeyboardTheme? theme, Keymap Function(TextInputConfiguration, KeyboardLanguage) resolveKeymap = standard, LayeredKeyboardController? controller, Map<String, KeyboardPanel> panels = const {}, SuggestionProvider? suggestionProvider, Widget Function(BuildContext, LayeredKeyboardInputDetails) keyboardBuilder = defaultKeyboardBuilder, Widget Function(BuildContext, void Function())? switchBarBuilder, Widget? footer, Widget? toolbar, bool Function(LayeredKeyboardEvent, LayeredKeyboardInputDetails)? onKey, bool enableDpadTyping = false, bool isEnabled = true, bool showSwitchBar = true, required Widget child, void Function(KeyGroupSelection)? onGroupSelected, void Function(KeySelection)? onKeySelected, void Function(bool)? onEnabledChanged})
   final ClipboardHistory? clipboardHistory
@@ -1741,7 +1769,7 @@ class LayeredKeyboardInput extends StatefulWidget
 
 typedef LayeredKeyboardInputBuilder = Widget Function(BuildContext, LayeredKeyboardInputDetails)
 
-class LayeredKeyboardInputDetails
+final class LayeredKeyboardInputDetails
   const new({KeyMarks? marks, KeyboardBehavior? behavior, KeyboardFeedback feedback = const KeyboardHapticFeedback(), KeyboardInteraction interaction = KeyboardInteraction.typing, KeyboardLanguageRegistry? languages, KeyboardSizing? sizing, KeyboardTheme? theme, LayeredKeyboardInputOptions? options, Map<String, KeyboardPanel> panels = const {}, SuggestionProvider? suggestionProvider, TextTarget? textTarget, Widget? footer, Widget? toolbar, required KeyboardLanguage language, required KeyboardStrings strings, required LayeredKeyboardController controller, required TextInputConfiguration configuration, required void Function() hideKeyboard, void Function()? switchToSystemKeyboard, void Function(KeyGroupSelection)? onGroupSelected, void Function(KeySelection)? onKeySelected})
   final KeyMarks? marks
   final KeyboardBehavior? behavior
@@ -1774,7 +1802,7 @@ abstract interface class LayeredKeyboardInputHandle
   abstract void hideKeyboard()
   abstract void showKeyboard()
 
-class LayeredKeyboardInputOptions extends StatefulWidget
+final class LayeredKeyboardInputOptions extends StatefulWidget
   State<LayeredKeyboardInputOptions> createState()
   const new({IconData Function(IconData)? iconResolver, Key? key, KeyboardLanguage? language, KeyboardStrings? strings, Keymap? keymap, bool isPrivate = false, required Widget child})
   const new.system({Key? key, bool isPrivate = false, required Widget child})
@@ -1786,7 +1814,7 @@ class LayeredKeyboardInputOptions extends StatefulWidget
   final bool isPrivate
   final bool useSystemKeyboard
 
-class LayeredKeyboardKey extends StatefulWidget
+final class LayeredKeyboardKey extends StatefulWidget
   State<LayeredKeyboardKey> createState()
   const new({Key? key, KeyboardTheme? theme, String? slotId, bool showHint = true, required KeyBinding binding})
   final KeyBinding binding
@@ -1796,7 +1824,7 @@ class LayeredKeyboardKey extends StatefulWidget
 
 typedef LayeredKeyboardKeyHandler = bool Function(LayeredKeyboardEvent, LayeredKeyboardInputDetails)
 
-class LayeredKeyboardOverlay extends StatelessWidget
+final class LayeredKeyboardOverlay extends StatelessWidget
   Widget build(BuildContext context)
   const new({IconData Function(IconData)? iconResolver, Key? key, KeyMarks? marks, KeyboardBehavior behavior = const KeyboardBehavior(), KeyboardFeedback? feedback, KeyboardInteraction interaction = KeyboardInteraction.typing, KeyboardStrings? strings, KeyboardTheme? theme, Object? tapRegionGroupId, String Function(KeyBinding, {required bool isCapsLocked, required bool isShifted})? semanticLabelBuilder, Widget Function(BuildContext, PressPopupDetails)? pressPopupBuilder, double scaleFactor = 1, required LayeredKeyboardController controller, required Widget child, void Function(KeyGroupSelection)? onGroupSelected, void Function(KeySelection)? onKeySelected})
   final IconData Function(IconData)? iconResolver
@@ -1815,7 +1843,7 @@ class LayeredKeyboardOverlay extends StatelessWidget
   final void Function(KeyGroupSelection)? onGroupSelected
   final void Function(KeySelection)? onKeySelected
 
-class LayeredKeyboardScope extends InheritedWidget
+final class LayeredKeyboardScope extends InheritedWidget
   IconData resolveIcon(IconData icon)
   bool updateShouldNotify(LayeredKeyboardScope oldWidget)
   final AlternatePopupOrientation alternatePopupOrientation
@@ -1852,7 +1880,7 @@ abstract final class LayeredKeyboardWidgetKeys
   static const ValueKey<String> radialMenu
   static const ValueKey<String> sourceKeyHighlight
 
-class LayoutChild
+final class LayoutChild
   bool get isFlex
   const new.fixed(LayoutNode node, double? units)
   const new.flex(LayoutNode node, double? flex)
@@ -1862,7 +1890,7 @@ class LayoutChild
   final double? units
 
 sealed class LayoutNode
-  closed: a switch needs no default
+  may grow: a switch needs a default
   abstract double get intrinsicUnits
   const new()
 
@@ -1872,13 +1900,13 @@ final class LeftStickMotionBinding extends MotionBinding
 final class LeftTriggerMotionBinding extends MotionBinding
   const new({String? label})
 
-class LetterKey
+final class LetterKey
   const new(String character, {List<String> alternates = const [], String? shifted})
   final List<String> alternates
   final String character
   final String? shifted
 
-class LetterKeymap
+final class LetterKeymap
   Keymap build({bool hasEmojiKey = false, bool hasNumberRow = false})
   List<List<RowItem>> buildRows({bool hasEmojiKey = false, bool hasNumberRow = false})
   const new({KeyBinding? comma, KeyBinding? period, KeyboardLayer? symbols, KeyboardLayer? symbolsAlt, bool hasShiftKey = true, bool showDigitHints = true, required List<List<LetterKey>> rows, required String name})
@@ -1899,6 +1927,7 @@ final class MacroSequenceAction extends KeyboardAction
   final List<KeyboardAction> actions
 
 enum MiddleButtonScrolling
+  may grow: a switch needs a default
   value onDevice
   value byTarget
 
@@ -1918,13 +1947,14 @@ final class ModifierAction extends KeyboardAction
   final ModifierType type
 
 enum ModifierType
+  may grow: a switch needs a default
   value ctrl
   value alt
   value meta
   value shift
 
 sealed class MotionBinding extends SensorBinding
-  closed: a switch needs no default
+  may grow: a switch needs a default
   const factory new.axes({AuxiliaryAxis? x, AuxiliaryAxis? y, String? label})
   const factory new.axis(AuxiliaryAxis axis, {String? label})
   const factory new.leftStick({String? label})
@@ -1936,6 +1966,7 @@ sealed class MotionBinding extends SensorBinding
   const new({String? label})
 
 enum MouseButton
+  may grow: a switch needs a default
   value left
   value right
   value middle
@@ -1953,7 +1984,7 @@ final class MouseMotionBinding extends MotionBinding
 final class MultiTapAction extends KeyboardAction
   final List<String> characters
 
-class MultiTapPending
+final class MultiTapPending
   final KeyBinding key
   final List<String> characters
   final String layerName
@@ -1970,7 +2001,7 @@ class MultiTapPending
   var bool allowPeriod
   var int index
 
-class MultiTapStage
+final class MultiTapStage
   MultiTapPending? get pending
   MultiTapPending? takePending()
   bool get hasPending
@@ -2039,6 +2070,7 @@ abstract final class PhoneKeymap
   static final Keymap standard
 
 enum PhysicalKeyLookup
+  closed: a switch needs no default
   value layoutOnly
   value layoutThenBindings
   value bindingsOnly
@@ -2050,14 +2082,14 @@ final class PlateKeyGroupOutline extends KeyGroupOutline
   final KeyShape shape
   final double padding
 
-class PointerAcceleration
+final class PointerAcceleration
   const new({double maxGain = 2, double threshold = 600})
   double gainFor(double speed)
   final double maxGain
   final double threshold
   void validate()
 
-class PointingStickCurve
+final class PointingStickCurve
   const new({double deadZone = 1.5, double maxSpeed = 1500, double plateauEnd = 6, double plateauSpeed = 60, double rampEnd = 40, double rampExponent = 1.6})
   double speedFor(double force)
   final double deadZone
@@ -2072,6 +2104,7 @@ class PointingStickCurve
   void validate()
 
 enum PointingStickPlacement
+  may grow: a switch needs a default
   value ghvb
   value fgcv
   value gv
@@ -2103,7 +2136,7 @@ final class PolygonKeyShape extends KeyShape
 
 typedef PressPopupBuilder = Widget Function(BuildContext, PressPopupDetails)
 
-class PressPopupDetails
+final class PressPopupDetails
   const new({required KeyboardTheme theme, required Rect keyRect, required String label, required bool isUpperCase, required double scaleFactor})
   final KeyboardTheme theme
   final Rect keyRect
@@ -2119,7 +2152,7 @@ final class RadialMenuBinding extends SensorBinding
   static const int maxItems
   void validate()
 
-class RadialMenuItem
+final class RadialMenuItem
   IconData? get effectiveIcon
   String get displayLabel
   String get effectiveSemanticLabel
@@ -2181,7 +2214,8 @@ final class RowGap implements RowItem
   const new({double flex = 1.0})
   final double flex
 
-abstract interface class RowItem
+sealed class RowItem
+  may grow: a switch needs a default
 
 final class RowNode extends LayoutNode
   const new(List<LayoutChild> children)
@@ -2237,7 +2271,7 @@ final class SculptedKeycap extends KeycapStyle
 final class SelectAllAction extends KeyboardAction
 
 sealed class SensorBinding
-  closed: a switch needs no default
+  may grow: a switch needs a default
   Iterable<KeyboardAction> get actions
   SensorBinding over(SensorBinding lower)
   const factory new.none()
@@ -2246,11 +2280,11 @@ sealed class SensorBinding
   void validate()
 
 sealed class SensorEvent
-  closed: a switch needs no default
+  may grow: a switch needs a default
   const new(String sensorId)
   final String sensorId
 
-class SensorGeometry
+final class SensorGeometry
   Offset get center
   Offset toBody(Offset point)
   Offset toLocal(Offset point)
@@ -2305,10 +2339,11 @@ final class StepBinding extends SensorBinding
   final KeyboardAction increase
 
 enum StickOrigin
+  may grow: a switch needs a default
   value fixed
   value floating
 
-class StickResponse
+final class StickResponse
   ({double x, double y}) apply(double x, double y)
   const new({DeadZoneShape deadZoneShape = DeadZoneShape.radial, double antiDeadZone = 0, double deadZone = 0, double exponent = 1, double outerDeadZone = 1})
   final DeadZoneShape deadZoneShape
@@ -2330,7 +2365,7 @@ final class StretchedKeyboardSizing extends KeyboardSizing
   final double? height
   final double? width
 
-class Suggestion
+final class Suggestion
   String get displayText
   Suggestion copyWith({String? label, String? text, SuggestionKind? kind})
   const new(String text, {String? label, SuggestionKind kind = SuggestionKind.plain})
@@ -2338,17 +2373,18 @@ class Suggestion
   final String? label
   final SuggestionKind kind
 
-class SuggestionCancellation
+final class SuggestionCancellation
   Future<void> get whenCancelled
   bool get isCancelled
   new()
   void cancel()
   void throwIfCancelled()
 
-class SuggestionCancelledException implements Exception
+final class SuggestionCancelledException implements Exception
   const new()
 
 enum SuggestionKind
+  may grow: a switch needs a default
   value plain
   value typedWord
   value completion
@@ -2358,7 +2394,7 @@ abstract interface class SuggestionProvider
   abstract Future<List<Suggestion>> suggest(SuggestionQuery query, SuggestionCancellation cancel)
   abstract void learn(String committed)
 
-class SuggestionQuery
+final class SuggestionQuery
   SuggestionQuery copyWith({Locale? locale, String? textBeforeCursor, String? word})
   const new({Locale? locale, required String textBeforeCursor, required String word})
   final Locale? locale
@@ -2368,7 +2404,7 @@ class SuggestionQuery
   static TextRange wordRange(TextEditingValue value)
   static const int maxTextBeforeCursorLength
 
-class SuggestionStrip extends StatelessWidget
+final class SuggestionStrip extends StatelessWidget
   Widget build(BuildContext context)
   const new({Key? key, KeyboardSuggestionTheme? theme, String backSemanticLabel = 'Back', double height = keyboardBarHeight, required List<Suggestion> suggestions, required void Function(Suggestion) onSelected, void Function()? onBack})
   final KeyboardSuggestionTheme? theme
@@ -2385,7 +2421,7 @@ abstract final class SystemKeys
   static const PhysicalKeyboardKey sleep
   static const PhysicalKeyboardKey wakeUp
 
-class SystemSoundFeedback implements KeyboardFeedback
+final class SystemSoundFeedback implements KeyboardFeedback
   const new({bool shouldPlayDetents = false})
   final bool shouldPlayDetents
   void perform(KeyboardFeedbackEvent event)
@@ -2416,7 +2452,7 @@ abstract final class Tessellations
   static CanvasNode rhombi({String Function(int, int)? idOf, double angle = 60, required int columns, required int rows})
   static CanvasNode triangles({String Function(int, int)? idOf, required int columns, required int rows})
 
-class TextEditingControllerTarget with TextTargetEditing
+final class TextEditingControllerTarget with TextTargetEditing
   Stream<TextEditingValue> get externalChanges
   TextEditingValue readValue()
   bool get isDisposed
@@ -2432,7 +2468,7 @@ class TextEditingControllerTarget with TextTargetEditing
   void undo()
   void writeValue(TextEditingValue value)
 
-class TextInputClientTarget with TextTargetEditing
+final class TextInputClientTarget with TextTargetEditing
   Stream<TextEditingValue> get externalChanges
   TextEditingValue readValue()
   TextTargetHints get hints
@@ -2470,7 +2506,7 @@ mixin TextTargetEditing implements TextTarget
   void replaceRange(TextRange range, String text)
   void setComposing(String text)
 
-class TextTargetHints
+final class TextTargetHints
   TextTargetHints copyWith({TextInputType? inputType, bool? isAutocorrectEnabled, bool? isLearningAllowed, bool? isObscured})
   const new({TextInputType inputType = TextInputType.text, bool isAutocorrectEnabled = true, bool isLearningAllowed = true, bool isObscured = false})
   final TextInputType inputType
@@ -2522,24 +2558,27 @@ final class TouchpadGestureEvent extends SensorEvent
   final int fingers
 
 enum TouchpadGestureKind
+  may grow: a switch needs a default
   value pinch
   value rotate
   value swipe
   value doubleTap
 
 enum TouchpadGesturePhase
+  closed: a switch needs no default
   value start
   value update
   value end
   value cancel
 
 enum TouchpadMotion
+  may grow: a switch needs a default
   value pointer
   value scroll
   value multiTouch
   value none
 
-class TouchpadScrolling
+final class TouchpadScrolling
   const new({bool enableCoasting = false, bool isNaturalScrolling = false, double detentPixels = 12})
   final bool enableCoasting
   final bool isNaturalScrolling
@@ -2564,7 +2603,7 @@ final class TouchpadSensor extends KeyboardSensor
   final double tapSlop
   void validate()
 
-class TouchpadTapButtons
+final class TouchpadTapButtons
   MouseButton? buttonFor(int fingers)
   const new({MouseButton? oneFinger, MouseButton? threeFingers, MouseButton? twoFingers})
   final MouseButton? oneFinger
@@ -2574,7 +2613,7 @@ class TouchpadTapButtons
   static const TouchpadTapButtons standard
 
 sealed class TouchpadZoom
-  closed: a switch needs no default
+  may grow: a switch needs a default
   const factory new.actions({double scaleStep, required KeyboardAction zoomIn, required KeyboardAction zoomOut})
   const factory new.controlWheel({double detentsPerDoubling})
   const factory new.none()
@@ -2635,7 +2674,7 @@ abstract final class UsEnKeymap
   static final Keymap standard
 
 sealed class ValueSensor extends KeyboardSensor
-  closed: a switch needs no default
+  may grow: a switch needs a default
   bool supports(SensorBinding binding)
   const new({String? label, String? semanticLabel, double initialValue = 0, double originValue = 0, int? steps})
   final String? label
@@ -2659,7 +2698,7 @@ EmulatedKeyLabel? emulatedKeyLabel(PhysicalKeyboardKey key)
 
 library package:flutter_layered_keyboard/panel_kit.dart
 
-class KeyMotion extends StatefulWidget
+final class KeyMotion extends StatefulWidget
   State<KeyMotion> createState()
   const new({Key? key, required KeyBinding binding, required Widget Function(BuildContext, Animation<double>?, Animation<double>?) builder, required bool isEnabled, required bool isPressed, required double depth, required double slide})
   final KeyBinding binding
@@ -2675,14 +2714,14 @@ class KeyMotion extends StatefulWidget
 
 typedef KeyMotionBuilder = Widget Function(BuildContext, Animation<double>?, Animation<double>?)
 
-class KeyboardBar extends StatelessWidget
+final class KeyboardBar extends StatelessWidget
   Widget build(BuildContext context)
   const new({Key? key, KeyboardBarPlacement placement = KeyboardBarPlacement.aboveKeys, double height = keyboardBarHeight, required List<Widget> children})
   final KeyboardBarPlacement placement
   final List<Widget> children
   final double height
 
-class KeyboardBarMetrics
+final class KeyboardBarMetrics
   factory new.of(LayeredKeyboardScope scope, {KeyboardBarPlacement placement = KeyboardBarPlacement.aboveKeys, double height = keyboardBarHeight})
   final EdgeInsets buttonMargin
   final EdgeInsets padding
@@ -2692,11 +2731,12 @@ class KeyboardBarMetrics
   static EdgeInsets keycapInsets(LayeredKeyboardScope scope)
 
 enum KeyboardBarPlacement
+  may grow: a switch needs a default
   value aboveKeys
   value panelTop
   value panelBottom
 
-class StoredListSync
+final class StoredListSync
   Future<void> get ready
   new({required KeyboardDataStore? store, required String key})
   void dispose()
@@ -2709,7 +2749,7 @@ library package:flutter_layered_keyboard/sensor_kit.dart
 
 export DPadDirection
 
-class DPadSectors
+final class DPadSectors
   Set<DPadDirection> resolve(double x, double y)
   const new({double diagonalAngle = math.pi / 6, int directions = 4})
   final double diagonalAngle
@@ -2718,7 +2758,7 @@ class DPadSectors
 
 export DeadZoneShape
 
-class DirectionOutput
+final class DirectionOutput
   Set<SensorDirection> get directions
   final DirectionRepeat defaultRepeat
   final Duration Function()? pulseInterval
@@ -2729,7 +2769,7 @@ class DirectionOutput
   void stop()
   void update(Set<SensorDirection> directions, DirectionBinding? binding, KeyboardFeedback feedback, {Duration timeStamp = Duration.zero})
 
-class FingerTransform
+final class FingerTransform
   ({double x, double y}) get travel
   bool get hasEveryFingerMoved
   double get arc
@@ -2746,7 +2786,7 @@ class FingerTransform
 
 export HatSwitchPosition
 
-class KnobTurn
+final class KnobTurn
   double move(double x, double y)
   final bool isDragged
   final double radius
@@ -2754,14 +2794,14 @@ class KnobTurn
   static const double degreesPerPixel
   void start(double x, double y)
 
-class MotionTicker
+final class MotionTicker
   final SensorEngineContext context
   final void Function(Duration) onTick
   new(SensorEngineContext context, void Function(Duration) onTick)
   void start()
   void stop()
 
-class NegativeInertiaFilter
+final class NegativeInertiaFilter
   ({double x, double y}) apply(double x, double y, Duration elapsed)
   final double factor
   final double smoothing
@@ -2769,7 +2809,7 @@ class NegativeInertiaFilter
   void reset()
   void validate()
 
-class PointerAccelerationCurve
+final class PointerAccelerationCurve
   const new({required double maxGain, required double threshold})
   double gainFor(double speed)
   final double maxGain
@@ -2779,10 +2819,11 @@ class PointerAccelerationCurve
 export PointingStickCurve
 
 enum ScrollAxis
+  closed: a switch needs no default
   value horizontal
   value vertical
 
-class ScrollAxisLock
+final class ScrollAxisLock
   ({double x, double y}) filter(double dx, double dy)
   ScrollAxis? get axis
   final double activation
@@ -2791,7 +2832,7 @@ class ScrollAxisLock
   new({double activation = 1, double lockRatio = 2, double reversal = 4})
   void reset()
 
-class ScrollCoasting
+final class ScrollCoasting
   ({double x, double y}) step()
   bool get isActive
   double get speed
@@ -2803,7 +2844,7 @@ class ScrollCoasting
   void stop()
   void validate()
 
-class SensorContact
+final class SensorContact
   Offset get globalPosition
   SensorContact at(Offset localPosition, {Offset delta = Offset.zero})
   const new({double pressure = 0, double pressureMax = 0, double pressureMin = 0, double radiusMajor = 0, double rotation = 0, required Duration timeStamp, required Offset delta, required Offset localPosition, required Rect sensorRect, required int pointer})
@@ -2819,6 +2860,7 @@ class SensorContact
   final int pointer
 
 enum SensorDirection
+  closed: a switch needs no default
   value up
   value down
   value left
@@ -2828,7 +2870,7 @@ enum SensorDirection
   static SensorDirection ofDPad(DPadDirection direction)
   static SensorDirection? sectorOf(Offset offset)
 
-abstract class SensorEngine extends ChangeNotifier
+abstract base class SensorEngine extends ChangeNotifier
   KeyBinding? get pressKeyBinding
   KeyboardFeedback get feedback
   KeyboardSensor get sensor
@@ -2876,7 +2918,7 @@ abstract class SensorEngine extends ChangeNotifier
   void tapPressKey()
   void up(SensorContact contact)
 
-abstract interface class SensorEngineContext
+abstract base class SensorEngineContext
   abstract DateTime Function() get clock
   abstract DeviceOutput? get deviceOutput
   abstract KeyboardOutput get output
@@ -2891,8 +2933,9 @@ abstract interface class SensorEngineContext
   abstract void releaseKey(String keyId)
   abstract void storeValue(double value)
   abstract void tapAction(KeyboardAction action)
+  const new()
 
-class SensorEnvironment
+final class SensorEnvironment
   const new({Duration longPressDuration = KeyboardBehavior.defaultLongPressDuration, KeyboardFeedback feedback = KeyboardFeedback.none, Rect popupRect = Rect.zero, double popupTopInset = 0, double scaleFactor = 1})
   final Duration longPressDuration
   final KeyboardFeedback feedback
@@ -2900,7 +2943,7 @@ class SensorEnvironment
   final double popupTopInset
   final double scaleFactor
 
-class SensorFaceDetails
+final class SensorFaceDetails
   const new({required KeyShape? shape, required KeyboardSensorTheme theme, required SensorEngine engine, required Size size, required bool isDisabled, required bool isFocused, required bool isPressed})
   final KeyShape? shape
   final KeyboardSensorTheme theme
@@ -2910,7 +2953,7 @@ class SensorFaceDetails
   final bool isFocused
   final bool isPressed
 
-class SensorKeyPress
+final class SensorKeyPress
   bool get isDown
   bool tryActivateHoldTapOnInterrupt()
   var void Function()? onDown
@@ -2919,14 +2962,14 @@ class SensorKeyPress
   void tap(KeyBinding key, KeyboardFeedback feedback)
   void up(KeyboardFeedback feedback, {bool isTap = true})
 
-class SensorOutline
+final class SensorOutline
   Path pathFor(Size size)
   const new({required BorderRadiusGeometry borderRadius, required KeyShape? shape, required TextDirection textDirection})
   final BorderRadiusGeometry borderRadius
   final KeyShape? shape
   final TextDirection textDirection
 
-class SensorPalette
+final class SensorPalette
   factory new(KeyboardSensorTheme theme)
   final Color accent
   final Color control
@@ -2936,7 +2979,7 @@ class SensorPalette
   final Color surface
   final Color track
 
-class SensorPressVisuals
+final class SensorPressVisuals
   const new({Axis? edgeScrollAxis, Map<int, Offset> fingers = const {}, Offset vector = Offset.zero, Offset? downPosition, Offset? stickOrigin, SensorDirection? direction, Set<SensorDirection> directions = const {}, bool isCenterPressed = false, bool isRadialMenuOpen = false, bool isThresholdReached = false, double detentFraction = 0, double travel = 0, double value = 0, int highlightedRadialItem = -1})
   final Axis? edgeScrollAxis
   final Map<int, Offset> fingers
@@ -2955,7 +2998,7 @@ class SensorPressVisuals
 
 export StickResponse
 
-class SwipeDetector
+final class SwipeDetector
   SwipeDirection? update()
   bool get hasFired
   final double threshold
@@ -2967,12 +3010,13 @@ class SwipeDetector
   void start(int pointer, double x, double y)
 
 enum SwipeDirection
+  closed: a switch needs no default
   value up
   value down
   value left
   value right
 
-class TriggerThreshold
+final class TriggerThreshold
   bool resolve(double value, {required bool wasPressed})
   const new({double hysteresis = 0.05, double threshold = 0.5})
   final double hysteresis
@@ -2980,11 +3024,12 @@ class TriggerThreshold
   void validate()
 
 enum TwoFingerMotion
+  may grow: a switch needs a default
   value scroll
   value pinch
   value rotate
 
-class WheelDetents
+final class WheelDetents
   ({int crossed, double detents}) add(double pixels)
   double get fraction
   final double detentPixels

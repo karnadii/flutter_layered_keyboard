@@ -9,6 +9,8 @@ const Object _unset = Object();
 
 /// What a keyboard sized in true units does when it does not fit the
 /// width it is given.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyboardUnitOverflow {
   /// The unit shrinks below [UnitKeyboardSizing.minUnitSize] to fit
   /// the width. The minimum only limits fitting the keyboard to the
@@ -38,6 +40,8 @@ enum KeyboardUnitOverflow {
 ///   case StretchedKeyboardSizing(:final bodyUnits):
 ///     break;
 ///   case UnitKeyboardSizing():
+///     break;
+///   default: // A minor release may add a mode.
 ///     break;
 /// }
 /// ```
@@ -88,6 +92,17 @@ sealed class KeyboardSizing {
     double spacing,
     KeyboardUnitOverflow overflow,
   }) = UnitKeyboardSizing;
+}
+
+/// Stands for every [KeyboardSizing] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new sizing has to be handled in.
+@internal
+abstract final class UnlistedKeyboardSizing extends KeyboardSizing {
+  const UnlistedKeyboardSizing._();
 }
 
 /// A stretched [KeyboardSizing]: the keyboard fills the width it is
@@ -307,7 +322,7 @@ final class UnitKeyboardSizing extends KeyboardSizing {
 /// Pass one as `LayeredKeyboard(behavior: …)`, or to
 /// `LayeredKeyboardInput(behavior: …)` for the app-wide keyboard.
 @immutable
-class KeyboardBehavior {
+final class KeyboardBehavior {
   /// Creates a behavior with the built-in defaults.
   ///
   /// [showPressPopups] left null decides from the field: an obscured

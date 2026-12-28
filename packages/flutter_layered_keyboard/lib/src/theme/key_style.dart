@@ -17,7 +17,7 @@ import 'keycap_style.dart';
 /// )
 /// ```
 @immutable
-class KeyStyle {
+final class KeyStyle {
   /// Creates a key style; null fields take the theme's values.
   const KeyStyle({
     this.color,

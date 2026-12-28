@@ -89,7 +89,7 @@ abstract interface class TextTarget {
 /// What a [TextTarget] accepts, for choosing a layout, suggestions or
 /// corrections.
 @immutable
-class TextTargetHints {
+final class TextTargetHints {
   /// Creates hints for a field.
   const TextTargetHints({
     this.inputType = TextInputType.text,

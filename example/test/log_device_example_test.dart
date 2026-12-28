@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A recording sink to wrap, standing in for the emulated devices.
-class _RecordingDevice extends DeviceOutput {
+final class _RecordingDevice extends DeviceOutput {
   final List<String> calls = [];
 
   @override

@@ -1,3 +1,29 @@
+## 0.8.0-dev.1
+
+Breaking changes since 0.7.0-dev.1, with what to do about each:
+
+- **Enums and sealed types may gain members in a minor release.** Each one
+  says so in its docs, or says that it is closed. A `switch` over a sealed type
+  (`KeyboardAction`, `LayoutNode`, `KeyShape`, `KeyGroupOutline`, `RowItem`,
+  `KeyboardSensor`, `ValueSensor`, `SensorBinding`, `MotionBinding`,
+  `SensorEvent`, `TouchpadZoom`, `KeyboardSizing`, `KeycapStyle`) now needs a
+  default case to compile. Give a `switch` over an enum one too, and leave one
+  of today's values to it, or the analyzer calls it unreachable.
+
+- **Classes are closed unless they are there to be extended.** Values, themes,
+  events, controllers and widgets are `final`: keep one in a field instead of
+  extending or implementing it. A key's own data goes in `KeyBinding.data`.
+
+- **Classes you fill in are `abstract base`:** `InputStage`, `KeyBehavior`,
+  `KeyBehaviorState`, `DeviceOutput`, `SensorEngine` and
+  `KeyboardThemeExtension`. Extend them, and mark your class `final` or `base`.
+  `KeyBehaviorContext` and `SensorEngineContext`, which only a test fakes, are
+  the same: write `extends` where you had `implements`.
+
+- **`RowItem` is sealed.** A row of your own kind compiled before, but its key
+  was missing from the keyboard. Use `RowSpan`, `RowSplit`, `RowSensor` and
+  `RowGap`.
+
 ## 0.7.0-dev.1
 
 Breaking changes since 0.6.0-dev.1, with what to do about each:

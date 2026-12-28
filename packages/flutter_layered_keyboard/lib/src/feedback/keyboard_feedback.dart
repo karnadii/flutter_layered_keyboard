@@ -6,6 +6,8 @@ import '../models/keyboard_action.dart';
 import '../models/keyboard_sensor.dart';
 
 /// A moment in a key interaction that can be felt or heard.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyboardFeedbackType {
   /// A key or toolbar button went down.
   press,
@@ -43,7 +45,7 @@ enum KeyboardFeedbackType {
 
 /// One moment of a key interaction, as reported to a [KeyboardFeedback].
 @immutable
-class KeyboardFeedbackEvent {
+final class KeyboardFeedbackEvent {
   /// Creates an event for [type].
   const KeyboardFeedbackEvent(
     this.type, {
@@ -136,6 +138,9 @@ class KeyboardFeedbackEvent {
 ///   }
 /// }
 /// ```
+///
+/// [perform] is all it will ever have to implement: what is new about a moment
+/// comes with the event.
 abstract interface class KeyboardFeedback {
   /// Feedback that does nothing.
   static const KeyboardFeedback none = _NoFeedback();
@@ -193,6 +198,8 @@ class _AllFeedback implements KeyboardFeedback {
 }
 
 /// The strength of a haptic pulse, matching [HapticFeedback].
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyboardHapticType {
   /// No pulse.
   none,
@@ -224,7 +231,7 @@ enum KeyboardHapticType {
 /// detents of a fast turn one by one, so those that follow within
 /// [detentInterval] are left out.
 @immutable
-class KeyboardHapticFeedback implements KeyboardFeedback {
+final class KeyboardHapticFeedback implements KeyboardFeedback {
   /// Creates haptic feedback with a strength for each interaction.
   const KeyboardHapticFeedback({
     this.press = KeyboardHapticType.key,
@@ -373,7 +380,7 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
 
 /// Plays the system's click. Silent on the web and on desktops.
 @immutable
-class SystemSoundFeedback implements KeyboardFeedback {
+final class SystemSoundFeedback implements KeyboardFeedback {
   /// Creates system sound feedback.
   const SystemSoundFeedback({this.shouldPlayDetents = false});
 
@@ -429,7 +436,7 @@ class _WithoutSensorFeedback implements KeyboardFeedback {
 
 /// What a settings page offers.
 @immutable
-class KeyboardFeedbackSettings {
+final class KeyboardFeedbackSettings {
   /// Creates feedback settings.
   const KeyboardFeedbackSettings({
     this.enableHaptics = true,

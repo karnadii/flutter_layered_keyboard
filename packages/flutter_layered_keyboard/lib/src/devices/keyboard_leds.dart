@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 /// A host sends it in response to output reports, so it describes the host's
 /// view of Num Lock, Caps Lock and the other lock keys, not the keyboard's own.
 @immutable
-class KeyboardLeds {
+final class KeyboardLeds {
   /// Creates an LED state. Every LED is off by default.
   const KeyboardLeds({
     this.isNumLock = false,

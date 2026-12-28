@@ -34,7 +34,7 @@ SensorEngineContext createSensorEngineContext(
 ///
 /// It never hands the runtime out: engines reach presses, taps, values
 /// and output through this facade and its internal half.
-class _SensorEngineContext implements SensorEngineInternals {
+final class _SensorEngineContext extends SensorEngineInternals {
   _SensorEngineContext(this._runtime, this.sensorId, this.sensor);
 
   final KeyboardRuntime _runtime;

@@ -19,6 +19,8 @@ import 'keyboard_sensor.dart';
 import 'sensor_binding.dart';
 
 /// Where [Keymap.keyIdForPhysical] looks for the slot a physical key is on.
+///
+/// Closed: a `switch` over every value needs no default case.
 enum PhysicalKeyLookup {
   /// Only the layout's [KeyboardLayout.physicalKeys].
   ///
@@ -51,7 +53,7 @@ enum PhysicalKeyLookup {
 /// knob. They are the same on every layer; what they do is up to
 /// [KeyboardLayer.sensorBindings].
 @immutable
-class Keymap {
+final class Keymap {
   /// Creates a keymap.
   ///
   /// [layers] are keyed by [KeyboardLayer.name]; [defaultLayerName] defaults
@@ -255,6 +257,8 @@ class Keymap {
           for (final id in memberIds) {
             addBinding(id);
           }
+        case UnlistedLayoutNode():
+          throw StateError('Never made.');
       }
     }
 

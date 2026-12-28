@@ -7,6 +7,7 @@ class ErgoAggregate
   final List<ErgoAnchor> parts
 
 enum ErgoAggregateMethod
+  may grow: a switch needs a default
   value average
   value intersect
 
@@ -36,6 +37,7 @@ sealed class ErgoAngle
   const factory new.towardAnchor(ErgoAnchor anchor)
 
 enum ErgoAsymmetry
+  may grow: a switch needs a default
   value both
   value source
   value clone
@@ -87,6 +89,7 @@ class ErgoKey
   final double? width
 
 enum ErgoKeyField
+  may grow: a switch needs a default
   value stagger
   value spread
   value splay

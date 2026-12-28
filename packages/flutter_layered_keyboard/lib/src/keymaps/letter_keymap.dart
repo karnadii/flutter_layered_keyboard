@@ -14,7 +14,7 @@ import 'us_en_keymap.dart';
 /// types [shifted] when it is set, and otherwise uppercases a single
 /// character as every character key does.
 @immutable
-class LetterKey {
+final class LetterKey {
   /// Creates a letter key typing [character].
   ///
   /// [alternates] are offered in display order, and may be multi-codepoint
@@ -75,7 +75,7 @@ class LetterKey {
 /// final keymap = french.build();
 /// ```
 @immutable
-class LetterKeymap {
+final class LetterKeymap {
   /// Creates a letters layout from letter rows.
   ///
   /// [rows] may have any number of rows. The last letter row carries Shift

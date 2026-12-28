@@ -4,7 +4,7 @@ import 'package:flutter_layered_keyboard/sensor_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A context made without the keyboard, as a host's own test would.
-class _FakeSensorContext implements SensorEngineContext {
+final class _FakeSensorContext extends SensorEngineContext {
   _FakeSensorContext({this.sensor = const DPadSensor(pressKeyId: 'center')});
 
   @override
@@ -62,7 +62,7 @@ class _FakeSensorContext implements SensorEngineContext {
 
 /// A custom engine that only works through the [SensorEngineContext]
 /// facade.
-class _ProbeEngine extends SensorEngine {
+final class _ProbeEngine extends SensorEngine {
   _ProbeEngine({required super.context});
 
   final List<String> steps = [];

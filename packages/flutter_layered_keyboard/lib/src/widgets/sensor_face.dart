@@ -327,6 +327,8 @@ class SensorFace extends StatelessWidget {
       // A custom sensor's own face is built by its surface, which has its
       // engine; this is only the fallback for one without.
       CustomSensor() => const SizedBox.shrink(),
+      UnlistedKeyboardSensor() => throw StateError('Never made.'),
+      UnlistedValueSensor() => throw StateError('Never made.'),
     };
   }
 }

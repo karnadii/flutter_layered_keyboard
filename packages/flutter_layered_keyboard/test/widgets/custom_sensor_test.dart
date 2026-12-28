@@ -13,7 +13,7 @@ const _layout = KeyboardLayout(
 );
 
 /// An engine that reports its x as a value while a custom binding is on.
-class _TestEngine extends SensorEngine {
+final class _TestEngine extends SensorEngine {
   _TestEngine({required super.context});
 
   double x = 0.5;
@@ -52,7 +52,7 @@ class _TestEngine extends SensorEngine {
 }
 
 /// A context made outside the keyboard, as a test double would be.
-class _ForeignContext implements SensorEngineContext {
+final class _ForeignContext extends SensorEngineContext {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

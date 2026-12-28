@@ -444,7 +444,7 @@ void main() {
 }
 
 /// A language stage that consumes nothing and records lifecycle calls.
-class _PassingStage extends InputStage {
+final class _PassingStage extends InputStage {
   @override
   bool handle(LayeredKeyboardEvent event, TextTarget target) => false;
 

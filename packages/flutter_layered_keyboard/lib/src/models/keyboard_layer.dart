@@ -23,7 +23,7 @@ import 'sensor_binding.dart';
 /// ]);
 /// ```
 @immutable
-class KeyboardLayer {
+final class KeyboardLayer {
   /// Creates a layer that shows [bindings] on the layout [layoutId].
   ///
   /// Null [layoutId] shows the keymap's default layout. [sensorBindings] says

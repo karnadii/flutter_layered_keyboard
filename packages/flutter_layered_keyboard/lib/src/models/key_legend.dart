@@ -6,6 +6,8 @@ import 'key_label_builder.dart';
 ///
 /// The positions are physical: they stay left to right in right-to-left apps,
 /// as a keycap does.
+///
+/// Closed: a `switch` over every value needs no default case.
 enum KeyLegendPosition {
   /// The top row, left corner.
   topLeft,
@@ -59,7 +61,7 @@ enum KeyLegendPosition {
 /// const KeyLegend.icon(Symbols.shift, text: 'Shift');
 /// ```
 @immutable
-class KeyLegend {
+final class KeyLegend {
   /// Creates a legend showing [text], and [icon] before it if given.
   ///
   /// [scale] must be finite and greater than zero.

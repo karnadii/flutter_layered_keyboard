@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 /// Sensors act on emulated devices by themselves. An app that wants the exact
 /// values too, such as the scale of a pinch, listens with
 /// `LayeredKeyboardController.addSensorEventListener`.
+///
+/// A minor release may add subtypes: end a `switch` with a default case.
 @immutable
 sealed class SensorEvent {
   /// Creates an event of the sensor [sensorId].
@@ -16,7 +18,20 @@ sealed class SensorEvent {
   final String sensorId;
 }
 
+/// Stands for every [SensorEvent] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new event has to be handled in.
+@internal
+abstract final class UnlistedSensorEvent extends SensorEvent {
+  const UnlistedSensorEvent._(super.sensorId);
+}
+
 /// What the fingers of a [TouchpadGestureEvent] do.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum TouchpadGestureKind {
   /// Two fingers, or four and more, move apart or together.
   pinch,
@@ -36,6 +51,8 @@ enum TouchpadGestureKind {
 }
 
 /// Where a gesture is between its start and its end.
+///
+/// Closed: a `switch` over every value needs no default case.
 enum TouchpadGesturePhase {
   /// The gesture was recognised.
   start,

@@ -12,7 +12,7 @@ import '../theme/keyboard_theme.dart';
 
 /// The colours of a [KeyboardSensorTheme] with none of them missing.
 @immutable
-class SensorPalette {
+final class SensorPalette {
   /// Takes the colours of [theme], as resolved by
   /// [KeyboardTheme.effectiveSensor].
   factory SensorPalette(KeyboardSensorTheme theme) {
@@ -217,7 +217,7 @@ void _paintLabel(
 
 /// The outline of a sensor, through its [shape] or the theme's [borderRadius].
 @immutable
-class SensorOutline {
+final class SensorOutline {
   /// Creates the outline of one sensor.
   const SensorOutline({
     required this.shape,

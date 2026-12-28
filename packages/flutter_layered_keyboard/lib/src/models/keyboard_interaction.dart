@@ -2,6 +2,8 @@
 ///
 /// Pass one as `LayeredKeyboard(interaction: …)`, or to
 /// `LayeredKeyboardInput(interaction: …)` for the app-wide keyboard.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyboardInteraction {
   /// Keys press as usual: taps type, hold-taps decide, and every other
   /// gesture works as it does on a typing keyboard. This is the default.

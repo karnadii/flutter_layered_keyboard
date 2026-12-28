@@ -8,7 +8,7 @@
 /// releases it only below [threshold] minus [hysteresis]. The band between the
 /// two stops a button from chattering while the value rests near the
 /// threshold.
-class TriggerThreshold {
+final class TriggerThreshold {
   /// Creates a threshold.
   ///
   /// [threshold] is from 0 to 1 and [hysteresis] is from 0 to 1.

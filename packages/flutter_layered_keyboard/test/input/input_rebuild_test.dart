@@ -6,7 +6,7 @@ import '../language/test_languages.dart';
 import 'input_harness.dart';
 
 /// A language stage that records its lifecycle.
-class _LifecycleStage extends InputStage {
+final class _LifecycleStage extends InputStage {
   _LifecycleStage(this.id, this.log);
 
   final String id;
@@ -33,17 +33,6 @@ class _LifecycleStage extends InputStage {
   void dispose() {
     disposed = true;
     log.add('dispose:$id');
-  }
-}
-
-/// A composer a host owns, which records whether the input disposed it.
-class _TrackingComposer extends InputComposer {
-  bool disposed = false;
-
-  @override
-  void dispose() {
-    disposed = true;
-    super.dispose();
   }
 }
 
@@ -131,7 +120,7 @@ void main() {
       final log = <String>[];
       final stages = <_LifecycleStage>[];
       final language = _language('ko', log, stages);
-      final hostComposer = _TrackingComposer();
+      final hostComposer = InputComposer();
       addTearDown(hostComposer.dispose);
 
       await tester.pumpWidget(
@@ -173,8 +162,10 @@ void main() {
       final log = <String>[];
       final stages = <_LifecycleStage>[];
       final language = _language('ko', log, stages);
-      final firstHost = _TrackingComposer();
-      final secondHost = _TrackingComposer();
+      final firstHostStage = _LifecycleStage('first host', []);
+      final secondHostStage = _LifecycleStage('second host', []);
+      final firstHost = InputComposer(stages: [firstHostStage]);
+      final secondHost = InputComposer(stages: [secondHostStage]);
       addTearDown(firstHost.dispose);
       addTearDown(secondHost.dispose);
 
@@ -199,7 +190,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(firstHost.disposed, isFalse);
+      expect(firstHostStage.disposed, isFalse);
       final outgoing = stages.first;
       expect(
         outgoing.finishedTargets.every((t) => identical(t, target)),
@@ -207,6 +198,7 @@ void main() {
       );
       expect(outgoing.disposed, isTrue);
       expect(secondHost.stages.whereType<_LifecycleStage>().map((s) => s.id), [
+        'second host',
         'ko',
       ]);
     });
@@ -219,8 +211,10 @@ void main() {
       final arabicStages = <_LifecycleStage>[];
       final korean = _language('ko', log, koreanStages);
       final arabic = _language('ar', log, arabicStages);
-      final firstHost = _TrackingComposer();
-      final secondHost = _TrackingComposer();
+      final firstHostStage = _LifecycleStage('first host', []);
+      final secondHostStage = _LifecycleStage('second host', []);
+      final firstHost = InputComposer(stages: [firstHostStage]);
+      final secondHost = InputComposer(stages: [secondHostStage]);
       addTearDown(firstHost.dispose);
       addTearDown(secondHost.dispose);
 
@@ -252,6 +246,7 @@ void main() {
       );
       expect(outgoing.disposed, isTrue);
       expect(secondHost.stages.whereType<_LifecycleStage>().map((s) => s.id), [
+        'second host',
         'ar',
       ]);
     });
@@ -262,7 +257,8 @@ void main() {
       final log = <String>[];
       final stages = <_LifecycleStage>[];
       final language = _language('ko', log, stages);
-      final host = _TrackingComposer();
+      final hostStage = _LifecycleStage('host', []);
+      final host = InputComposer(stages: [hostStage]);
       addTearDown(host.dispose);
 
       await tester.pumpWidget(
@@ -272,8 +268,12 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
 
-      expect(host.disposed, isFalse, reason: 'the host owns this composer');
-      expect(host.stages, isEmpty);
+      expect(
+        hostStage.disposed,
+        isFalse,
+        reason: 'the host owns this composer',
+      );
+      expect(host.stages, [hostStage]);
       expect(stages.single.disposed, isTrue);
     });
   });

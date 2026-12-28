@@ -4,6 +4,10 @@
 //     dart run tool/public_api/bin/public_api.dart            # compare
 //     dart run tool/public_api/bin/public_api.dart --update   # rewrite
 //
+// It also checks that no companion switches over an enum of the core that may
+// grow without a default case: a companion on pub.dev would stop compiling the
+// day a newer core adds a value.
+//
 // The lists are in `tool/public_api/snapshots/`. Run `flutter pub get` in the
 // repository first: the packages are read through its package config.
 
@@ -11,6 +15,8 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:path/path.dart' as p;
@@ -34,6 +40,15 @@ Future<void> main(List<String> arguments) async {
     includedPaths: [for (final package in packages) p.join(package, 'lib')],
     sdkPath: _dartSdk(),
   );
+
+  final offenders = await _switchesWithoutDefault(contexts, root);
+  if (offenders.isNotEmpty) {
+    stderr.writeln(
+      'These switches over an enum of the core need a default case:\n'
+      '  ${offenders.join('\n  ')}\n',
+    );
+    exitCode = 1;
+  }
 
   final changed = <String>[];
   for (final package in packages) {
@@ -93,6 +108,77 @@ Future<void> main(List<String> arguments) async {
   exitCode = 1;
 }
 
+/// Where a companion's `lib/` switches over a core enum that may grow and has no
+/// default case.
+Future<List<String>> _switchesWithoutDefault(
+  AnalysisContextCollection contexts,
+  String root,
+) async {
+  final offenders = <String>[];
+  for (final context in contexts.contexts) {
+    for (final path in context.contextRoot.analyzedFiles()) {
+      if (!path.endsWith('.dart')) continue;
+      final package = p.split(p.relative(path, from: root))[1];
+      if (package == _core) continue;
+      final result = await context.currentSession.getResolvedUnit(path);
+      if (result is! ResolvedUnitResult) continue;
+      result.unit.accept(
+        _SwitchVisitor((offset) {
+          final line = result.lineInfo.getLocation(offset).lineNumber;
+          offenders.add('${p.relative(path, from: root)}:$line');
+        }),
+      );
+    }
+  }
+  return offenders..sort();
+}
+
+const _core = 'flutter_layered_keyboard';
+
+class _SwitchVisitor extends RecursiveAstVisitor<void> {
+  _SwitchVisitor(this.report);
+
+  final void Function(int offset) report;
+
+  @override
+  void visitSwitchExpression(SwitchExpression node) {
+    super.visitSwitchExpression(node);
+    if (!_mayGrow(node.expression.staticType)) return;
+    final hasDefault = node.cases.any(
+      (part) => _matchesAll(part.guardedPattern),
+    );
+    if (!hasDefault) report(node.offset);
+  }
+
+  @override
+  void visitSwitchStatement(SwitchStatement node) {
+    super.visitSwitchStatement(node);
+    if (!_mayGrow(node.expression.staticType)) return;
+    final hasDefault = node.members.any(
+      (member) =>
+          member is SwitchDefault ||
+          member is SwitchPatternCase && _matchesAll(member.guardedPattern),
+    );
+    if (!hasDefault) report(node.offset);
+  }
+
+  static bool _matchesAll(GuardedPattern guarded) =>
+      guarded.whenClause == null &&
+      switch (guarded.pattern) {
+        WildcardPattern(type: null) => true,
+        DeclaredVariablePattern(type: null) => true,
+        _ => false,
+      };
+
+  /// Whether [type] is an enum of the core whose docs don't call it closed.
+  static bool _mayGrow(DartType? type) {
+    final element = type?.element;
+    return element is EnumElement &&
+        element.library.uri.pathSegments.first == _core &&
+        !(element.documentationComment ?? '').contains('/// Closed:');
+  }
+}
+
 /// The Dart SDK this runs on.
 String _dartSdk() => p.dirname(p.dirname(Platform.resolvedExecutable));
 
@@ -143,6 +229,13 @@ void _writeElement(
       if (element is ClassElement && element.isSealed) {
         output.writeln(
           _isClosed(element, exported)
+              ? '  closed: a switch needs no default'
+              : '  may grow: a switch needs a default',
+        );
+      }
+      if (element is EnumElement) {
+        output.writeln(
+          (element.documentationComment ?? '').contains('/// Closed:')
               ? '  closed: a switch needs no default'
               : '  may grow: a switch needs a default',
         );

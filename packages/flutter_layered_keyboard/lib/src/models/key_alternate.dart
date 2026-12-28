@@ -50,6 +50,8 @@ String resolveAlternateSemanticLabel(
 }
 
 /// How a long-press alternates popup arranges its choices.
+///
+/// Closed: a `switch` over every value needs no default case.
 enum AlternatePopupOrientation {
   /// One row above the key, wrapping into more rows when the screen is
   /// narrow.
@@ -74,7 +76,7 @@ enum AlternatePopupOrientation {
 /// )
 /// ```
 @immutable
-class KeyAlternate {
+final class KeyAlternate {
   /// Creates a choice that runs [action].
   const KeyAlternate({
     required this.action,

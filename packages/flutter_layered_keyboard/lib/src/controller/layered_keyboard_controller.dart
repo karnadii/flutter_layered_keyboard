@@ -30,7 +30,7 @@ import 'keyboard_runtime.dart';
 ///
 /// Layers work like those of ZMK keyboard firmware. A base layer is always
 /// active, and toggled, sticky, held and conditional layers stack on top of it.
-class LayeredKeyboardController extends ChangeNotifier {
+final class LayeredKeyboardController extends ChangeNotifier {
   /// Creates a controller for [keymap].
   ///
   /// [clock] replaces [DateTime.now] for the double-tap timing, for tests.
@@ -490,7 +490,7 @@ class LayeredKeyboardController extends ChangeNotifier {
 /// Detaching stops the routing: the composer stops hearing activations, and
 /// a composer the attachment made is disposed with it. A composer the host
 /// passed in stays the host's to dispose.
-class KeyboardTextAttachment {
+final class KeyboardTextAttachment {
   /// Creates an attachment for [composer], typing into [target].
   ///
   /// Only `LayeredKeyboardController.attachTarget` creates one; [onDetach]

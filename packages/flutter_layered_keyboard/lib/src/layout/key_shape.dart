@@ -19,6 +19,8 @@ import 'polygon_outline.dart';
 /// ```dart
 /// const KeySlot('a', shape: KeyShape.ellipse());
 /// ```
+///
+/// A minor release may add subtypes: end a `switch` with a default case.
 @immutable
 sealed class KeyShape {
   /// Creates a shape.
@@ -121,6 +123,17 @@ sealed class KeyShape {
 
   /// Whether [point] is inside this shape in [keycap]'s coordinate space.
   bool contains(Rect keycap, Offset point) => pathFor(keycap).contains(point);
+}
+
+/// Stands for every [KeyShape] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new shape has to be handled in.
+@internal
+abstract final class UnlistedKeyShape extends KeyShape {
+  const UnlistedKeyShape._();
 }
 
 /// A plain rectangle.
@@ -379,6 +392,8 @@ final class CustomKeyShape extends KeyShape {
 }
 
 /// What a touch does when it lands in a key's cell but outside its shape.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyShapeHitPolicy {
   /// The touch does nothing.
   none,

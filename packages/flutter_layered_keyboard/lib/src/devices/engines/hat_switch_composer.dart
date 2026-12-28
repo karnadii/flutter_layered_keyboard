@@ -8,6 +8,8 @@ import 'dart:math' as math;
 ///
 /// The hat is composed from these cardinals, not from a diagonal button: a
 /// diagonal is two cardinals held together.
+///
+/// Closed: a `switch` over every value needs no default case.
 enum DPadDirection {
   /// Up.
   up,
@@ -26,6 +28,8 @@ enum DPadDirection {
 /// neutral.
 ///
 /// This is the HID hat switch value order, with [neutral] for "no direction".
+///
+/// Closed: a `switch` over every value needs no default case.
 enum HatSwitchPosition {
   /// No direction is held.
   neutral,
@@ -61,7 +65,7 @@ enum HatSwitchPosition {
 /// 4-way pad holds one cardinal, and an 8-way pad holds two on a diagonal.
 /// [diagonalAngle] is the full angular width of each diagonal sector, so a
 /// wider diagonal catches turns earlier.
-class DPadSectors {
+final class DPadSectors {
   /// Creates a sector resolver.
   ///
   /// [directions] is 4 or 8. [diagonalAngle] is in radians, from above 0 to an

@@ -10,7 +10,7 @@ import 'package:flutter/gestures.dart';
 /// captured at pointer-down, so an engine keeps the full contact data after
 /// the widget that started it is gone.
 @immutable
-class SensorContact {
+final class SensorContact {
   /// Creates a contact for [pointer].
   const SensorContact({
     required this.pointer,

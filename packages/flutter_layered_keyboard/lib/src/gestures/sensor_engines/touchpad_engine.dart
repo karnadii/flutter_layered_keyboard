@@ -634,6 +634,8 @@ final class TouchpadEngine extends SensorEngine {
         _runSteps(zoomOut, stepsOut, KeyboardFeedbackType.detent);
       case NoTouchpadZoom():
         break;
+      case UnlistedTouchpadZoom():
+        throw StateError('Never made.');
     }
   }
 

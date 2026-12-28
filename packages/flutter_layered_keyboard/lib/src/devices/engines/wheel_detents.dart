@@ -11,7 +11,7 @@
 ///
 /// The travel is in unscaled logical pixels: the same finger movement gives
 /// the same detents at any keyboard width.
-class WheelDetents {
+final class WheelDetents {
   /// Creates an accumulator with [detentPixels] pixels per detent.
   ///
   /// [detentPixels] must be finite and greater than zero.

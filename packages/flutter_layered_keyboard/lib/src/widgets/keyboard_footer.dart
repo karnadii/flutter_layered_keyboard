@@ -19,7 +19,7 @@ import 'layered_keyboard_scope.dart';
 ///   footer: KeyboardFooter.forPlatform(defaultTargetPlatform),
 /// )
 /// ```
-class KeyboardFooter extends StatelessWidget {
+final class KeyboardFooter extends StatelessWidget {
   /// Creates a footer. It must be below a `LayeredKeyboard`.
   const KeyboardFooter({
     super.key,

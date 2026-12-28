@@ -169,10 +169,10 @@ void main() {
       const KeyboardSizing.stretched(width: 500),
       isNot(const KeyboardSizing.units(unitSize: 500)),
     );
-    // Switching on the type is exhaustive over the two modes.
     String describe(KeyboardSizing sizing) => switch (sizing) {
       StretchedKeyboardSizing() => 'stretched',
       UnitKeyboardSizing() => 'units',
+      _ => 'another mode',
     };
     expect(describe(const KeyboardSizing.stretched()), 'stretched');
     expect(describe(const KeyboardSizing.units()), 'units');

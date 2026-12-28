@@ -7,6 +7,8 @@ import '../models/key_legend.dart';
 const Object _unset = Object();
 
 /// How a stacked key's two legends line up.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyLegendAlignment {
   /// Both legends start at the left edge.
   left,
@@ -24,7 +26,7 @@ enum KeyLegendAlignment {
 /// A binding's own `legends` are printed wherever the layout would put
 /// something, and a binding's `primaryPosition` moves the primary legend.
 @immutable
-class KeyLegendLayout {
+final class KeyLegendLayout {
   /// Creates a layout with the given positions.
   ///
   /// [shiftedPosition] is where the shifted form of a key's character is

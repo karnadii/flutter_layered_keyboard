@@ -638,7 +638,7 @@ void main() {
 }
 
 /// Tokens a host might register on a theme.
-class _TestTokens extends KeyboardThemeExtension<_TestTokens> {
+final class _TestTokens extends KeyboardThemeExtension<_TestTokens> {
   const _TestTokens({required this.color, required this.gap});
 
   final Color color;
@@ -664,7 +664,7 @@ class _TestTokens extends KeyboardThemeExtension<_TestTokens> {
 }
 
 /// A second kind of host tokens, for lone-extension lerps.
-class _MissingTokens extends KeyboardThemeExtension<_MissingTokens> {
+final class _MissingTokens extends KeyboardThemeExtension<_MissingTokens> {
   const _MissingTokens({required this.size});
 
   final double size;

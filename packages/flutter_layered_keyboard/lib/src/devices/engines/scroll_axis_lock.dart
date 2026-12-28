@@ -3,6 +3,8 @@
 // test/devices/engine_boundary_test.dart enforces the imports.
 
 /// The axis a scroll gesture drives.
+///
+/// Closed: a `switch` over every value needs no default case.
 enum ScrollAxis {
   /// Left and right.
   horizontal,
@@ -23,7 +25,7 @@ enum ScrollAxis {
 ///
 /// Inputs are plain doubles in logical pixels: X is positive to the right and
 /// Y is positive down, as in HID.
-class ScrollAxisLock {
+final class ScrollAxisLock {
   /// Creates an axis lock.
   ///
   /// [activation] is the travel that picks the first axis, [lockRatio] how much

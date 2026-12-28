@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 /// While every layer of [ifLayerNames] is active, such as `lower` and `raise`,
 /// [thenLayerName] is on top of the stack.
 @immutable
-class ConditionalLayer {
+final class ConditionalLayer {
   /// Creates a rule.
   const ConditionalLayer({
     required this.ifLayerNames,

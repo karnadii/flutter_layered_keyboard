@@ -32,7 +32,7 @@ import 'touchpad_options.dart';
 /// `KeyboardLayer.bindings` like any other. It needs no slot in the layout, and
 /// a layer that does not bind it does what the next lower active layer says.
 ///
-/// The hierarchy is sealed, so a switch over a sensor can cover every kind.
+/// A minor release may add subtypes: end a `switch` with a default case.
 @immutable
 sealed class KeyboardSensor {
   /// Creates a sensor with an optional spoken [semanticLabel].
@@ -86,6 +86,17 @@ sealed class KeyboardSensor {
     return '$runtimeType('
         '${options.entries.map((o) => '${o.key}: ${o.value}').join(', ')})';
   }
+}
+
+/// Stands for every [KeyboardSensor] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new sensor has to be handled in.
+@internal
+abstract final class UnlistedKeyboardSensor extends KeyboardSensor {
+  const UnlistedKeyboardSensor._();
 }
 
 void _check(bool isValid, Object? value, String name, String message) {
@@ -225,6 +236,8 @@ final class TouchpadSensor extends KeyboardSensor {
 }
 
 /// Where a stick takes its centre.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum StickOrigin {
   /// The centre of the sensor.
   fixed,
@@ -310,6 +323,8 @@ final class JoystickSensor extends KeyboardSensor {
 }
 
 /// What a middle-button press does while a pointing stick moves the mouse.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum MiddleButtonScrolling {
   /// The stick scrolls while the middle button is held, and a middle click
   /// without stick motion is sent on release.
@@ -663,6 +678,8 @@ bool _supportsSteps(SensorBinding binding) => switch (binding) {
 };
 
 /// How a finger turns a knob.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KnobMotion {
   /// [drag] on a small knob, such as one the size of a key, and [turn] on a
   /// larger one.
@@ -748,6 +765,8 @@ final class RotaryEncoderSensor extends KeyboardSensor {
 ///
 /// Closed on purpose: a valued control of your own is a `CustomSensor`
 /// with its own engine instead.
+///
+/// A minor release may add subtypes: end a `switch` with a default case.
 sealed class ValueSensor extends KeyboardSensor {
   /// Creates a sensor with a value.
   const ValueSensor({
@@ -807,6 +826,17 @@ sealed class ValueSensor extends KeyboardSensor {
     'originValue': originValue,
     'label': label,
   };
+}
+
+/// Stands for every [ValueSensor] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new sensor has to be handled in.
+@internal
+abstract final class UnlistedValueSensor extends ValueSensor {
+  const UnlistedValueSensor._();
 }
 
 /// A knob with a first and a last position: a rotary potentiometer.

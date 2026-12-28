@@ -41,6 +41,8 @@ part 'touchpad_binding.dart';
 ///
 /// Pressing a sensor is not part of its binding: the sensor names a key with
 /// its `pressKeyId`, and layers bind that key like any other.
+///
+/// A minor release may add subtypes: end a `switch` with a default case.
 @immutable
 sealed class SensorBinding {
   /// Creates a binding.
@@ -66,6 +68,17 @@ sealed class SensorBinding {
   /// Only bindings with several independent parts leave something open, and
   /// only to a binding of their own kind. The others return themselves.
   SensorBinding over(SensorBinding lower) => this;
+}
+
+/// Stands for every [SensorBinding] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new binding has to be handled in.
+@internal
+abstract final class UnlistedSensorBinding extends SensorBinding {
+  const UnlistedSensorBinding._();
 }
 
 /// A sensor's binding and the layer that gives it, both null without one.
@@ -123,6 +136,8 @@ final class StepBinding extends SensorBinding {
 }
 
 /// How a held direction repeats.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum DirectionRepeat {
   /// Holds a key that drives the emulated devices and lets the other side
   /// repeat it. A key that only types repeats as a held key of the keyboard
@@ -293,6 +308,8 @@ final class DirectionBinding extends SensorBinding {
 /// Closed on purpose: a continuous motion of your own is a
 /// `CustomSensorBinding` on a sensor that accepts it, driven by the
 /// sensor's own engine instead.
+///
+/// A minor release may add subtypes: end a `switch` with a default case.
 sealed class MotionBinding extends SensorBinding {
   /// Creates a motion binding.
   const MotionBinding({super.label});
@@ -352,6 +369,17 @@ sealed class MotionBinding extends SensorBinding {
 
   @override
   String toString() => '$runtimeType(label: $label)';
+}
+
+/// Stands for every [MotionBinding] a later minor release may add.
+///
+/// It is never made and not exported, so a `switch` outside this package
+/// can't name it and the compiler asks for a default case there. Inside the
+/// package a `switch` names it, and the compiler goes on listing the places
+/// that a new binding has to be handled in.
+@internal
+abstract final class UnlistedMotionBinding extends MotionBinding {
+  const UnlistedMotionBinding._();
 }
 
 void _validateSpeed(double speed, String name) {
