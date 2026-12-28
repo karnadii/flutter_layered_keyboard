@@ -177,9 +177,9 @@ void main() {
     final harness = await _pump(
       tester,
       _keymap('overlap', layout),
-      keyBuilder: (context, binding, child) => CustomPaint(
-        painter: _PaintRecorder(binding.label!, painted),
-        child: child,
+      keyBuilder: (context, details) => CustomPaint(
+        painter: _PaintRecorder(details.binding.label!, painted),
+        child: details.child,
       ),
     );
 

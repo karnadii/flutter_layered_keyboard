@@ -137,8 +137,8 @@ void main() {
           isPressed: true,
           slide: 0,
           depth: 1,
-          builder: (context, slide, animation) {
-            press = animation;
+          builder: (context, details) {
+            press = details.press;
             return const SizedBox(width: 40, height: 40);
           },
         ),

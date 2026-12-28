@@ -19,9 +19,9 @@ void main() {
             theme: KeyboardTheme.materialLight,
             feedback: KeyboardFeedback.none,
             behavior: const KeyboardBehavior(showPressPopups: false),
-            keyBuilder: (context, binding, child) {
+            keyBuilder: (context, details) {
               keyBuilderInvocations++;
-              return child;
+              return details.child;
             },
           ),
         ),

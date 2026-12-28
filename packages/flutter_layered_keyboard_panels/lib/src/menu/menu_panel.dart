@@ -487,8 +487,6 @@ class _MenuItem extends StatefulWidget {
 }
 
 class _MenuItemState extends State<_MenuItem> {
-  static const KeyBinding _key = KeyBinding(action: KeyboardAction.noop());
-
   bool _isPressed = false;
   bool _isHovered = false;
   bool _isFocused = false;
@@ -554,12 +552,10 @@ class _MenuItemState extends State<_MenuItem> {
         : theme.textColor.withValues(alpha: 0.4);
 
     Widget item = KeyMotion(
-      binding: _key,
       isEnabled: scope.enableKeyPressAnimation && !isStill,
       isPressed: _isPressed,
-      slide: 0,
       depth: 1.5 * scale,
-      builder: (context, _, _) => AnimatedContainer(
+      builder: (context, _) => AnimatedContainer(
         duration: _isPressed || isStill
             ? Duration.zero
             : const Duration(milliseconds: 140),

@@ -29,12 +29,42 @@ import 'layered_keyboard_scope.dart';
 
 /// Wraps or replaces one key.
 ///
-/// [child] is the default key for [binding]. Return it inside another
-/// widget to decorate it, or return something else to replace it; a
-/// replacement reads `LayeredKeyboardScope.of(context)` for the controller and
-/// theme.
+/// Return [KeyBuilderDetails.child] inside another widget to decorate it, or
+/// return something else to replace it; a replacement reads
+/// `LayeredKeyboardScope.of(context)` for the controller and theme.
 typedef KeyBuilder =
-    Widget Function(BuildContext context, KeyBinding binding, Widget child);
+    Widget Function(BuildContext context, KeyBuilderDetails details);
+
+/// The key a [KeyBuilder] builds.
+@immutable
+final class KeyBuilderDetails {
+  /// Creates the details of one key.
+  const KeyBuilderDetails({
+    required this.slotId,
+    required this.binding,
+    required this.layerName,
+    required this.child,
+    this.showHint = true,
+  });
+
+  /// The slot of the key, which `LayeredKeyboardController.pressKey` and
+  /// `showPressed` take. One [binding] may stand in several slots.
+  final String slotId;
+
+  /// What the key does.
+  final KeyBinding binding;
+
+  /// The layer the key is on.
+  final String layerName;
+
+  /// The default key.
+  final Widget child;
+
+  /// Whether the keys of this layer show their hints.
+  ///
+  /// Pass it on when building a `LayeredKeyboardKey` in place of [child].
+  final bool showHint;
+}
 
 /// The metrics of the key area of a keyboard.
 ///
@@ -215,6 +245,7 @@ class KeyboardBody extends StatelessWidget {
     required this.size,
     required this.geometry,
     required this.bindings,
+    required this.layerName,
     this.sensors = const {},
     this.sensorGeometry = const {},
     this.keyBuilder,
@@ -230,6 +261,9 @@ class KeyboardBody extends StatelessWidget {
 
   /// Where each key goes, relative to the top-left corner of the key area.
   final Map<String, KeyGeometry> geometry;
+
+  /// The layer the keys are on.
+  final String layerName;
 
   /// The key at each slot, by id.
   final Map<String, KeyBinding> bindings;
@@ -375,6 +409,7 @@ class KeyboardBody extends StatelessWidget {
             strips: strips,
             geometry: geometry,
             bindings: bindings,
+            layerName: layerName,
             keyBuilder: keyBuilder,
             showKeyHints: showKeyHints,
             controllerFor: controllerFor!,
@@ -447,7 +482,18 @@ class KeyboardBody extends StatelessWidget {
       showHint: showKeyHints,
       slotId: id,
     );
-    final built = keyBuilder?.call(context, binding, key) ?? key;
+    final built =
+        keyBuilder?.call(
+          context,
+          KeyBuilderDetails(
+            slotId: id,
+            binding: binding,
+            layerName: layerName,
+            showHint: showKeyHints,
+            child: key,
+          ),
+        ) ??
+        key;
     final group = _groupOf(id);
     final grouped = group == null
         ? built
@@ -472,6 +518,7 @@ class KeyboardScrollStrip extends StatefulWidget {
     required this.strips,
     required this.geometry,
     required this.bindings,
+    required this.layerName,
     required this.controllerFor,
     this.keyBuilder,
     this.showKeyHints = true,
@@ -486,6 +533,9 @@ class KeyboardScrollStrip extends StatefulWidget {
 
   /// Where each key of the layout is.
   final Map<String, KeyGeometry> geometry;
+
+  /// The layer the keys are on.
+  final String layerName;
 
   /// The key at each slot, by id.
   final Map<String, KeyBinding> bindings;
@@ -616,6 +666,7 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
             strips: widget.strips,
             geometry: widget.geometry,
             bindings: widget.bindings,
+            layerName: widget.layerName,
             keyBuilder: widget.keyBuilder,
             showKeyHints: widget.showKeyHints,
             controllerFor: widget.controllerFor,
@@ -710,7 +761,18 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
       showHint: widget.showKeyHints,
       slotId: id,
     );
-    final built = widget.keyBuilder?.call(context, binding, key) ?? key;
+    final built =
+        widget.keyBuilder?.call(
+          context,
+          KeyBuilderDetails(
+            slotId: id,
+            binding: binding,
+            layerName: widget.layerName,
+            showHint: widget.showKeyHints,
+            child: key,
+          ),
+        ) ??
+        key;
     final group = groupOf();
     final grouped = group == null
         ? built

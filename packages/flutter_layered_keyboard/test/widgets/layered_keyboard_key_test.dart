@@ -24,11 +24,12 @@ void main() {
               controller: controller,
               behavior: KeyboardBehavior(showPressPopups: showPressPopups),
               feedback: KeyboardFeedback.none,
-              keyBuilder: (context, def, child) {
+              keyBuilder: (context, details) {
                 // No Key: the layout body must reuse the same LayeredKeyboardKey
                 // State when the binding changes during a layer switch. Only
                 // the 'a' key is swapped so the other keys remain a stable
                 // backdrop.
+                final def = details.binding;
                 final chosen = def.action == const KeyboardAction.character('a')
                     ? current
                     : def;

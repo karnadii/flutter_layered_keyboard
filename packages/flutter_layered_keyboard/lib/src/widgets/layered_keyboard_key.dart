@@ -2069,14 +2069,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       isPressed: isPressed,
       slide: slideProgress,
       depth: (scope.theme.effectiveMotion.keyPressDepth ?? 1.5) * _scaleFactor,
-      builder: (context, slide, press) => _buildKeycap(
+      builder: (context, motion) => _buildKeycap(
         scope,
         isPressed: isPressed,
         isHovered: isHovered,
         isSpacebarTrackpad: isSpacebarTrackpad,
         alternatePreview: isMoving ? null : alternatePreview,
-        slide: slide,
-        press: press,
+        slide: motion.slide,
+        press: motion.press,
       ),
     );
     // The turn is paint only: the keycap and its press motion turn
@@ -2088,6 +2088,29 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           ? RotatedPaint(rotation: geometry.rotation, child: motion)
           : motion,
     );
+  }
+
+  /// What the key is called before a host's label builder and its mark.
+  String _defaultSemanticLabel(LayeredKeyboardScope scope) {
+    final binding = widget.binding;
+    var label = binding.resolveSemanticLabel(
+      isShifted: _controller.isShifted,
+      isShiftAutomatic: _controller.isShiftAutomatic,
+      isCapsLocked: _controller.isCapsLockShown,
+    );
+    final behaviorLabel = _behaviorSemanticLabel();
+    if (behaviorLabel != null && behaviorLabel.isNotEmpty) {
+      label = behaviorLabel;
+    }
+    if (binding.semanticLabel != null || binding.action is! EnterAction) {
+      return label;
+    }
+    final actionLabel = scope.textInputActionLabel;
+    if (actionLabel != null && actionLabel.isNotEmpty) return actionLabel;
+    final inputAction = scope.textInputAction;
+    return inputAction == null
+        ? label
+        : _semanticForTextInputAction(inputAction) ?? label;
   }
 
   @override
@@ -2102,36 +2125,18 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
-        final customSemantic = scope.semanticLabelBuilder?.call(
-          widget.binding,
-          isShifted: _controller.isShifted,
-          isCapsLocked: _controller.isCapsLockShown,
-        );
-        String semanticsLabel;
-        if (customSemantic != null) {
-          semanticsLabel = customSemantic;
-        } else {
-          semanticsLabel = widget.binding.resolveSemanticLabel(
-            isShifted: _controller.isShifted,
-            isShiftAutomatic: _controller.isShiftAutomatic,
-            isCapsLocked: _controller.isCapsLockShown,
-          );
-          final behaviorSemantic = _behaviorSemanticLabel();
-          if (behaviorSemantic != null && behaviorSemantic.isNotEmpty) {
-            semanticsLabel = behaviorSemantic;
-          }
-          if (widget.binding.semanticLabel == null &&
-              widget.binding.action is EnterAction) {
-            final actionLabel = scope.textInputActionLabel;
-            if (actionLabel != null && actionLabel.isNotEmpty) {
-              semanticsLabel = actionLabel;
-            } else if (scope.textInputAction != null) {
-              semanticsLabel =
-                  _semanticForTextInputAction(scope.textInputAction!) ??
-                  semanticsLabel;
-            }
-          }
-        }
+        var semanticsLabel = _defaultSemanticLabel(scope);
+        semanticsLabel =
+            scope.semanticLabelBuilder?.call(
+              KeySemanticLabelDetails(
+                binding: widget.binding,
+                defaultLabel: semanticsLabel,
+                isShifted: _controller.isShifted,
+                isCapsLocked: _controller.isCapsLockShown,
+                slotId: _slotId,
+              ),
+            ) ??
+            semanticsLabel;
 
         final markLabel = _mark?.resolvedSemanticLabel(scope.strings);
         if (markLabel != null && markLabel.isNotEmpty) {

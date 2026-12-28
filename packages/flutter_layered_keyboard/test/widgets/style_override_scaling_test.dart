@@ -180,7 +180,8 @@ void main() {
               ),
               behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: KeyboardFeedback.none,
-              keyBuilder: (context, binding, _) => buildKey(context, binding),
+              keyBuilder: (context, details) =>
+                  buildKey(context, details.binding),
             ),
           ),
         ),

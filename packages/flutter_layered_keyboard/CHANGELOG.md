@@ -50,6 +50,23 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
 - **`LayeredKeyboardSwitchBarBuilder` takes details:** call
   `details.switchToAppKeyboard`. `details.strings` has the keyboard's words.
 
+- **`KeyBuilder` takes details:** `(context, details)`, with the `binding` and
+  `child` it had as parameters. `details.slotId` is what `pressKey` and
+  `showPressed` take, so a key of your own can press itself. Pass
+  `details.showHint` on to a `LayeredKeyboardKey` you build yourself.
+
+- **`KeySemanticLabelBuilder` takes details and may return null** to keep
+  `details.defaultLabel`. Return a label only for the keys you rename.
+
+- **`HardwareKeyMirror.onKey` takes a `HardwareKeyMirrorEvent`,** and `keyIdFor`
+  a `HardwareKeyRequest`: read `event.slotId` and `event.isDown`,
+  `request.event` and `request.keymap`. `event.isRepeat` tells a repeat from a
+  press.
+
+- **`KeyMotionBuilder` in `panel_kit.dart` takes details:** `(context, details)`,
+  with `details.slide` and `details.press`. `KeyMotion` no longer needs a
+  `binding` or a `slide`.
+
 ## 0.7.0-dev.1
 
 Breaking changes since 0.6.0-dev.1, with what to do about each:
