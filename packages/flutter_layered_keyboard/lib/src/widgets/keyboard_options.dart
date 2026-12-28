@@ -1,11 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../copy_with.dart';
 import '../layout/key_shape.dart';
 import '../models/key_alternate.dart';
-
-/// Marks a `copyWith` argument as not given, so a nullable field whose
-/// null means something can be cleared by passing null explicitly.
-const Object _unset = Object();
 
 /// What a keyboard sized in true units does when it does not fit the
 /// width it is given.
@@ -158,34 +155,38 @@ final class StretchedKeyboardSizing extends KeyboardSizing {
 
   /// A copy with the given fields replaced.
   ///
-  /// [width], [height] and [bodyUnits] may be cleared by passing
-  /// null: omitted arguments keep the current value, an explicit
-  /// null clears.
-  StretchedKeyboardSizing copyWith({
-    Object? width = _unset,
-    Object? height = _unset,
-    Object? bodyUnits = _unset,
-    double? minWidth,
-    double? maxWidth,
-    double? baseWidth,
-    double? minScale,
-    double? maxScale,
+  /// A field left out keeps its value, and null clears one that may be null.
+  StretchedKeyboardSizing Function({
+    double? width,
+    double? height,
+    double? bodyUnits,
+    double minWidth,
+    double maxWidth,
+    double baseWidth,
+    double minScale,
+    double maxScale,
+  })
+  get copyWith => _copyWith;
+
+  StretchedKeyboardSizing _copyWith({
+    Object? width = unset,
+    Object? height = unset,
+    Object? bodyUnits = unset,
+    Object? minWidth = unset,
+    Object? maxWidth = unset,
+    Object? baseWidth = unset,
+    Object? minScale = unset,
+    Object? maxScale = unset,
   }) {
     return StretchedKeyboardSizing(
-      width: identical(width, _unset)
-          ? this.width
-          : (width as num?)?.toDouble(),
-      height: identical(height, _unset)
-          ? this.height
-          : (height as num?)?.toDouble(),
-      bodyUnits: identical(bodyUnits, _unset)
-          ? this.bodyUnits
-          : (bodyUnits as num?)?.toDouble(),
-      minWidth: minWidth ?? this.minWidth,
-      maxWidth: maxWidth ?? this.maxWidth,
-      baseWidth: baseWidth ?? this.baseWidth,
-      minScale: minScale ?? this.minScale,
-      maxScale: maxScale ?? this.maxScale,
+      width: given(width, this.width),
+      height: given(height, this.height),
+      bodyUnits: given(bodyUnits, this.bodyUnits),
+      minWidth: given(minWidth, this.minWidth),
+      maxWidth: given(maxWidth, this.maxWidth),
+      baseWidth: given(baseWidth, this.baseWidth),
+      minScale: given(minScale, this.minScale),
+      maxScale: given(maxScale, this.maxScale),
     );
   }
 
@@ -272,25 +273,32 @@ final class UnitKeyboardSizing extends KeyboardSizing {
 
   /// A copy with the given fields replaced.
   ///
-  /// [unitSize] may be cleared by passing null: an omitted argument
-  /// keeps the current value, an explicit null clears.
-  UnitKeyboardSizing copyWith({
-    Object? unitSize = _unset,
-    double? minUnitSize,
-    double? maxUnitSize,
-    double? unitAspectRatio,
-    double? spacing,
-    KeyboardUnitOverflow? overflow,
+  /// A field left out keeps its value, and null clears one that may be null.
+  UnitKeyboardSizing Function({
+    double? unitSize,
+    double minUnitSize,
+    double maxUnitSize,
+    double unitAspectRatio,
+    double spacing,
+    KeyboardUnitOverflow overflow,
+  })
+  get copyWith => _copyWith;
+
+  UnitKeyboardSizing _copyWith({
+    Object? unitSize = unset,
+    Object? minUnitSize = unset,
+    Object? maxUnitSize = unset,
+    Object? unitAspectRatio = unset,
+    Object? spacing = unset,
+    Object? overflow = unset,
   }) {
     return UnitKeyboardSizing(
-      unitSize: identical(unitSize, _unset)
-          ? this.unitSize
-          : (unitSize as num?)?.toDouble(),
-      minUnitSize: minUnitSize ?? this.minUnitSize,
-      maxUnitSize: maxUnitSize ?? this.maxUnitSize,
-      unitAspectRatio: unitAspectRatio ?? this.unitAspectRatio,
-      spacing: spacing ?? this.spacing,
-      overflow: overflow ?? this.overflow,
+      unitSize: given(unitSize, this.unitSize),
+      minUnitSize: given(minUnitSize, this.minUnitSize),
+      maxUnitSize: given(maxUnitSize, this.maxUnitSize),
+      unitAspectRatio: given(unitAspectRatio, this.unitAspectRatio),
+      spacing: given(spacing, this.spacing),
+      overflow: given(overflow, this.overflow),
     );
   }
 
@@ -418,45 +426,71 @@ final class KeyboardBehavior {
 
   /// A copy with the given fields replaced.
   ///
-  /// [showPressPopups] and [alternateSlideThreshold] may be cleared by
-  /// passing null: omitted arguments keep the current value, an
-  /// explicit null clears it back to the default decision.
-  KeyboardBehavior copyWith({
-    Object? showPressPopups = _unset,
-    bool? showKeyHints,
-    bool? showKeyCaptions,
-    AlternatePopupOrientation? alternatePopupOrientation,
-    bool? isDimmedOnAlternatePopup,
-    bool? enableAlternateSlide,
-    Object? alternateSlideThreshold = _unset,
-    bool? enableSpacebarTrackpad,
-    bool? enableKeyPressAnimation,
-    bool? enableFocusNavigation,
-    KeyShapeHitPolicy? shapeHitPolicy,
-    Duration? longPressDuration,
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardBehavior Function({
+    bool? showPressPopups,
+    bool showKeyHints,
+    bool showKeyCaptions,
+    AlternatePopupOrientation alternatePopupOrientation,
+    bool isDimmedOnAlternatePopup,
+    bool enableAlternateSlide,
+    double? alternateSlideThreshold,
+    bool enableSpacebarTrackpad,
+    bool enableKeyPressAnimation,
+    bool enableFocusNavigation,
+    KeyShapeHitPolicy shapeHitPolicy,
+    Duration longPressDuration,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardBehavior _copyWith({
+    Object? showPressPopups = unset,
+    Object? showKeyHints = unset,
+    Object? showKeyCaptions = unset,
+    Object? alternatePopupOrientation = unset,
+    Object? isDimmedOnAlternatePopup = unset,
+    Object? enableAlternateSlide = unset,
+    Object? alternateSlideThreshold = unset,
+    Object? enableSpacebarTrackpad = unset,
+    Object? enableKeyPressAnimation = unset,
+    Object? enableFocusNavigation = unset,
+    Object? shapeHitPolicy = unset,
+    Object? longPressDuration = unset,
   }) {
     return KeyboardBehavior(
-      showPressPopups: identical(showPressPopups, _unset)
-          ? this.showPressPopups
-          : showPressPopups as bool?,
-      showKeyHints: showKeyHints ?? this.showKeyHints,
-      showKeyCaptions: showKeyCaptions ?? this.showKeyCaptions,
-      alternatePopupOrientation:
-          alternatePopupOrientation ?? this.alternatePopupOrientation,
-      isDimmedOnAlternatePopup:
-          isDimmedOnAlternatePopup ?? this.isDimmedOnAlternatePopup,
-      enableAlternateSlide: enableAlternateSlide ?? this.enableAlternateSlide,
-      alternateSlideThreshold: identical(alternateSlideThreshold, _unset)
-          ? this.alternateSlideThreshold
-          : (alternateSlideThreshold as num?)?.toDouble(),
-      enableSpacebarTrackpad:
-          enableSpacebarTrackpad ?? this.enableSpacebarTrackpad,
-      enableKeyPressAnimation:
-          enableKeyPressAnimation ?? this.enableKeyPressAnimation,
-      enableFocusNavigation:
-          enableFocusNavigation ?? this.enableFocusNavigation,
-      shapeHitPolicy: shapeHitPolicy ?? this.shapeHitPolicy,
-      longPressDuration: longPressDuration ?? this.longPressDuration,
+      showPressPopups: given(showPressPopups, this.showPressPopups),
+      showKeyHints: given(showKeyHints, this.showKeyHints),
+      showKeyCaptions: given(showKeyCaptions, this.showKeyCaptions),
+      alternatePopupOrientation: given(
+        alternatePopupOrientation,
+        this.alternatePopupOrientation,
+      ),
+      isDimmedOnAlternatePopup: given(
+        isDimmedOnAlternatePopup,
+        this.isDimmedOnAlternatePopup,
+      ),
+      enableAlternateSlide: given(
+        enableAlternateSlide,
+        this.enableAlternateSlide,
+      ),
+      alternateSlideThreshold: given(
+        alternateSlideThreshold,
+        this.alternateSlideThreshold,
+      ),
+      enableSpacebarTrackpad: given(
+        enableSpacebarTrackpad,
+        this.enableSpacebarTrackpad,
+      ),
+      enableKeyPressAnimation: given(
+        enableKeyPressAnimation,
+        this.enableKeyPressAnimation,
+      ),
+      enableFocusNavigation: given(
+        enableFocusNavigation,
+        this.enableFocusNavigation,
+      ),
+      shapeHitPolicy: given(shapeHitPolicy, this.shapeHitPolicy),
+      longPressDuration: given(longPressDuration, this.longPressDuration),
     );
   }
 

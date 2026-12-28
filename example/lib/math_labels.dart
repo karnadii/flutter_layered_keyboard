@@ -50,23 +50,17 @@ const _displayStyle = {
 /// [keymap] with typeset template keys.
 ///
 /// Call it once: a keymap compares label builders by identity.
-Keymap withMathLabels(Keymap keymap) => Keymap(
-  name: keymap.name,
-  defaultLayerName: keymap.defaultLayerName,
-  sensors: keymap.sensors,
-  conditionalLayers: keymap.conditionalLayers,
-  layers: [
-    for (final layer in keymap.layers)
-      layer.mapBindings((id, key) => _decorate(key)),
-  ],
-);
+Keymap withMathLabels(Keymap keymap) =>
+    keymap.mapBindings((_, _, key) => _decorate(key));
 
 KeyBinding _decorate(KeyBinding key) {
   return key.copyWith(
-    labelBuilder: _labelFor(key.action),
+    labelBuilder: _labelFor(key.action) ?? key.labelBuilder,
     alternates: [
       for (final alternate in key.alternates)
-        alternate.copyWith(labelBuilder: _labelFor(alternate.action)),
+        alternate.copyWith(
+          labelBuilder: _labelFor(alternate.action) ?? alternate.labelBuilder,
+        ),
     ],
   );
 }

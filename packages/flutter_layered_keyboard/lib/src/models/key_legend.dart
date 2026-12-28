@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../copy_with.dart';
 import 'key_label_builder.dart';
 
 /// Where a legend sits on a keycap: KLE's twelve positions.
@@ -117,19 +118,30 @@ final class KeyLegend {
   bool get isEmpty =>
       (text == null || text!.isEmpty) && icon == null && builder == null;
 
-  /// A copy with the given fields replaced. Null arguments change nothing.
-  KeyLegend copyWith({
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyLegend Function({
     String? text,
     IconData? icon,
     TextStyle? style,
-    double? scale,
+    double scale,
     KeyLabelBuilder? builder,
+  })
+  get copyWith => _copyWith;
+
+  KeyLegend _copyWith({
+    Object? text = unset,
+    Object? icon = unset,
+    Object? style = unset,
+    Object? scale = unset,
+    Object? builder = unset,
   }) => KeyLegend(
-    text ?? this.text,
-    icon: icon ?? this.icon,
-    style: style ?? this.style,
-    scale: scale ?? this.scale,
-    builder: builder ?? this.builder,
+    given(text, this.text),
+    icon: given(icon, this.icon),
+    style: given(style, this.style),
+    scale: given(scale, this.scale),
+    builder: given(builder, this.builder),
   );
 
   @override

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../copy_with.dart';
 import 'key_label_builder.dart';
 import 'keyboard_action.dart';
 import 'text_case.dart';
@@ -112,19 +113,30 @@ final class KeyAlternate {
   final KeyLabelBuilder? labelBuilder;
 
   /// A copy with the given fields replaced.
-  KeyAlternate copyWith({
-    KeyboardAction? action,
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyAlternate Function({
+    KeyboardAction action,
     String? label,
     IconData? icon,
     String? semanticLabel,
     KeyLabelBuilder? labelBuilder,
+  })
+  get copyWith => _copyWith;
+
+  KeyAlternate _copyWith({
+    Object? action = unset,
+    Object? label = unset,
+    Object? icon = unset,
+    Object? semanticLabel = unset,
+    Object? labelBuilder = unset,
   }) {
     return KeyAlternate(
-      action: action ?? this.action,
-      label: label ?? this.label,
-      icon: icon ?? this.icon,
-      semanticLabel: semanticLabel ?? this.semanticLabel,
-      labelBuilder: labelBuilder ?? this.labelBuilder,
+      action: given(action, this.action),
+      label: given(label, this.label),
+      icon: given(icon, this.icon),
+      semanticLabel: given(semanticLabel, this.semanticLabel),
+      labelBuilder: given(labelBuilder, this.labelBuilder),
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../copy_with.dart';
 import 'key_binding.dart';
 
 /// A set of keys that act as one when pressed together, as ZMK combos do.
@@ -74,34 +75,34 @@ final class KeyCombo {
   /// modifier or layer lasts until the last one lifts.
   final bool slowRelease;
 
-  /// The value [copyWith] reads as "keep the current one" for nullable
-  /// fields, so passing null can clear them.
-  static const Object _unset = Object();
-
   /// A copy with the given fields replaced.
   ///
-  /// Null arguments keep the current value, except [layerNames] and
-  /// [requirePriorIdle]: they can be cleared by passing null, since their
-  /// current value might be null too.
-  KeyCombo copyWith({
-    Set<String>? keyIds,
-    KeyBinding? binding,
-    Duration? timeout,
-    Object? layerNames = _unset,
-    Object? requirePriorIdle = _unset,
-    bool? slowRelease,
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyCombo Function({
+    Set<String> keyIds,
+    KeyBinding binding,
+    Duration timeout,
+    Set<String>? layerNames,
+    Duration? requirePriorIdle,
+    bool slowRelease,
+  })
+  get copyWith => _copyWith;
+
+  KeyCombo _copyWith({
+    Object? keyIds = unset,
+    Object? binding = unset,
+    Object? timeout = unset,
+    Object? layerNames = unset,
+    Object? requirePriorIdle = unset,
+    Object? slowRelease = unset,
   }) {
     return KeyCombo(
-      keyIds: keyIds ?? this.keyIds,
-      binding: binding ?? this.binding,
-      timeout: timeout ?? this.timeout,
-      layerNames: identical(layerNames, _unset)
-          ? this.layerNames
-          : layerNames as Set<String>?,
-      requirePriorIdle: identical(requirePriorIdle, _unset)
-          ? this.requirePriorIdle
-          : requirePriorIdle as Duration?,
-      slowRelease: slowRelease ?? this.slowRelease,
+      keyIds: given(keyIds, this.keyIds),
+      binding: given(binding, this.binding),
+      timeout: given(timeout, this.timeout),
+      layerNames: given(layerNames, this.layerNames),
+      requirePriorIdle: given(requirePriorIdle, this.requirePriorIdle),
+      slowRelease: given(slowRelease, this.slowRelease),
     );
   }
 

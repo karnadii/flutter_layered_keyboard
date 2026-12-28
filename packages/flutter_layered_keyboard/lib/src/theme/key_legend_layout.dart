@@ -1,10 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../copy_with.dart';
 import '../models/key_legend.dart';
-
-/// Marks a `copyWith` argument as not given, so a nullable field whose
-/// null means something can be cleared by passing null explicitly.
-const Object _unset = Object();
 
 /// How a stacked key's two legends line up.
 ///
@@ -137,31 +134,34 @@ final class KeyLegendLayout {
 
   /// A copy with the given fields replaced.
   ///
-  /// [hintPosition], [shiftedPosition] and [edgeInset] may be cleared by
-  /// passing null: omitted arguments keep the current value, an explicit
-  /// null clears.
-  KeyLegendLayout copyWith({
-    KeyLegendPosition? primaryPosition,
-    Object? hintPosition = _unset,
-    Object? shiftedPosition = _unset,
-    double? shiftedScale,
-    double? primaryScale,
-    bool? isPrinted,
-    Object? edgeInset = _unset,
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyLegendLayout Function({
+    KeyLegendPosition primaryPosition,
+    KeyLegendPosition? hintPosition,
+    KeyLegendPosition? shiftedPosition,
+    double shiftedScale,
+    double primaryScale,
+    bool isPrinted,
+    double? edgeInset,
+  })
+  get copyWith => _copyWith;
+
+  KeyLegendLayout _copyWith({
+    Object? primaryPosition = unset,
+    Object? hintPosition = unset,
+    Object? shiftedPosition = unset,
+    Object? shiftedScale = unset,
+    Object? primaryScale = unset,
+    Object? isPrinted = unset,
+    Object? edgeInset = unset,
   }) => KeyLegendLayout(
-    primaryPosition: primaryPosition ?? this.primaryPosition,
-    hintPosition: identical(hintPosition, _unset)
-        ? this.hintPosition
-        : hintPosition as KeyLegendPosition?,
-    shiftedPosition: identical(shiftedPosition, _unset)
-        ? this.shiftedPosition
-        : shiftedPosition as KeyLegendPosition?,
-    shiftedScale: shiftedScale ?? this.shiftedScale,
-    primaryScale: primaryScale ?? this.primaryScale,
-    isPrinted: isPrinted ?? this.isPrinted,
-    edgeInset: identical(edgeInset, _unset)
-        ? this.edgeInset
-        : (edgeInset as num?)?.toDouble(),
+    primaryPosition: given(primaryPosition, this.primaryPosition),
+    hintPosition: given(hintPosition, this.hintPosition),
+    shiftedPosition: given(shiftedPosition, this.shiftedPosition),
+    shiftedScale: given(shiftedScale, this.shiftedScale),
+    primaryScale: given(primaryScale, this.primaryScale),
+    isPrinted: given(isPrinted, this.isPrinted),
+    edgeInset: given(edgeInset, this.edgeInset),
   );
 
   @override

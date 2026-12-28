@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../copy_with.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_sensor.dart';
@@ -80,21 +81,33 @@ final class KeyboardFeedbackEvent {
   /// not tell one key from another.
   final bool isObscured;
 
-  /// A copy with some fields replaced.
-  KeyboardFeedbackEvent copyWith({
-    KeyboardFeedbackType? type,
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardFeedbackEvent Function({
+    KeyboardFeedbackType type,
     KeyBinding? key,
     String? sensorId,
     KeyboardSensor? sensor,
-    int? count,
-    bool? isObscured,
+    int count,
+    bool isObscured,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardFeedbackEvent _copyWith({
+    Object? type = unset,
+    Object? key = unset,
+    Object? sensorId = unset,
+    Object? sensor = unset,
+    Object? count = unset,
+    Object? isObscured = unset,
   }) => KeyboardFeedbackEvent(
-    type ?? this.type,
-    key: key ?? this.key,
-    sensorId: sensorId ?? this.sensorId,
-    sensor: sensor ?? this.sensor,
-    count: count ?? this.count,
-    isObscured: isObscured ?? this.isObscured,
+    given(type, this.type),
+    key: given(key, this.key),
+    sensorId: given(sensorId, this.sensorId),
+    sensor: given(sensor, this.sensor),
+    count: given(count, this.count),
+    isObscured: given(isObscured, this.isObscured),
   );
 
   @override
@@ -494,15 +507,27 @@ final class KeyboardFeedbackSettings {
     'enableSensorFeedback': enableSensorFeedback,
   };
 
-  /// A copy with some switches changed.
-  KeyboardFeedbackSettings copyWith({
-    bool? enableHaptics,
-    bool? enableSounds,
-    bool? enableSensorFeedback,
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardFeedbackSettings Function({
+    bool enableHaptics,
+    bool enableSounds,
+    bool enableSensorFeedback,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardFeedbackSettings _copyWith({
+    Object? enableHaptics = unset,
+    Object? enableSounds = unset,
+    Object? enableSensorFeedback = unset,
   }) => KeyboardFeedbackSettings(
-    enableHaptics: enableHaptics ?? this.enableHaptics,
-    enableSounds: enableSounds ?? this.enableSounds,
-    enableSensorFeedback: enableSensorFeedback ?? this.enableSensorFeedback,
+    enableHaptics: given(enableHaptics, this.enableHaptics),
+    enableSounds: given(enableSounds, this.enableSounds),
+    enableSensorFeedback: given(
+      enableSensorFeedback,
+      this.enableSensorFeedback,
+    ),
   );
 
   @override

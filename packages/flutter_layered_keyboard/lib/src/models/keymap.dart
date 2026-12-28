@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
+import '../copy_with.dart';
 import '../behaviors/tap_dance_behavior.dart';
 import '../devices/emulated_key.dart';
 import '../icons/keyboard_icons.dart';
@@ -751,25 +752,39 @@ final class Keymap {
   }
 
   /// A copy with the given fields replaced.
-  Keymap copyWith({
-    String? name,
-    List<KeyboardLayer>? layers,
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  Keymap Function({
+    String name,
+    List<KeyboardLayer> layers,
     String? defaultLayerName,
-    List<KeyboardLayout>? layouts,
+    List<KeyboardLayout> layouts,
     String? defaultLayoutId,
-    List<ConditionalLayer>? conditionalLayers,
-    List<KeyCombo>? combos,
-    Map<String, KeyboardSensor>? sensors,
+    List<ConditionalLayer> conditionalLayers,
+    List<KeyCombo> combos,
+    Map<String, KeyboardSensor> sensors,
+  })
+  get copyWith => _copyWith;
+
+  Keymap _copyWith({
+    Object? name = unset,
+    Object? layers = unset,
+    Object? defaultLayerName = unset,
+    Object? layouts = unset,
+    Object? defaultLayoutId = unset,
+    Object? conditionalLayers = unset,
+    Object? combos = unset,
+    Object? sensors = unset,
   }) {
     return Keymap(
-      name: name ?? this.name,
-      layers: layers ?? this.layers,
-      defaultLayerName: defaultLayerName ?? _defaultLayerName,
-      layouts: layouts ?? _layouts,
-      defaultLayoutId: defaultLayoutId ?? this.defaultLayoutId,
-      conditionalLayers: conditionalLayers ?? this.conditionalLayers,
-      combos: combos ?? this.combos,
-      sensors: sensors ?? this.sensors,
+      name: given(name, this.name),
+      layers: given(layers, this.layers),
+      defaultLayerName: given(defaultLayerName, _defaultLayerName),
+      layouts: given(layouts, _layouts),
+      defaultLayoutId: given(defaultLayoutId, this.defaultLayoutId),
+      conditionalLayers: given(conditionalLayers, this.conditionalLayers),
+      combos: given(combos, this.combos),
+      sensors: given(sensors, this.sensors),
     );
   }
 

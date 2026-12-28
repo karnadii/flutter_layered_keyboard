@@ -67,6 +67,19 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   with `details.slide` and `details.press`. `KeyMotion` no longer needs a
   `binding` or a `slide`.
 
+- **Null means one thing in every `copyWith`: it clears the field.** Leave a
+  field out to keep it. `KeyBinding`, `KeyLegend`, `KeyAlternate`,
+  `KeyboardLayer`, `KeyboardLayout`, `Keymap`, `KeyStyle`, `Suggestion`,
+  `SuggestionQuery`, `KeyboardFeedbackEvent`, `FlatKeycap.shadowColor` and the
+  popup, focus, sensor, group, suggestion and motion themes ignored a null
+  before. This one compiles and then behaves differently: where you pass a
+  value that may be null and mean "keep", write `value ?? key.style`. Fields
+  that are never null no longer take one, and the compiler says so.
+
+- **Every `copyWith` checks its arguments' types again.** It is a getter that
+  returns a function, called as before. `KeyboardTheme`, `KeyboardLanguage` and
+  others took `Object?` and threw a `TypeError` for a wrong type.
+
 ## 0.7.0-dev.1
 
 Breaking changes since 0.6.0-dev.1, with what to do about each:

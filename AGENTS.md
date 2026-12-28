@@ -313,6 +313,13 @@ and look at the new images before committing them.
   own name is `name`.
 - Comments explain why, not history. Do not reference reviews, tickets or
   earlier behavior.
+- A public `copyWith` is a getter of a function type with the fields' real
+  types, over a private `_copyWith` that uses `unset` and `given` from
+  `lib/src/copy_with.dart`. A field left out stays and null clears it. When a
+  caller forwards a value that may be null, decide which of the two it means.
+- A public callback with more than one value takes one `...Details`,
+  `...Request` or `...Event` object, so it can gain a field without breaking
+  anyone.
 
 ## Tests
 

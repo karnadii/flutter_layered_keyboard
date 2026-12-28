@@ -4,6 +4,7 @@ import 'dart:ui' as ui show Gradient, lerpDouble;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+import '../copy_with.dart';
 import '../layout/polygon_outline.dart';
 
 /// The shadow drawn behind a flat keycap.
@@ -59,20 +60,32 @@ final class KeycapState {
   final double scale;
 
   /// A copy with the given fields replaced.
-  KeycapState copyWith({
-    double? press,
-    bool? isActive,
-    bool? isHovered,
-    bool? isFocused,
-    bool? isMarked,
-    double? scale,
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeycapState Function({
+    double press,
+    bool isActive,
+    bool isHovered,
+    bool isFocused,
+    bool isMarked,
+    double scale,
+  })
+  get copyWith => _copyWith;
+
+  KeycapState _copyWith({
+    Object? press = unset,
+    Object? isActive = unset,
+    Object? isHovered = unset,
+    Object? isFocused = unset,
+    Object? isMarked = unset,
+    Object? scale = unset,
   }) => KeycapState(
-    press: press ?? this.press,
-    isActive: isActive ?? this.isActive,
-    isHovered: isHovered ?? this.isHovered,
-    isFocused: isFocused ?? this.isFocused,
-    isMarked: isMarked ?? this.isMarked,
-    scale: scale ?? this.scale,
+    press: given(press, this.press),
+    isActive: given(isActive, this.isActive),
+    isHovered: given(isHovered, this.isHovered),
+    isFocused: given(isFocused, this.isFocused),
+    isMarked: given(isMarked, this.isMarked),
+    scale: given(scale, this.scale),
   );
 
   @override
@@ -121,16 +134,21 @@ final class KeycapColors {
   final Color legend;
 
   /// A copy with the given fields replaced.
-  KeycapColors copyWith({
-    Color? key,
-    Color? rim,
-    Color? pressed,
-    Color? legend,
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeycapColors Function({Color key, Color rim, Color pressed, Color legend})
+  get copyWith => _copyWith;
+
+  KeycapColors _copyWith({
+    Object? key = unset,
+    Object? rim = unset,
+    Object? pressed = unset,
+    Object? legend = unset,
   }) => KeycapColors(
-    key: key ?? this.key,
-    rim: rim ?? this.rim,
-    pressed: pressed ?? this.pressed,
-    legend: legend ?? this.legend,
+    key: given(key, this.key),
+    rim: given(rim, this.rim),
+    pressed: given(pressed, this.pressed),
+    legend: given(legend, this.legend),
   );
 
   /// Interpolates between [a] and [b], for a theme animation.
@@ -355,14 +373,23 @@ final class FlatKeycap extends KeycapStyle {
   }
 
   /// A copy with the given fields replaced.
-  FlatKeycap copyWith({
-    KeyShadowStyle? shadow,
-    double? elevation,
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  FlatKeycap Function({
+    KeyShadowStyle shadow,
+    double elevation,
     Color? shadowColor,
+  })
+  get copyWith => _copyWith;
+
+  FlatKeycap _copyWith({
+    Object? shadow = unset,
+    Object? elevation = unset,
+    Object? shadowColor = unset,
   }) => FlatKeycap(
-    shadow: shadow ?? this.shadow,
-    elevation: elevation ?? this.elevation,
-    shadowColor: shadowColor ?? this.shadowColor,
+    shadow: given(shadow, this.shadow),
+    elevation: given(elevation, this.elevation),
+    shadowColor: given(shadowColor, this.shadowColor),
   );
 
   @override
@@ -579,18 +606,29 @@ final class SculptedKeycap extends KeycapStyle {
   }
 
   /// A copy with the given fields replaced.
-  SculptedKeycap copyWith({
-    double? lightAngle,
-    double? rimWidth,
-    double? faceOffset,
-    bool? isDished,
-    double? pressDepth,
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  SculptedKeycap Function({
+    double lightAngle,
+    double rimWidth,
+    double faceOffset,
+    bool isDished,
+    double pressDepth,
+  })
+  get copyWith => _copyWith;
+
+  SculptedKeycap _copyWith({
+    Object? lightAngle = unset,
+    Object? rimWidth = unset,
+    Object? faceOffset = unset,
+    Object? isDished = unset,
+    Object? pressDepth = unset,
   }) => SculptedKeycap(
-    lightAngle: lightAngle ?? this.lightAngle,
-    rimWidth: rimWidth ?? this.rimWidth,
-    faceOffset: faceOffset ?? this.faceOffset,
-    isDished: isDished ?? this.isDished,
-    pressDepth: pressDepth ?? this.pressDepth,
+    lightAngle: given(lightAngle, this.lightAngle),
+    rimWidth: given(rimWidth, this.rimWidth),
+    faceOffset: given(faceOffset, this.faceOffset),
+    isDished: given(isDished, this.isDished),
+    pressDepth: given(pressDepth, this.pressDepth),
   );
 
   @override
