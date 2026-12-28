@@ -183,7 +183,7 @@ enum DeadZoneShape
   value axial
 
 final class DefaultKeymapResolver
-  Keymap call(TextInputConfiguration configuration, KeyboardLanguage language)
+  Keymap call(KeymapRequest request)
   const new({Keymap? dateTime, Keymap? digitPad, Keymap? email, Keymap? numeric, Keymap? password, Keymap? phone, Keymap? signed, Keymap? text, Keymap? url})
   final Keymap? dateTime
   final Keymap? digitPad
@@ -1576,7 +1576,28 @@ final class Keymap
   final String? defaultLayoutId
   void validate()
 
-typedef KeymapResolver = Keymap Function(TextInputConfiguration, KeyboardLanguage)
+enum KeymapFieldKind
+  may grow: a switch needs a default
+  value text
+  value email
+  value url
+  value webSearch
+  value password
+  value code
+  value number
+  value decimal
+  value signed
+  value phone
+  value dateTime
+
+final class KeymapRequest
+  KeymapFieldKind get kind
+  const new({bool isFieldPrivate = false, required KeyboardLanguage language, required TextInputConfiguration configuration})
+  final KeyboardLanguage language
+  final TextInputConfiguration configuration
+  final bool isFieldPrivate
+
+typedef KeymapResolver = Keymap Function(KeymapRequest)
 
 final class KeymapView extends StatefulWidget
   State<KeymapView> createState()
@@ -1735,7 +1756,7 @@ enum LayeredKeyboardEventType
 
 final class LayeredKeyboardInput extends StatefulWidget
   State<LayeredKeyboardInput> createState()
-  const new({ClipboardHistory? clipboardHistory, InputComposer? composer, Key? key, KeyMarks? marks, KeyboardBehavior? behavior, KeyboardFeedback feedback = const KeyboardHapticFeedback(), KeyboardInteraction interaction = KeyboardInteraction.typing, KeyboardLanguage? language, KeyboardLanguageRegistry? languages, KeyboardSizing? sizing, KeyboardTheme? theme, Keymap Function(TextInputConfiguration, KeyboardLanguage) resolveKeymap = standard, LayeredKeyboardController? controller, Map<String, KeyboardPanel> panels = const {}, SuggestionProvider? suggestionProvider, Widget Function(BuildContext, LayeredKeyboardInputDetails) keyboardBuilder = defaultKeyboardBuilder, Widget Function(BuildContext, void Function())? switchBarBuilder, Widget? footer, Widget? toolbar, bool Function(LayeredKeyboardEvent, LayeredKeyboardInputDetails)? onKey, bool enableDpadTyping = false, bool isEnabled = true, bool showSwitchBar = true, required Widget child, void Function(KeyGroupSelection)? onGroupSelected, void Function(KeySelection)? onKeySelected, void Function(bool)? onEnabledChanged})
+  const new({ClipboardHistory? clipboardHistory, InputComposer? composer, Key? key, KeyMarks? marks, KeyboardBehavior? behavior, KeyboardFeedback feedback = const KeyboardHapticFeedback(), KeyboardInteraction interaction = KeyboardInteraction.typing, KeyboardLanguage? language, KeyboardLanguageRegistry? languages, KeyboardSizing? sizing, KeyboardTheme? theme, Keymap Function(KeymapRequest) resolveKeymap = standard, LayeredKeyboardController? controller, Map<String, KeyboardPanel> panels = const {}, SuggestionProvider? suggestionProvider, Widget Function(BuildContext, LayeredKeyboardInputDetails) keyboardBuilder = defaultKeyboardBuilder, Widget Function(BuildContext, LayeredKeyboardSwitchBarDetails)? switchBarBuilder, Widget? footer, Widget? toolbar, bool Function(LayeredKeyboardEvent, LayeredKeyboardInputDetails)? onKey, bool enableDpadTyping = false, bool isEnabled = true, bool showSwitchBar = true, required Widget child, void Function(KeyGroupSelection)? onGroupSelected, void Function(KeySelection)? onKeySelected, void Function(bool)? onEnabledChanged})
   final ClipboardHistory? clipboardHistory
   final InputComposer? composer
   final KeyMarks? marks
@@ -1746,12 +1767,12 @@ final class LayeredKeyboardInput extends StatefulWidget
   final KeyboardLanguageRegistry? languages
   final KeyboardSizing? sizing
   final KeyboardTheme? theme
-  final Keymap Function(TextInputConfiguration, KeyboardLanguage) resolveKeymap
+  final Keymap Function(KeymapRequest) resolveKeymap
   final LayeredKeyboardController? controller
   final Map<String, KeyboardPanel> panels
   final SuggestionProvider? suggestionProvider
   final Widget Function(BuildContext, LayeredKeyboardInputDetails) keyboardBuilder
-  final Widget Function(BuildContext, void Function())? switchBarBuilder
+  final Widget Function(BuildContext, LayeredKeyboardSwitchBarDetails)? switchBarBuilder
   final Widget child
   final Widget? footer
   final Widget? toolbar
@@ -1762,7 +1783,7 @@ final class LayeredKeyboardInput extends StatefulWidget
   final void Function(KeyGroupSelection)? onGroupSelected
   final void Function(KeySelection)? onKeySelected
   final void Function(bool)? onEnabledChanged
-  static Keymap standard(TextInputConfiguration configuration, KeyboardLanguage language)
+  static Keymap standard(KeymapRequest request)
   static LayeredKeyboardInputHandle of(BuildContext context)
   static LayeredKeyboardInputHandle? maybeOf(BuildContext context)
   static Widget defaultKeyboardBuilder(BuildContext context, LayeredKeyboardInputDetails details)
@@ -1870,7 +1891,12 @@ final class LayeredKeyboardScope extends InheritedWidget
   static LayeredKeyboardScope of(BuildContext context)
   static LayeredKeyboardScope? maybeOf(BuildContext context)
 
-typedef LayeredKeyboardSwitchBarBuilder = Widget Function(BuildContext, void Function())
+typedef LayeredKeyboardSwitchBarBuilder = Widget Function(BuildContext, LayeredKeyboardSwitchBarDetails)
+
+final class LayeredKeyboardSwitchBarDetails
+  const new({required KeyboardStrings strings, required void Function() switchToAppKeyboard})
+  final KeyboardStrings strings
+  final void Function() switchToAppKeyboard
 
 abstract final class LayeredKeyboardWidgetKeys
   static ValueKey<String> alternateCell(int index)
@@ -2383,6 +2409,14 @@ final class SuggestionCancellation
 final class SuggestionCancelledException implements Exception
   const new()
 
+final class SuggestionCommit
+  const new({Locale? locale, String textBefore = '', String? typedWord, bool isPicked = false, required String word})
+  final Locale? locale
+  final String textBefore
+  final String word
+  final String? typedWord
+  final bool isPicked
+
 enum SuggestionKind
   may grow: a switch needs a default
   value plain
@@ -2390,9 +2424,9 @@ enum SuggestionKind
   value completion
   value correction
 
-abstract interface class SuggestionProvider
+abstract base mixin class SuggestionProvider
   abstract Future<List<Suggestion>> suggest(SuggestionQuery query, SuggestionCancellation cancel)
-  abstract void learn(String committed)
+  void learn(SuggestionCommit commit)
 
 final class SuggestionQuery
   SuggestionQuery copyWith({Locale? locale, String? textBeforeCursor, String? word})
@@ -2452,10 +2486,12 @@ abstract final class Tessellations
   static CanvasNode rhombi({String Function(int, int)? idOf, double angle = 60, required int columns, required int rows})
   static CanvasNode triangles({String Function(int, int)? idOf, required int columns, required int rows})
 
-final class TextEditingControllerTarget with TextTargetEditing
+final class TextEditingControllerTarget with TextTarget
   Stream<TextEditingValue> get externalChanges
   TextEditingValue readValue()
   bool get isDisposed
+  bool redo()
+  bool undo()
   final FocusNode? focusNode
   final TextEditingController controller
   final TextTargetHints hints
@@ -2464,38 +2500,32 @@ final class TextEditingControllerTarget with TextTargetEditing
   new(TextEditingController controller, {FocusNode? focusNode, TextTargetHints hints = const TextTargetHints(), UndoHistoryController? undoController, void Function(TextInputAction)? onAction})
   void dispose()
   void performAction(TextInputAction action)
-  void redo()
-  void undo()
   void writeValue(TextEditingValue value)
 
-final class TextInputClientTarget with TextTargetEditing
+final class TextInputClientTarget with TextTarget
   Stream<TextEditingValue> get externalChanges
   TextEditingValue readValue()
   TextTargetHints get hints
   bool get isDisposed
+  bool insertContent(KeyboardInsertedContent content)
+  bool redo()
+  bool undo()
   void dispose()
   void performAction(TextInputAction action)
   void updateExternalValue(TextEditingValue value)
   void writeValue(TextEditingValue value)
 
-abstract interface class TextTarget
-  abstract Stream<TextEditingValue> get externalChanges
-  abstract TextEditingValue get value
-  abstract TextTargetHints get hints
-  abstract void batch(void Function() edits)
-  abstract void commitText(String text)
-  abstract void deleteSurrounding(int before, int after)
-  abstract void finishComposing()
-  abstract void performAction(TextInputAction action)
-  abstract void replaceRange(TextRange range, String text)
-  abstract void setComposing(String text)
-
-mixin TextTargetEditing implements TextTarget
+abstract base mixin class TextTarget
+  Stream<TextEditingValue> get externalChanges
   TextEditingValue get value
   abstract TextEditingValue readValue()
+  abstract TextTargetHints get hints
   abstract bool get isDisposed
   abstract void writeValue(TextEditingValue value)
   bool get isBatching
+  bool insertContent(KeyboardInsertedContent content)
+  bool redo()
+  bool undo()
   void applyEdit(TextEditingValue value)
   void applyValue(TextEditingValue value)
   void batch(void Function() edits)
@@ -2503,6 +2533,7 @@ mixin TextTargetEditing implements TextTarget
   void deleteSurrounding(int before, int after)
   void finishComposing()
   void flushBatch()
+  void performAction(TextInputAction action)
   void replaceRange(TextRange range, String text)
   void setComposing(String text)
 

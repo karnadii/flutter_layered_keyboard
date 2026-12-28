@@ -23,7 +23,6 @@ import '../gestures/sensor_engines/pointing_stick_engine.dart';
 import '../gestures/sensor_engines/sensor_engine_host.dart';
 import '../gestures/sensor_engines/value_engine.dart';
 import '../gestures/sensor_engines/touchpad_engine.dart';
-import '../input/text_editing_controller_target.dart';
 import '../input/text_target.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/key_alternate.dart';
@@ -204,8 +203,6 @@ class KeyboardRuntime {
         event,
         textCapitalization: capitalization,
         isPrivate: isPrivate,
-        onUndo: target is TextEditingControllerTarget ? target.undo : null,
-        onRedo: target is TextEditingControllerTarget ? target.redo : null,
         isStillAttached: () => !detached,
       );
       if (shift != null) setShift(shift, isAutomatic: true);

@@ -3,9 +3,10 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// A tiny in-memory word list for the example.
 ///
 /// It offers the words that start with what is typed and remembers the ones
-/// picked, so a picked word is suggested again. A real app would back this with
-/// a dictionary, a frequency list or a service.
-class InMemorySuggestionProvider implements SuggestionProvider {
+/// the user picked or typed, so those are suggested again. A real app would
+/// back this with a dictionary, a frequency list or a service, and learn a
+/// typed word only once it has come up a few times.
+final class InMemorySuggestionProvider with SuggestionProvider {
   /// Starts with [words], or a short English list.
   InMemorySuggestionProvider([Iterable<String>? words])
     : _words = {...(words ?? _defaultWords)};
@@ -61,8 +62,8 @@ class InMemorySuggestionProvider implements SuggestionProvider {
   }
 
   @override
-  void learn(String committed) {
-    final word = committed.trim().toLowerCase();
+  void learn(SuggestionCommit commit) {
+    final word = commit.word.trim().toLowerCase();
     if (word.isNotEmpty) _words.add(word);
   }
 }

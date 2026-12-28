@@ -62,7 +62,7 @@ void main() {
       await tester.pumpWidget(
         inputApp(
           language: frenchTestLanguage,
-          resolveKeymap: (configuration, language) => first,
+          resolveKeymap: (request) => first,
           body: const TextField(),
         ),
       );
@@ -72,7 +72,7 @@ void main() {
       await tester.pumpWidget(
         inputApp(
           language: frenchTestLanguage,
-          resolveKeymap: (configuration, language) => second,
+          resolveKeymap: (request) => second,
           body: const TextField(),
         ),
       );

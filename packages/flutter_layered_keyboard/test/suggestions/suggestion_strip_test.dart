@@ -534,7 +534,7 @@ void main() {
 }
 
 /// A provider that answers at once and records what it was asked.
-class RecordingProvider implements SuggestionProvider {
+final class RecordingProvider with SuggestionProvider {
   RecordingProvider({this.results = const []});
 
   List<Suggestion> results;
@@ -553,11 +553,11 @@ class RecordingProvider implements SuggestionProvider {
   }
 
   @override
-  void learn(String committed) => learned.add(committed);
+  void learn(SuggestionCommit commit) => learned.add(commit.word);
 }
 
 /// A provider whose answers the test completes itself.
-class CompletingProvider implements SuggestionProvider {
+final class CompletingProvider with SuggestionProvider {
   final List<SuggestionQuery> queries = [];
   final List<SuggestionCancellation> cancellations = [];
   final List<Completer<List<Suggestion>>> completers = [];
@@ -575,11 +575,11 @@ class CompletingProvider implements SuggestionProvider {
   }
 
   @override
-  void learn(String committed) {}
+  void learn(SuggestionCommit commit) {}
 }
 
 /// A provider that fails, at once or through its future.
-class ThrowingProvider implements SuggestionProvider {
+final class ThrowingProvider with SuggestionProvider {
   ThrowingProvider({this.async = false});
 
   final bool async;
@@ -596,5 +596,5 @@ class ThrowingProvider implements SuggestionProvider {
   }
 
   @override
-  void learn(String committed) {}
+  void learn(SuggestionCommit commit) {}
 }

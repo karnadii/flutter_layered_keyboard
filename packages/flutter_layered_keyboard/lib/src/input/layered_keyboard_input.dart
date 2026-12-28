@@ -12,6 +12,7 @@ import '../composer/input_composer.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
 import '../keymaps/default_keymap_resolver.dart';
+import '../keymaps/keymap_request.dart';
 import '../keymaps/us_en_keymap.dart';
 import '../layout/key_geometry.dart';
 import '../layout/layout_resolver.dart';
@@ -139,8 +140,10 @@ final class LayeredKeyboardInput extends StatefulWidget {
   /// [LayeredKeyboard.isVisible] and [LayeredKeyboard.tapRegionGroupId] alone.
   final LayeredKeyboardInputBuilder keyboardBuilder;
 
-  /// Chooses the keymap of a field that has none in its options, with the
-  /// field's effective typing language.
+  /// Chooses the keymap of a field that has none in its options.
+  ///
+  /// [standard] by default. A resolver that only replaces some keymaps calls
+  /// it for the others.
   final KeymapResolver resolveKeymap;
 
   /// Sees each key event before it types.
@@ -234,7 +237,7 @@ final class LayeredKeyboardInput extends StatefulWidget {
   /// for its subtree, and the device's preferred locales choose when
   /// neither is set (see [languages]).
   ///
-  /// It is passed to [resolveKeymap] with each field's configuration,
+  /// It is passed to [resolveKeymap] in each field's [KeymapRequest],
   /// chooses the keyboard's words when the app locale matches nothing
   /// (`strings`), and appends its typing stages (`createInputStages`)
   /// after the composer's own.
@@ -375,15 +378,12 @@ final class LayeredKeyboardInput extends StatefulWidget {
     );
   }
 
-  /// A built-in keymap chosen from [configuration] for [language].
+  /// A built-in keymap for the field that [request] describes.
   ///
   /// `TextInputType.none` is handled by the widget, which shows no keyboard.
   /// Each slot of [_resolver] can be replaced by an app that keeps its own
   /// layouts.
-  static Keymap standard(
-    TextInputConfiguration configuration,
-    KeyboardLanguage language,
-  ) => _resolver(configuration, language);
+  static Keymap standard(KeymapRequest request) => _resolver(request);
 
   static bool _isPasswordConfiguration(TextInputConfiguration configuration) {
     final hints = configuration.autofillConfiguration.autofillHints;
@@ -1079,7 +1079,13 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   Keymap _keymapFor(TextInputConfiguration configuration) {
     final optionKeymap = _options?.keymap;
     if (optionKeymap != null) return optionKeymap;
-    return widget.resolveKeymap(configuration, _activeLanguage);
+    return widget.resolveKeymap(
+      KeymapRequest(
+        configuration: configuration,
+        language: _activeLanguage,
+        isFieldPrivate: _isPrivateField(configuration),
+      ),
+    );
   }
 
   void _applyKeymap({required bool newField}) {
@@ -1113,12 +1119,15 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     final value =
         configuration != null &&
         _client != null &&
-        ((_options?.isPrivate ?? false) ||
-            !TextInputClientTarget.isLearningAllowed(
-              _effectiveConfiguration(configuration),
-            ));
+        _isPrivateField(_effectiveConfiguration(configuration));
     KeyboardRuntime.of(controller).isFieldPrivate = value;
   }
+
+  /// Whether a field with [effective], its effective configuration, is
+  /// private under the options around it.
+  bool _isPrivateField(TextInputConfiguration effective) =>
+      (_options?.isPrivate ?? false) ||
+      !TextInputClientTarget.isLearningAllowed(effective);
 
   /// Takes this keyboard's field back from a controller that outlives it.
   ///
@@ -1229,10 +1238,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
 
   /// Types [event] into the text target a panel redirected the keys to.
   ///
-  /// Only text edits go there: cursor movement, undo and redo keep their
-  /// meaning for the focused field, so they do nothing here. Enter reports the
-  /// target's action instead of typing a line break, since a panel target is
-  /// usually a search box.
+  /// Every key goes there and none to the focused field, so Undo does nothing
+  /// when the target has no history of its own. Enter reports the target's
+  /// action instead of typing a line break, since a panel target is usually a
+  /// search box.
   void _typeIntoRedirect(TextTarget target, LayeredKeyboardEvent event) {
     if (event.type != LayeredKeyboardEventType.keyTap &&
         event.type != LayeredKeyboardEventType.keyRepeat) {
@@ -1471,7 +1480,13 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
             brightness: MediaQuery.platformBrightnessOf(context),
             child: Builder(
               builder: (context) =>
-                  widget.switchBarBuilder?.call(context, switchBack) ??
+                  widget.switchBarBuilder?.call(
+                    context,
+                    LayeredKeyboardSwitchBarDetails(
+                      switchToAppKeyboard: switchBack,
+                      strings: _resolveStrings(),
+                    ),
+                  ) ??
                   KeyboardSwitchBar(onPressed: switchBack),
             ),
           ),

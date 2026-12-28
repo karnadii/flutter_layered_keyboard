@@ -83,11 +83,11 @@ class SuggestionSession extends ChangeNotifier {
     _setSuggestions(const []);
   }
 
-  /// Offers [committed] to the provider.
-  void learn(String committed) {
+  /// Offers [commit] to the provider.
+  void learn(SuggestionCommit commit) {
     if (_disposed) return;
     try {
-      _provider?.learn(committed);
+      _provider?.learn(commit);
     } catch (error, stack) {
       _report(error, stack);
     }

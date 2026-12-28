@@ -22,7 +22,7 @@ void main() {
   const language = KeyboardLanguage(id: 'test', name: 'Test');
 
   Keymap resolve(TextInputConfiguration configuration) =>
-      resolver(configuration, language);
+      resolver(KeymapRequest(configuration: configuration, language: language));
 
   group('default layout policy', () {
     test('ordinary types use the letters keymap', () {
@@ -42,14 +42,21 @@ void main() {
       final slotted = DefaultKeymapResolver(text: withNumberRow);
 
       expect(
-        slotted(configuration(), KeyboardLanguage.usEnglish),
+        slotted(
+          KeymapRequest(
+            configuration: configuration(),
+            language: KeyboardLanguage.usEnglish,
+          ),
+        ),
         same(withNumberRow),
       );
       // Other field kinds keep their built-in keymaps.
       expect(
         slotted(
-          configuration(inputType: TextInputType.emailAddress),
-          KeyboardLanguage.usEnglish,
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.emailAddress),
+            language: KeyboardLanguage.usEnglish,
+          ),
         ),
         EmailKeymap.standard,
       );
@@ -182,8 +189,10 @@ void main() {
       final replaced = DefaultKeymapResolver(text: PhoneKeymap.standard);
       expect(
         replaced(
-          configuration(inputType: TextInputType.text),
-          KeyboardLanguage.usEnglish,
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.text),
+            language: KeyboardLanguage.usEnglish,
+          ),
         ),
         PhoneKeymap.standard,
       );
@@ -193,8 +202,10 @@ void main() {
       );
       expect(
         plainNumeric(
-          configuration(inputType: TextInputType.number),
-          KeyboardLanguage.usEnglish,
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.number),
+            language: KeyboardLanguage.usEnglish,
+          ),
         ),
         PhoneKeymap.standard,
       );

@@ -7,7 +7,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 ///
 /// A test can push an outside edit with [emitExternal], then check [calls] for
 /// what the code under test asked the target to do.
-class FakeTextTarget implements TextTarget {
+final class FakeTextTarget with TextTarget {
   /// Starts with [value] and [hints].
   FakeTextTarget({
     TextEditingValue? value,
@@ -25,7 +25,13 @@ class FakeTextTarget implements TextTarget {
   final TextTargetHints hints;
 
   @override
-  TextEditingValue get value => _value;
+  TextEditingValue readValue() => _value;
+
+  @override
+  void writeValue(TextEditingValue value) {
+    _value = value;
+    calls.add('writeValue(${value.text})');
+  }
 
   @override
   Stream<TextEditingValue> get externalChanges => _changes.stream;
@@ -37,6 +43,7 @@ class FakeTextTarget implements TextTarget {
   TextInputAction? lastAction;
 
   /// Whether [dispose] was called.
+  @override
   bool get isDisposed => _disposed;
 
   /// Whether something listens to [externalChanges] right now.

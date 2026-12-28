@@ -661,7 +661,7 @@ void main() {
   });
 }
 
-class _DisposableBatchTarget with TextTargetEditing {
+final class _DisposableBatchTarget with TextTarget {
   TextEditingValue _value = TextEditingValue.empty;
   bool _disposed = false;
   int writeCount = 0;

@@ -1678,7 +1678,7 @@ Keymap _isoEnterKeymap() => Keymap(
   ],
 );
 
-class _ThreeSuggestionProvider implements SuggestionProvider {
+final class _ThreeSuggestionProvider with SuggestionProvider {
   const _ThreeSuggestionProvider();
 
   @override
@@ -1692,5 +1692,5 @@ class _ThreeSuggestionProvider implements SuggestionProvider {
   ];
 
   @override
-  void learn(String committed) {}
+  void learn(SuggestionCommit commit) {}
 }

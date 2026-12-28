@@ -7,7 +7,6 @@ import 'package:flutter/widgets.dart';
 import '../clipboard/clipboard_actions.dart';
 import '../clipboard/clipboard_history.dart';
 import '../input/text_target.dart';
-import '../input/text_target_editing.dart';
 import '../input/text_target_edits.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
@@ -311,12 +310,10 @@ final class InputComposer {
   /// given here) unless [isPrivate]. Paste reads the system clipboard and
   /// lands in [target] when the read finishes, unless [target] is no longer
   /// the last target this composer typed into, or [isStillAttached] says it
-  /// went away by then. Undo and redo call [onUndo] and [onRedo] and forget
-  /// the pending word; _without_ those callbacks they only forget the
-  /// pending state, as a target with no history does. Cursor movement and
-  /// select all move the selection: on a target built on
-  /// `TextTargetEditing` the new value is written whole, and on any other
-  /// target they only end the pending word, as [handle] does.
+  /// went away by then. Undo and redo forget the pending word and call
+  /// [TextTarget.undo] and [TextTarget.redo], or [onUndo] and [onRedo] when
+  /// given. Cursor movement and select all write the new selection with
+  /// [TextTarget.applyValue].
   ///
   /// [textCapitalization] only shapes the returned Shift hint.
   bool? applyEventToTarget(
@@ -387,10 +384,13 @@ final class InputComposer {
     if (typesSomething(event) &&
         (action is UndoAction || action is RedoAction)) {
       reset();
-      if (action is UndoAction) {
-        onUndo?.call();
+      final callback = action is UndoAction ? onUndo : onRedo;
+      if (callback != null) {
+        callback();
+      } else if (action is UndoAction) {
+        target.undo();
       } else {
-        onRedo?.call();
+        target.redo();
       }
       return;
     }
@@ -436,24 +436,20 @@ final class InputComposer {
         return;
       }
       handle(event, target);
-      if (target case final TextTargetEditing editing) {
-        editing.applyValue(_moveCursor(target.value, action));
-      }
+      target.applyValue(_moveCursor(target.value, action));
       return;
     }
     if (typesSomething(event) && action is SelectAllAction) {
       handle(event, target);
-      if (target case final TextTargetEditing editing) {
-        final value = target.value;
-        editing.applyValue(
-          value.copyWith(
-            selection: TextSelection(
-              baseOffset: 0,
-              extentOffset: value.text.length,
-            ),
+      final value = target.value;
+      target.applyValue(
+        value.copyWith(
+          selection: TextSelection(
+            baseOffset: 0,
+            extentOffset: value.text.length,
           ),
-        );
-      }
+        ),
+      );
       return;
     }
     handle(event, target);
@@ -1182,7 +1178,7 @@ final class InputComposer {
 }
 
 /// A [TextTarget] over a value, for [InputComposer.applyToValue].
-class _ValueTextTarget with TextTargetEditing {
+final class _ValueTextTarget with TextTarget {
   TextEditingValue _value = TextEditingValue.empty;
 
   /// Points the target at [value].
@@ -1190,11 +1186,6 @@ class _ValueTextTarget with TextTargetEditing {
 
   @override
   final TextTargetHints hints = const TextTargetHints();
-
-  // Nobody edits this target from outside, so its stream never emits or ends.
-  @override
-  Stream<TextEditingValue> get externalChanges =>
-      Stream<TextEditingValue>.multi((_) {});
 
   @override
   bool get isDisposed => false;
@@ -1204,9 +1195,6 @@ class _ValueTextTarget with TextTargetEditing {
 
   @override
   void writeValue(TextEditingValue value) => _value = value;
-
-  @override
-  void performAction(TextInputAction action) {}
 }
 
 /// The default stage: it extends the composing range while typing.
