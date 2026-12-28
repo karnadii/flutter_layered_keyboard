@@ -1,0 +1,16 @@
+name: public_api
+description: Lists the public API of each package, so that a change to it is seen.
+publish_to: 'none'
+version: 0.1.0
+
+# Resolved on its own, outside the workspace, so that the analyzer's
+# constraints never decide what the packages are built with.
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  analyzer: ^14.8.0
+  path: ^1.9.0
+
+dev_dependencies:
+  lints: ^6.0.0

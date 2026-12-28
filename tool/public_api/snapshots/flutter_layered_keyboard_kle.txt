@@ -1,0 +1,136 @@
+library package:flutter_layered_keyboard_kle/flutter_layered_keyboard_kle.dart
+
+abstract final class Kle
+  static KleKeyItem key(String? legendString, {Color? c, List<double>? fa, Map<KeyLegendPosition, String>? legends, String? id, String? p, String? t, bool? d, bool? g, bool? l, bool? n, double? f, double? f2, double? h, double? h2, double? r, double? rx, double? ry, double? w, double? w2, double? x, double? x2, double? y, double? y2, int? a})
+  static KleProps props({Color? c, List<double>? fa, String? p, String? t, bool? d, bool? g, bool? l, bool? n, double? f, double? f2, double? h, double? h2, double? r, double? rx, double? ry, double? w, double? w2, double? x, double? x2, double? y, double? y2, int? a})
+
+class KleDocument
+  KleLayout resolve()
+  String toSource({bool raw = false})
+  factory new.fromLayout(KleLayout layout)
+  factory new.parse(String source)
+  factory new.rows(List<List<KleItem>> rows, {KleMetadata metadata = const KleMetadata()})
+  final KleMetadata metadata
+  final List<List<KleItem>> rows
+  new({KleMetadata metadata = const KleMetadata(), required List<List<KleItem>> rows})
+
+class KleFormatException implements Exception
+  const new({required String reason, required int row, required int? key})
+  final String reason
+  final int row
+  final int? key
+
+sealed class KleItem
+  closed: a switch needs no default
+  abstract KleProperties get properties
+  const new()
+
+class KleKey
+  String? get primaryLabel
+  bool get isStepped
+  const new({Color? color, List<Color?> labelColors = const [null, null, null, null, null, null, null, null, null, null, null, null], List<double?> labelSizes = const [null, null, null, null, null, null, null, null, null, null, null, null], bool isGhost = false, bool isHoming = false, double rotation = 0, double rotationX = 0, double rotationY = 0, double? height2, double? width2, double? x2, double? y2, required List<String?> labels, required String id, required double height, required double width, required double x, required double y})
+  final Color? color
+  final List<Color?> labelColors
+  final List<String?> labels
+  final List<double?> labelSizes
+  final String id
+  final bool isGhost
+  final bool isHoming
+  final double height
+  final double rotation
+  final double rotationX
+  final double rotationY
+  final double width
+  final double x
+  final double y
+  final double? height2
+  final double? width2
+  final double? x2
+  final double? y2
+
+final class KleKeyItem extends KleItem
+  final KleProperties properties
+  final Map<KeyLegendPosition, String>? legends
+  final String? id
+  final String? legendString
+  new(String? legendString, {KleProperties properties = const KleProperties(), Map<KeyLegendPosition, String>? legends, String? id})
+
+class KleLayout
+  KeyboardLayer toLayer(String name, {KeyBinding? Function(KleKey)? bind, String? layoutId, bool importColors = false})
+  KeyboardLayout toLayout({Map<String, PhysicalKeyboardKey> physicalKeys = const {}, String id = 'kle', double padding = 0})
+  KlePhysicalKeyMapping inferPhysicalKeys({PhysicalKeyboardKey? Function(KleKey, PhysicalKeyboardKey?)? overrides})
+  String toSource({bool raw = false})
+  const new({KleMetadata metadata = const KleMetadata(), required List<KleKey> keys})
+  factory new.parse(String source)
+  final KleMetadata metadata
+  final List<KleKey> keys
+
+class KleMetadata
+  const new({Color? backgroundColor, Map<String, Object?> extras = const {}, String? author, String? name, String? notes})
+  final Color? backgroundColor
+  final Map<String, Object?> extras
+  final String? author
+  final String? name
+  final String? notes
+
+class KlePhysicalKeyMapping
+  final List<KleKey> ambiguous
+  final List<KleKey> conflicting
+  final List<KleKey> unmapped
+  final Map<String, PhysicalKeyboardKey> keys
+  new({List<KleKey> ambiguous = const [], List<KleKey> conflicting = const [], List<KleKey> unmapped = const [], required Map<String, PhysicalKeyboardKey> keys})
+
+class KleProperties
+  bool get isEmpty
+  const new({Color? c, List<double>? fa, String? p, String? t, bool? d, bool? g, bool? l, bool? n, double? f, double? f2, double? h, double? h2, double? r, double? rx, double? ry, double? w, double? w2, double? x, double? x2, double? y, double? y2, int? a})
+  final Color? c
+  final List<double>? fa
+  final String? p
+  final String? t
+  final bool? d
+  final bool? g
+  final bool? l
+  final bool? n
+  final double? f
+  final double? f2
+  final double? h
+  final double? h2
+  final double? r
+  final double? rx
+  final double? ry
+  final double? w
+  final double? w2
+  final double? x
+  final double? x2
+  final double? y
+  final double? y2
+  final int? a
+
+final class KleProps extends KleItem
+  KleProperties get properties
+  const new({Color? c, List<double>? fa, String? p, String? t, bool? d, bool? g, bool? l, bool? n, double? f, double? f2, double? h, double? h2, double? r, double? rx, double? ry, double? w, double? w2, double? x, double? x2, double? y, double? y2, int? a})
+  final Color? c
+  final List<double>? fa
+  final String? p
+  final String? t
+  final bool? d
+  final bool? g
+  final bool? l
+  final bool? n
+  final double? f
+  final double? f2
+  final double? h
+  final double? h2
+  final double? r
+  final double? rx
+  final double? ry
+  final double? w
+  final double? w2
+  final double? x
+  final double? x2
+  final double? y
+  final double? y2
+  final int? a
+
+KlePhysicalKeyMapping inferKlePhysicalKeys(List<KleKey> keys, {PhysicalKeyboardKey? Function(KleKey, PhysicalKeyboardKey?)? overrides})
+

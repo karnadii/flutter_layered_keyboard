@@ -1,0 +1,227 @@
+library package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart
+
+class AuxiliaryAxisConfig
+  const new({double restingValue = 0, required bool isBipolar})
+  double clamp(double value)
+  double get max
+  double get min
+  final bool isBipolar
+  final double restingValue
+
+sealed class EmulatedDeviceEvent
+  closed: a switch needs no default
+  const new()
+
+class EmulatedDevices
+  EmulatedGamepad? get gamepad
+  EmulatedInputSource attach()
+  EmulatedKeyboard get keyboard
+  EmulatedMouse? get mouse
+  EmulatedTouchpad? get touchpad
+  EmulationClock get clock
+  EmulationScheduler get scheduler
+  new({EmulatedGamepadConfig? gamepad, EmulatedKeyboardConfig keyboard = const EmulatedKeyboardConfig(), EmulatedMouseConfig? mouse, EmulatedTouchpadConfig? touchpad, EmulationClock? clock, EmulationScheduler? scheduler, RumbleFeedback rumble = RumbleFeedback.none})
+  static void validateKey(PhysicalKeyboardKey key)
+  void addEventListener(void Function(EmulatedDeviceEvent) listener)
+  void dispose()
+  void releaseAll()
+  void removeEventListener(void Function(EmulatedDeviceEvent) listener)
+
+class EmulatedGamepad
+  ValueListenable<EmulatedGamepadState> get state
+  final EmulatedGamepadConfig config
+  final EmulationScheduler scheduler
+  final RumbleFeedback rumble
+  void setRumble(RumbleState state)
+  void stopRumble()
+
+final class EmulatedGamepadButtonEvent extends EmulatedDeviceEvent
+  const new(GamepadButton button, {required bool isPressed})
+  final GamepadButton button
+  final bool isPressed
+
+class EmulatedGamepadConfig
+  const new({Map<AuxiliaryAxis, AuxiliaryAxisConfig> auxiliaryAxes = const {}})
+  final Map<AuxiliaryAxis, AuxiliaryAxisConfig> auxiliaryAxes
+
+class EmulatedGamepadState
+  bool isHeld(GamepadButton button)
+  const new({required ({double x, double y}) leftStick, required ({double x, double y}) rightStick, required HatSwitchPosition hat, required List<GamepadButton> buttons, required Map<AuxiliaryAxis, double> auxiliaryAxes, required double leftTrigger, required double rightTrigger})
+  final ({double x, double y}) leftStick
+  final ({double x, double y}) rightStick
+  final HatSwitchPosition hat
+  final List<GamepadButton> buttons
+  final Map<AuxiliaryAxis, double> auxiliaryAxes
+  final double leftTrigger
+  final double rightTrigger
+
+class EmulatedInputSource extends DeviceOutput
+  ({double max, double min, double restingValue})? auxiliaryAxis(AuxiliaryAxis axis)
+  TargetKeyboardLayout? get targetLayout
+  ValueListenable<KeyboardLeds?> get keyboardLeds
+  bool get hasGamepad
+  bool get hasHorizontalWheel
+  bool get hasTouchpad
+  int get mouseButtonCount
+  void detach()
+  void moveMouse(double dx, double dy)
+  void pressDPad(DPadDirection direction)
+  void pressGamepadButton(GamepadButton button)
+  void pressKey(PhysicalKeyboardKey key)
+  void pressMouseButton(MouseButton button)
+  void releaseAll()
+  void releaseDPad(DPadDirection direction)
+  void releaseGamepadButton(GamepadButton button)
+  void releaseKey(PhysicalKeyboardKey key)
+  void releaseMouseButton(MouseButton button)
+  void scrollMouse({double horizontal = 0, double vertical = 0})
+  void setAuxiliaryAxis(AuxiliaryAxis axis, double value)
+  void setLeftStick(double x, double y)
+  void setLeftTrigger(double value)
+  void setRightStick(double x, double y)
+  void setRightTrigger(double value)
+  void setTouchpadButton(bool isPressed)
+  void touchCancel(int pointerId)
+  void touchDown(int pointerId, {double? pressure, double? radius, required double x, required double y})
+  void touchMove(int pointerId, {double? pressure, double? radius, required double x, required double y})
+  void touchUp(int pointerId)
+
+final class EmulatedKeyEvent extends EmulatedDeviceEvent
+  const new(PhysicalKeyboardKey key, {required bool isPressed})
+  final PhysicalKeyboardKey key
+  final bool isPressed
+
+class EmulatedKeyboard
+  ValueListenable<EmulatedKeyboardState> get state
+  final EmulatedKeyboardConfig config
+  void setTargetLeds(KeyboardLeds? leds)
+
+class EmulatedKeyboardConfig
+  const new({TargetKeyboardLayout? targetLayout})
+  final TargetKeyboardLayout? targetLayout
+
+class EmulatedKeyboardState
+  bool isHeld(PhysicalKeyboardKey key)
+  const new({KeyboardLeds? targetLeds, required List<PhysicalKeyboardKey> heldKeys})
+  final KeyboardLeds? targetLeds
+  final List<PhysicalKeyboardKey> heldKeys
+
+class EmulatedMouse
+  ValueListenable<EmulatedMouseState> get state
+  final EmulatedMouseConfig config
+
+final class EmulatedMouseButtonEvent extends EmulatedDeviceEvent
+  const new(MouseButton button, {required bool isPressed})
+  final MouseButton button
+  final bool isPressed
+
+class EmulatedMouseConfig
+  bool supports(MouseButton button)
+  const new({bool hasHorizontalWheel = false, double countsPerPixel = 1, int buttons = 3})
+  final bool hasHorizontalWheel
+  final double countsPerPixel
+  final int buttons
+
+class EmulatedMouseState
+  bool isHeld(MouseButton button)
+  const new({required List<MouseButton> buttons})
+  final List<MouseButton> buttons
+
+class EmulatedTouchpad
+  ValueListenable<EmulatedTouchpadState> get state
+  final EmulatedTouchpadConfig config
+  final EmulationClock clock
+  final void Function(TouchpadFrameEvent) emitFrame
+
+class EmulatedTouchpadConfig
+  const new({bool isClickpad = false, int maxContacts = 5, required double heightMm, required double widthMm})
+  final bool isClickpad
+  final double heightMm
+  final double widthMm
+  final int maxContacts
+
+class EmulatedTouchpadState
+  const new({required List<TouchpadContact> contacts, required bool isButtonPressed})
+  final List<TouchpadContact> contacts
+  final bool isButtonPressed
+
+abstract interface class EmulationClock
+  abstract Duration get now
+
+abstract interface class EmulationScheduler
+  abstract EmulationTimer schedule(Duration delay, void Function() callback)
+
+abstract interface class EmulationTimer
+  abstract bool get isActive
+  abstract void cancel()
+
+final class GamepadAuxiliaryAxisEvent extends EmulatedDeviceEvent
+  const new(AuxiliaryAxis axis, double value)
+  final AuxiliaryAxis axis
+  final double value
+
+final class GamepadAxisEvent extends EmulatedDeviceEvent
+  const new(GamepadAxis axis, double value)
+  final GamepadAxis axis
+  final double value
+
+final class HatSwitchEvent extends EmulatedDeviceEvent
+  const new(HatSwitchPosition position)
+  final HatSwitchPosition position
+
+final class MouseMotionEvent extends EmulatedDeviceEvent
+  const new(double dx, double dy)
+  final double dx
+  final double dy
+
+final class MouseWheelEvent extends EmulatedDeviceEvent
+  const new(double vertical, double horizontal)
+  final double horizontal
+  final double vertical
+
+abstract interface class RumbleFeedback
+  abstract void rumble(RumbleState state)
+  static const RumbleFeedback none
+
+class RumbleState
+  bool get isOff
+  const new({Duration? duration, double highFrequency = 0, double lowFrequency = 0, double? leftTrigger, double? rightTrigger})
+  final Duration? duration
+  final double highFrequency
+  final double lowFrequency
+  final double? leftTrigger
+  final double? rightTrigger
+  static const RumbleState off
+
+final class SystemEmulationClock implements EmulationClock
+  Duration get now
+  new()
+
+final class SystemEmulationScheduler implements EmulationScheduler
+  EmulationTimer schedule(Duration delay, void Function() callback)
+  const new()
+
+class TouchpadContact
+  const new({double? pressure, double? radius, required bool isConfident, required bool isTouching, required double x, required double y, required int id})
+  final bool isConfident
+  final bool isTouching
+  final double x
+  final double y
+  final double? pressure
+  final double? radius
+  final int id
+
+final class TouchpadFrameEvent extends EmulatedDeviceEvent
+  const new({required Duration scanTime, required List<TouchpadContact> contacts, required bool isButtonPressed})
+  final Duration scanTime
+  final List<TouchpadContact> contacts
+  final bool isButtonPressed
+
+library package:flutter_layered_keyboard_devices/testing.dart
+
+final class FakeEmulationScheduler implements EmulationClock, EmulationScheduler
+  Duration get now
+  EmulationTimer schedule(Duration delay, void Function() callback)
+  new({Duration start = Duration.zero})
+  void advance(Duration duration)
+

@@ -1,0 +1,188 @@
+library package:flutter_layered_keyboard_ergo/flutter_layered_keyboard_ergo.dart
+
+class ErgoAggregate
+  ErgoAggregateMethod get effectiveMethod
+  const new({ErgoAggregateMethod? method, List<ErgoAnchor> parts = const []})
+  final ErgoAggregateMethod? method
+  final List<ErgoAnchor> parts
+
+enum ErgoAggregateMethod
+  value average
+  value intersect
+
+class ErgoAnchor
+  ErgoAnchor extend(ErgoAnchor other)
+  bool get isChain
+  const new({(double, double)? shift, ErgoAggregate? aggregate, ErgoAnchor? refAnchor, ErgoAngle? orient, ErgoAngle? rotate, List<ErgoAnchor> chainParts = const [], String? affect, String? ref, bool resist = false})
+  const new.chain(List<ErgoAnchor> parts)
+  final (double, double)? shift
+  final ErgoAggregate? aggregate
+  final ErgoAnchor? refAnchor
+  final ErgoAngle? orient
+  final ErgoAngle? rotate
+  final List<ErgoAnchor> chainParts
+  final String? affect
+  final String? ref
+  final bool resist
+
+sealed class ErgoAngle
+  may grow: a switch needs a default
+  abstract ErgoAnchor? get anchor
+  abstract String? get ref
+  abstract double? get degrees
+  bool get isToward
+  const factory new.degrees(double degrees)
+  const factory new.toward(String ref)
+  const factory new.towardAnchor(ErgoAnchor anchor)
+
+enum ErgoAsymmetry
+  value both
+  value source
+  value clone
+
+class ErgoColumn
+  const new(String name, {ErgoKey key = const ErgoKey(), List<ErgoRow> rows = const []})
+  final ErgoKey key
+  final List<ErgoRow> rows
+  final String name
+
+class ErgoConfig
+  ErgoResult resolve()
+  String toYaml()
+  const new({ErgoKey key = const ErgoKey(), ErgoMirror? mirror, List<ErgoZone> zones = const [], List<String> warnings = const [], Map<String, double> units = const {}, double rotate = 0})
+  factory new.parseYaml(String source)
+  final ErgoKey key
+  final ErgoMirror? mirror
+  final List<ErgoZone> zones
+  final List<String> warnings
+  final Map<String, double> units
+  final double rotate
+
+class ErgoFormatException implements Exception
+  const new(String reason, {String? field})
+  final String reason
+  final String? field
+
+class ErgoKey
+  ErgoKey extend(ErgoKey other)
+  const new({(double, double)? origin, (double, double)? shift, ErgoAnchor? adjust, ErgoAngle? orient, ErgoAngle? rotate, ErgoAsymmetry? asym, ErgoKey? mirror, List<String>? tags, Map<String, Object?>? data, Set<ErgoKeyField> reset = const {}, String? colrow, String? name, bool? skip, double? height, double? padding, double? splay, double? spread, double? stagger, double? width})
+  final (double, double)? origin
+  final (double, double)? shift
+  final ErgoAnchor? adjust
+  final ErgoAngle? orient
+  final ErgoAngle? rotate
+  final ErgoAsymmetry? asym
+  final ErgoKey? mirror
+  final List<String>? tags
+  final Map<String, Object?>? data
+  final Set<ErgoKeyField> reset
+  final String? colrow
+  final String? name
+  final bool? skip
+  final double? height
+  final double? padding
+  final double? splay
+  final double? spread
+  final double? stagger
+  final double? width
+
+enum ErgoKeyField
+  value stagger
+  value spread
+  value splay
+  value origin
+  value orient
+  value shift
+  value rotate
+  value adjust
+  value padding
+  value width
+  value height
+  value skip
+  value asym
+  value mirror
+  value name
+  value colrow
+  value tags
+  value data
+
+class ErgoMirror
+  ErgoAnchor? get refAnchor
+  const new({ErgoAnchor? anchor, String? ref, double distance = 0, double? x})
+  final ErgoAnchor? anchor
+  final String? ref
+  final double distance
+  final double? x
+
+class ErgoPathZone extends ErgoZone
+  const new(String name, {ErgoKey key = const ErgoKey(), ErgoMirror? mirror, bool alignToTangent = true, double rotate = 0, double startOffset = 0, double? spacing, required List<String> keys, required Path path})
+  final List<String> keys
+  final Path path
+  final bool alignToTangent
+  final double startOffset
+  final double? spacing
+
+class ErgoPoint
+  const new({required ErgoPointMeta meta, required double r, required double x, required double y})
+  final ErgoPointMeta meta
+  final double r
+  final double x
+  final double y
+
+class ErgoPointMeta
+  const new({ErgoAsymmetry asym = ErgoAsymmetry.both, List<String> tags = const [], Map<String, Object?> data = const {}, bool isMirrored = false, required String colrow, required String column, required String name, required String row, required String zone, required double height, required double width})
+  final ErgoAsymmetry asym
+  final List<String> tags
+  final Map<String, Object?> data
+  final String colrow
+  final String column
+  final String name
+  final String row
+  final String zone
+  final bool isMirrored
+  final double height
+  final double width
+
+class ErgoResult
+  KeyboardLayout toLayout({Map<String, PhysicalKeyboardKey> physicalKeys = const {}, String id = 'ergo', double padding = 0.25})
+  const new({List<String> warnings = const [], Map<String, double> units = const {}, required Map<String, ErgoPoint> points})
+  final List<String> warnings
+  final Map<String, ErgoPoint> points
+  final Map<String, double> units
+
+class ErgoRow
+  bool get removed
+  const new(String name, {ErgoKey key = const ErgoKey()})
+  const new.removed(String name)
+  final ErgoKey key
+  final String name
+  final bool isRemoved
+
+abstract final class ErgoUnits
+  static const double U
+  static const double cx
+  static const double cy
+  static const double defaultAutobind
+  static const double defaultHeight
+  static const double defaultPadding
+  static const double defaultSplay
+  static const double defaultSpread
+  static const double defaultStagger
+  static const double defaultWidth
+  static const double u
+
+class ErgoUnsupportedException implements Exception
+  const new(String feature, {String? reason})
+  final String feature
+  final String? reason
+
+class ErgoZone
+  const new(String name, {ErgoAnchor? anchor, ErgoKey key = const ErgoKey(), ErgoMirror? mirror, List<ErgoColumn> columns = const [], List<ErgoRow> rows = const [], double rotate = 0})
+  final ErgoAnchor? anchor
+  final ErgoKey key
+  final ErgoMirror? mirror
+  final List<ErgoColumn> columns
+  final List<ErgoRow> rows
+  final String name
+  final double rotate
+

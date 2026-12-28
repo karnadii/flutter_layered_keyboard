@@ -16,6 +16,25 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  public-api:
+    name: Public API lists
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: dart pub get
+        working-directory: tool/public_api
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: tool/public_api
+      - run: dart analyze --fatal-infos
+        working-directory: tool/public_api
+      - run: dart run tool/public_api/bin/public_api.dart
+
   package:
     name: Package checks
     runs-on: ubuntu-latest
