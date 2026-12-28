@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../copy_with.dart';
 import '../behaviors/key_behavior.dart';
 import '../icons/keyboard_icons.dart';
 import '../theme/key_style.dart';
@@ -865,7 +866,7 @@ final class KeyBinding implements RowItem {
   /// [KeyBinding.transparent] takes one as a parameter. Other named
   /// constructors leave it null, so give a key built from a raw action a
   /// [fallThroughId] with [copyWith]. [copyWith] keeps it when the action
-  /// changes, and cannot clear it; build a new key to drop it.
+  /// changes, so pass null to drop it.
   final String? fallThroughId;
 
   /// Arbitrary host metadata for this key.
@@ -1017,17 +1018,23 @@ final class KeyBinding implements RowItem {
     return label;
   }
 
-  /// A copy with the given fields replaced. Null arguments change nothing.
-  KeyBinding copyWith({
-    KeyboardAction? action,
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  ///
+  /// [label] and [icon] replace the text and the icon of [primaryLegend].
+  /// Clear both, or [primaryLegend] itself, to show what [action] types or
+  /// does.
+  KeyBinding Function({
+    KeyboardAction action,
     KeyLegend? primaryLegend,
     KeyLegendPosition? primaryPosition,
-    Map<KeyLegendPosition, KeyLegend>? legends,
+    Map<KeyLegendPosition, KeyLegend> legends,
     String? label,
     IconData? icon,
     IconData? activeIcon,
     KeyStyle? style,
-    List<KeyAlternate>? alternates,
+    List<KeyAlternate> alternates,
     AlternatePopupOrientation? alternatePopupOrientation,
     String? semanticLabel,
     KeyRole? role,
@@ -1036,50 +1043,87 @@ final class KeyBinding implements RowItem {
     KeyLabelBuilder? labelBuilder,
     bool? showPressPopup,
     bool? showLongPressSemantics,
-    bool? shouldTypeKeyOnReleaseWithoutMoving,
-    bool? enableBackspaceWordSwipe,
+    bool shouldTypeKeyOnReleaseWithoutMoving,
+    bool enableBackspaceWordSwipe,
     String? fallThroughId,
     Object? data,
+  })
+  get copyWith => _copyWith;
+
+  KeyBinding _copyWith({
+    Object? action = unset,
+    Object? primaryLegend = unset,
+    Object? primaryPosition = unset,
+    Object? legends = unset,
+    Object? label = unset,
+    Object? icon = unset,
+    Object? activeIcon = unset,
+    Object? style = unset,
+    Object? alternates = unset,
+    Object? alternatePopupOrientation = unset,
+    Object? semanticLabel = unset,
+    Object? role = unset,
+    Object? shiftedLabel = unset,
+    Object? shiftedAction = unset,
+    Object? labelBuilder = unset,
+    Object? showPressPopup = unset,
+    Object? showLongPressSemantics = unset,
+    Object? shouldTypeKeyOnReleaseWithoutMoving = unset,
+    Object? enableBackspaceWordSwipe = unset,
+    Object? fallThroughId = unset,
+    Object? data = unset,
   }) {
-    final legend = primaryLegend ?? _legendWith(label, icon);
-    final isWhole = primaryLegend != null || _isWhole;
+    final legend = _legendWith(primaryLegend, label, icon);
+    final isWhole =
+        legend != null &&
+        (identical(primaryLegend, unset) ? _isWhole : primaryLegend != null);
     return KeyBinding(
-      action: action ?? this.action,
+      action: given(action, this.action),
       primaryLegend: isWhole ? legend : null,
       label: isWhole ? null : legend?.text,
       icon: isWhole ? null : legend?.icon,
-      primaryPosition: primaryPosition ?? this.primaryPosition,
-      legends: legends ?? this.legends,
-      activeIcon: activeIcon ?? this.activeIcon,
-      style: style ?? this.style,
-      alternates: alternates ?? this.alternates,
-      alternatePopupOrientation:
-          alternatePopupOrientation ?? this.alternatePopupOrientation,
-      semanticLabel: semanticLabel ?? this.semanticLabel,
-      role: role ?? this.role,
-      shiftedLabel: shiftedLabel ?? this.shiftedLabel,
-      shiftedAction: shiftedAction ?? this.shiftedAction,
-      labelBuilder: labelBuilder ?? this.labelBuilder,
-      showPressPopup: showPressPopup ?? this.showPressPopup,
-      showLongPressSemantics:
-          showLongPressSemantics ?? this.showLongPressSemantics,
-      shouldTypeKeyOnReleaseWithoutMoving:
-          shouldTypeKeyOnReleaseWithoutMoving ??
-          this.shouldTypeKeyOnReleaseWithoutMoving,
-      enableBackspaceWordSwipe:
-          enableBackspaceWordSwipe ?? this.enableBackspaceWordSwipe,
-      fallThroughId: fallThroughId ?? this.fallThroughId,
-      data: data ?? this.data,
+      primaryPosition: given(primaryPosition, this.primaryPosition),
+      legends: given(legends, this.legends),
+      activeIcon: given(activeIcon, this.activeIcon),
+      style: given(style, this.style),
+      alternates: given(alternates, this.alternates),
+      alternatePopupOrientation: given(
+        alternatePopupOrientation,
+        this.alternatePopupOrientation,
+      ),
+      semanticLabel: given(semanticLabel, this.semanticLabel),
+      role: given(role, this.role),
+      shiftedLabel: given(shiftedLabel, this.shiftedLabel),
+      shiftedAction: given(shiftedAction, this.shiftedAction),
+      labelBuilder: given(labelBuilder, this.labelBuilder),
+      showPressPopup: given(showPressPopup, this.showPressPopup),
+      showLongPressSemantics: given(
+        showLongPressSemantics,
+        this.showLongPressSemantics,
+      ),
+      shouldTypeKeyOnReleaseWithoutMoving: given(
+        shouldTypeKeyOnReleaseWithoutMoving,
+        this.shouldTypeKeyOnReleaseWithoutMoving,
+      ),
+      enableBackspaceWordSwipe: given(
+        enableBackspaceWordSwipe,
+        this.enableBackspaceWordSwipe,
+      ),
+      fallThroughId: given(fallThroughId, this.fallThroughId),
+      data: given(data, this.data),
     );
   }
 
-  /// [primaryLegend] with [label] and [icon] replaced when they are given.
-  KeyLegend? _legendWith(String? label, IconData? icon) {
-    final legend = primaryLegend;
-    if (label == null && icon == null) return legend;
+  /// The legend [copyWith] gives the copy, or null for none of its own.
+  KeyLegend? _legendWith(Object? primaryLegend, Object? label, Object? icon) {
+    final legend = given(primaryLegend, this.primaryLegend);
+    if (identical(label, unset) && identical(icon, unset)) return legend;
+    final text = given(label, legend?.text);
+    final glyph = given(icon, legend?.icon);
+    if (text == null && glyph == null && legend?.builder == null) return null;
     return KeyLegend(
-      label ?? legend?.text,
-      icon: icon ?? legend?.icon,
+      text,
+      icon: glyph,
       style: legend?.style,
       scale: legend?.scale ?? 1,
       builder: legend?.builder,

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../copy_with.dart';
 import 'text_target_edits.dart';
 
 /// A writable text field that a keyboard or an input method can edit.
@@ -287,16 +288,29 @@ final class TextTargetHints {
   final bool isAutocorrectEnabled;
 
   /// A copy with the given fields replaced.
-  TextTargetHints copyWith({
-    TextInputType? inputType,
-    bool? isObscured,
-    bool? isLearningAllowed,
-    bool? isAutocorrectEnabled,
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  TextTargetHints Function({
+    TextInputType inputType,
+    bool isObscured,
+    bool isLearningAllowed,
+    bool isAutocorrectEnabled,
+  })
+  get copyWith => _copyWith;
+
+  TextTargetHints _copyWith({
+    Object? inputType = unset,
+    Object? isObscured = unset,
+    Object? isLearningAllowed = unset,
+    Object? isAutocorrectEnabled = unset,
   }) => TextTargetHints(
-    inputType: inputType ?? this.inputType,
-    isObscured: isObscured ?? this.isObscured,
-    isLearningAllowed: isLearningAllowed ?? this.isLearningAllowed,
-    isAutocorrectEnabled: isAutocorrectEnabled ?? this.isAutocorrectEnabled,
+    inputType: given(inputType, this.inputType),
+    isObscured: given(isObscured, this.isObscured),
+    isLearningAllowed: given(isLearningAllowed, this.isLearningAllowed),
+    isAutocorrectEnabled: given(
+      isAutocorrectEnabled,
+      this.isAutocorrectEnabled,
+    ),
   );
 
   @override

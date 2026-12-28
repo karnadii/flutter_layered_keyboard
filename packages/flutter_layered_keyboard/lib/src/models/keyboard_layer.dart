@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../copy_with.dart';
 import '../layout/floating_sensor.dart';
 import '../layout/key_shape.dart';
 import '../layout/keyboard_layout.dart';
@@ -133,23 +134,34 @@ final class KeyboardLayer {
 
   /// A copy with the given fields replaced.
   ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  ///
   /// Pointing a [KeyboardLayer.rows] layer at another [layoutId] drops the
   /// layout its rows built.
-  KeyboardLayer copyWith({
-    String? name,
+  KeyboardLayer Function({
+    String name,
     String? layoutId,
-    Map<String, KeyBinding>? bindings,
-    Map<String, SensorBinding>? sensorBindings,
-    bool? showKeyHints,
+    Map<String, KeyBinding> bindings,
+    Map<String, SensorBinding> sensorBindings,
+    bool showKeyHints,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardLayer _copyWith({
+    Object? name = unset,
+    Object? layoutId = unset,
+    Object? bindings = unset,
+    Object? sensorBindings = unset,
+    Object? showKeyHints = unset,
   }) {
     return KeyboardLayer._(
-      name: name ?? this.name,
-      layoutId: layoutId ?? this.layoutId,
-      bindings: bindings ?? this.bindings,
-      sensorBindings: sensorBindings ?? this.sensorBindings,
-      showKeyHints: showKeyHints ?? this.showKeyHints,
+      name: given(name, this.name),
+      layoutId: given(layoutId, this.layoutId),
+      bindings: given(bindings, this.bindings),
+      sensorBindings: given(sensorBindings, this.sensorBindings),
+      showKeyHints: given(showKeyHints, this.showKeyHints),
       // The rows layout belongs to the id it was built for.
-      layout: layoutId == null || layoutId == this.layoutId ? layout : null,
+      layout: given(layoutId, this.layoutId) == this.layoutId ? layout : null,
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+import '../copy_with.dart';
 import 'keycap_style.dart';
 
 /// Colors and styles for one key, merged over the theme's values for the
@@ -98,8 +99,10 @@ final class KeyStyle {
     );
   }
 
-  /// A copy with the given fields replaced. Null arguments change nothing.
-  KeyStyle copyWith({
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyStyle Function({
     Color? color,
     Color? pressedColor,
     Color? textColor,
@@ -111,19 +114,34 @@ final class KeyStyle {
     List<BoxShadow>? shadow,
     KeycapStyle? keycap,
     bool? isHoming,
+  })
+  get copyWith => _copyWith;
+
+  KeyStyle _copyWith({
+    Object? color = unset,
+    Object? pressedColor = unset,
+    Object? textColor = unset,
+    Object? iconColor = unset,
+    Object? border = unset,
+    Object? textStyle = unset,
+    Object? hintTextStyle = unset,
+    Object? borderRadius = unset,
+    Object? shadow = unset,
+    Object? keycap = unset,
+    Object? isHoming = unset,
   }) {
     return KeyStyle(
-      color: color ?? this.color,
-      pressedColor: pressedColor ?? this.pressedColor,
-      textColor: textColor ?? this.textColor,
-      iconColor: iconColor ?? this.iconColor,
-      border: border ?? this.border,
-      textStyle: textStyle ?? this.textStyle,
-      hintTextStyle: hintTextStyle ?? this.hintTextStyle,
-      borderRadius: borderRadius ?? this.borderRadius,
-      shadow: shadow ?? this.shadow,
-      keycap: keycap ?? this.keycap,
-      isHoming: isHoming ?? this.isHoming,
+      color: given(color, this.color),
+      pressedColor: given(pressedColor, this.pressedColor),
+      textColor: given(textColor, this.textColor),
+      iconColor: given(iconColor, this.iconColor),
+      border: given(border, this.border),
+      textStyle: given(textStyle, this.textStyle),
+      hintTextStyle: given(hintTextStyle, this.hintTextStyle),
+      borderRadius: given(borderRadius, this.borderRadius),
+      shadow: given(shadow, this.shadow),
+      keycap: given(keycap, this.keycap),
+      isHoming: given(isHoming, this.isHoming),
     );
   }
 

@@ -290,7 +290,7 @@ final class EndAction extends KeyboardAction
 final class EnterAction extends KeyboardAction
 
 final class FlatKeycap extends KeycapStyle
-  FlatKeycap copyWith({Color? shadowColor, KeyShadowStyle? shadow, double? elevation})
+  FlatKeycap Function({double elevation, KeyShadowStyle shadow, Color? shadowColor}) get copyWith
   KeycapGeometry geometry(Path outline, Rect bounds)
   KeycapStyle lerpTo(KeycapStyle other, double t)
   KeycapStyle scaled(double scaleFactor)
@@ -464,7 +464,7 @@ final class JoystickSensor extends KeyboardSensor
   void validate()
 
 final class KeyAlternate
-  KeyAlternate copyWith({IconData? icon, KeyboardAction? action, String? label, String? semanticLabel, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder})
+  KeyAlternate Function({KeyboardAction action, IconData? icon, String? label, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder, String? semanticLabel}) get copyWith
   const new({IconData? icon, String? label, String? semanticLabel, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder, required KeyboardAction action})
   final IconData? icon
   final KeyboardAction action
@@ -511,7 +511,7 @@ abstract base class KeyBehaviorState
 
 final class KeyBinding implements RowItem
   IconData? get icon
-  KeyBinding copyWith({AlternatePopupOrientation? alternatePopupOrientation, IconData? activeIcon, IconData? icon, KeyLegend? primaryLegend, KeyLegendPosition? primaryPosition, KeyRole? role, KeyStyle? style, KeyboardAction? action, KeyboardAction? shiftedAction, List<KeyAlternate>? alternates, Map<KeyLegendPosition, KeyLegend>? legends, Object? data, String? fallThroughId, String? label, String? semanticLabel, String? shiftedLabel, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder, bool? enableBackspaceWordSwipe, bool? shouldTypeKeyOnReleaseWithoutMoving, bool? showLongPressSemantics, bool? showPressPopup})
+  KeyBinding Function({KeyboardAction action, IconData? activeIcon, AlternatePopupOrientation? alternatePopupOrientation, List<KeyAlternate> alternates, Object? data, bool enableBackspaceWordSwipe, String? fallThroughId, IconData? icon, String? label, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder, Map<KeyLegendPosition, KeyLegend> legends, KeyLegend? primaryLegend, KeyLegendPosition? primaryPosition, KeyRole? role, String? semanticLabel, KeyboardAction? shiftedAction, String? shiftedLabel, bool shouldTypeKeyOnReleaseWithoutMoving, bool? showLongPressSemantics, bool? showPressPopup, KeyStyle? style}) get copyWith
   KeyLegend? get primaryLegend
   KeyRole get effectiveRole
   KeyboardAction resolveTapAction({bool isShiftAutomatic = false, required bool isShifted})
@@ -566,7 +566,7 @@ final class KeyBuilderDetails
   final bool showHint
 
 final class KeyCombo
-  KeyCombo copyWith({Duration? timeout, KeyBinding? binding, Object? layerNames = _unset, Object? requirePriorIdle = _unset, Set<String>? keyIds, bool? slowRelease})
+  KeyCombo Function({KeyBinding binding, Set<String> keyIds, Set<String>? layerNames, Duration? requirePriorIdle, bool slowRelease, Duration timeout}) get copyWith
   const new({Duration timeout = const Duration(milliseconds: 50), Duration? requirePriorIdle, Set<String>? layerNames, bool slowRelease = false, required KeyBinding binding, required Set<String> keyIds})
   final Duration timeout
   final Duration? requirePriorIdle
@@ -640,7 +640,7 @@ final class KeyGroupSelection
   final String layerName
 
 final class KeyGroupTheme
-  KeyGroupTheme copyWith({BorderSide? plateBorder, Color? plateColor, Color? sectorDividerColor, List<BoxShadow>? plateShadows, double? defaultPadding})
+  KeyGroupTheme Function({double defaultPadding, BorderSide? plateBorder, Color? plateColor, List<BoxShadow>? plateShadows, Color? sectorDividerColor}) get copyWith
   const new({BorderSide? plateBorder, Color? plateColor, Color? sectorDividerColor, List<BoxShadow>? plateShadows, double defaultPadding = 0.1})
   final BorderSide? plateBorder
   final Color? plateColor
@@ -679,7 +679,7 @@ enum KeyLabelSurface
   value sourceHighlight
 
 final class KeyLegend
-  KeyLegend copyWith({IconData? icon, String? text, TextStyle? style, Widget Function(BuildContext, KeyLabelInfo)? builder, double? scale})
+  KeyLegend Function({Widget Function(BuildContext, KeyLabelInfo)? builder, IconData? icon, double scale, TextStyle? style, String? text}) get copyWith
   bool get isEmpty
   const new(String? text, {IconData? icon, TextStyle? style, Widget Function(BuildContext, KeyLabelInfo)? builder, double scale = 1})
   const new.icon(IconData icon, {String? text, TextStyle? style, Widget Function(BuildContext, KeyLabelInfo)? builder, double scale = 1})
@@ -695,7 +695,7 @@ enum KeyLegendAlignment
   value center
 
 final class KeyLegendLayout
-  KeyLegendLayout copyWith({KeyLegendPosition? primaryPosition, Object? edgeInset = _unset, Object? hintPosition = _unset, Object? shiftedPosition = _unset, bool? isPrinted, double? primaryScale, double? shiftedScale})
+  KeyLegendLayout Function({double? edgeInset, KeyLegendPosition? hintPosition, bool isPrinted, KeyLegendPosition primaryPosition, double primaryScale, KeyLegendPosition? shiftedPosition, double shiftedScale}) get copyWith
   const new({KeyLegendPosition primaryPosition = KeyLegendPosition.center, KeyLegendPosition? hintPosition = KeyLegendPosition.topRight, KeyLegendPosition? shiftedPosition, bool isPrinted = false, double primaryScale = 1, double shiftedScale = 1, double? edgeInset})
   const new.centered()
   const new.phone()
@@ -812,7 +812,7 @@ final class KeySlot extends LayoutNode
   final String id
 
 final class KeyStyle
-  KeyStyle copyWith({BorderRadiusGeometry? borderRadius, BorderSide? border, Color? color, Color? iconColor, Color? pressedColor, Color? textColor, KeycapStyle? keycap, List<BoxShadow>? shadow, TextStyle? hintTextStyle, TextStyle? textStyle, bool? isHoming})
+  KeyStyle Function({BorderSide? border, BorderRadiusGeometry? borderRadius, Color? color, TextStyle? hintTextStyle, Color? iconColor, bool? isHoming, KeycapStyle? keycap, Color? pressedColor, List<BoxShadow>? shadow, Color? textColor, TextStyle? textStyle}) get copyWith
   KeyStyle over(KeyStyle? base)
   const new({BorderRadiusGeometry? borderRadius, BorderSide? border, Color? color, Color? iconColor, Color? pressedColor, Color? textColor, KeycapStyle? keycap, List<BoxShadow>? shadow, TextStyle? hintTextStyle, TextStyle? textStyle, bool? isHoming})
   final BorderRadiusGeometry? borderRadius
@@ -895,7 +895,7 @@ final class KeyboardBarButton extends StatefulWidget
   final void Function(bool)? onHoldChanged
 
 final class KeyboardBehavior
-  KeyboardBehavior copyWith({AlternatePopupOrientation? alternatePopupOrientation, Duration? longPressDuration, KeyShapeHitPolicy? shapeHitPolicy, Object? alternateSlideThreshold = _unset, Object? showPressPopups = _unset, bool? enableAlternateSlide, bool? enableFocusNavigation, bool? enableKeyPressAnimation, bool? enableSpacebarTrackpad, bool? isDimmedOnAlternatePopup, bool? showKeyCaptions, bool? showKeyHints})
+  KeyboardBehavior Function({AlternatePopupOrientation alternatePopupOrientation, double? alternateSlideThreshold, bool enableAlternateSlide, bool enableFocusNavigation, bool enableKeyPressAnimation, bool enableSpacebarTrackpad, bool isDimmedOnAlternatePopup, Duration longPressDuration, KeyShapeHitPolicy shapeHitPolicy, bool showKeyCaptions, bool showKeyHints, bool? showPressPopups}) get copyWith
   const new({AlternatePopupOrientation alternatePopupOrientation = AlternatePopupOrientation.horizontal, Duration longPressDuration = defaultLongPressDuration, KeyShapeHitPolicy shapeHitPolicy = KeyShapeHitPolicy.nearest, bool enableAlternateSlide = true, bool enableFocusNavigation = false, bool enableKeyPressAnimation = true, bool enableSpacebarTrackpad = true, bool isDimmedOnAlternatePopup = true, bool showKeyCaptions = true, bool showKeyHints = true, bool? showPressPopups, double? alternateSlideThreshold})
   final AlternatePopupOrientation alternatePopupOrientation
   final Duration longPressDuration
@@ -912,7 +912,7 @@ final class KeyboardBehavior
   static const Duration defaultLongPressDuration
 
 final class KeyboardBoardTheme
-  KeyboardBoardTheme copyWith({Color? backgroundColor, EdgeInsets? padding, KeyboardCaseTheme? caseTheme, Object? outerBackgroundColor = _unset})
+  KeyboardBoardTheme Function({Color backgroundColor, KeyboardCaseTheme caseTheme, Color? outerBackgroundColor, EdgeInsets padding}) get copyWith
   const new({Color? outerBackgroundColor, EdgeInsets padding = EdgeInsets.zero, KeyboardCaseTheme caseTheme = const KeyboardCaseTheme(), required Color backgroundColor})
   final Color backgroundColor
   final Color? outerBackgroundColor
@@ -926,7 +926,7 @@ enum KeyboardCaseFit
   value width
 
 final class KeyboardCaseTheme
-  KeyboardCaseTheme copyWith({EdgeInsets? padding, Object? decoration = _unset, Object? fit = _unset, Object? plate = _unset})
+  KeyboardCaseTheme Function({Decoration? decoration, KeyboardCaseFit? fit, EdgeInsets padding, Decoration? plate}) get copyWith
   const new({Decoration? decoration, Decoration? plate, EdgeInsets padding = EdgeInsets.zero, KeyboardCaseFit? fit})
   factory new.physical({Brightness brightness = Brightness.light, Color? color, EdgeInsets padding = const EdgeInsets.all(14), KeyboardCaseFit? fit})
   final Decoration? decoration
@@ -948,7 +948,7 @@ abstract interface class KeyboardFeedback
   static const KeyboardFeedback none
 
 final class KeyboardFeedbackEvent
-  KeyboardFeedbackEvent copyWith({KeyBinding? key, KeyboardFeedbackType? type, KeyboardSensor? sensor, String? sensorId, bool? isObscured, int? count})
+  KeyboardFeedbackEvent Function({int count, bool isObscured, KeyBinding? key, KeyboardSensor? sensor, String? sensorId, KeyboardFeedbackType type}) get copyWith
   const new(KeyboardFeedbackType type, {KeyBinding? key, KeyboardSensor? sensor, String? sensorId, bool isObscured = false, int count = 1})
   final KeyBinding? key
   final KeyboardFeedbackType type
@@ -959,7 +959,7 @@ final class KeyboardFeedbackEvent
 
 final class KeyboardFeedbackSettings
   KeyboardFeedback toFeedback({KeyboardFeedback haptics = const KeyboardHapticFeedback(), KeyboardFeedback sounds = const SystemSoundFeedback()})
-  KeyboardFeedbackSettings copyWith({bool? enableHaptics, bool? enableSensorFeedback, bool? enableSounds})
+  KeyboardFeedbackSettings Function({bool enableHaptics, bool enableSensorFeedback, bool enableSounds}) get copyWith
   Map<String, Object?> toJson()
   const new({bool enableHaptics = true, bool enableSensorFeedback = true, bool enableSounds = false})
   factory new.fromJson(Map<String, Object?> json)
@@ -981,7 +981,7 @@ enum KeyboardFeedbackType
   value limit
 
 final class KeyboardFocusTheme
-  KeyboardFocusTheme copyWith({BorderSide? border, Color? highlightColor, Color? keyColor, TextStyle? textStyle, double? scale})
+  KeyboardFocusTheme Function({BorderSide? border, Color? highlightColor, Color? keyColor, double? scale, TextStyle? textStyle}) get copyWith
   const new({BorderSide? border, Color? highlightColor, Color? keyColor, TextStyle? textStyle, double? scale})
   final BorderSide? border
   final Color? highlightColor
@@ -1094,7 +1094,7 @@ enum KeyboardInteraction
   value display
 
 final class KeyboardLanguage
-  KeyboardLanguage copyWith({List<InputStage> Function()? createInputStages, List<String>? locales, Map<String, String>? accents, Object? dateTimeKeymap = _unset, Object? digitPadKeymap = _unset, Object? emailKeymap = _unset, Object? letters = _unset, Object? nativeName = _unset, Object? numericKeymap = _unset, Object? passwordKeymap = _unset, Object? phoneKeymap = _unset, Object? signedKeymap = _unset, Object? strings = _unset, Object? textKeymap = _unset, Object? urlKeymap = _unset, String? alphabet, String? id, String? name, TextDirection? direction})
+  KeyboardLanguage Function({Map<String, String> accents, String alphabet, List<InputStage> Function() createInputStages, Keymap? dateTimeKeymap, Keymap? digitPadKeymap, TextDirection direction, Keymap? emailKeymap, String id, LetterKeymap? letters, List<String> locales, String name, String? nativeName, Keymap? numericKeymap, Keymap? passwordKeymap, Keymap? phoneKeymap, Keymap? signedKeymap, KeyboardStrings? strings, Keymap? textKeymap, Keymap? urlKeymap}) get copyWith
   Keymap? get resolvedTextKeymap
   const new({KeyboardStrings? strings, Keymap? dateTimeKeymap, Keymap? digitPadKeymap, Keymap? emailKeymap, Keymap? numericKeymap, Keymap? passwordKeymap, Keymap? phoneKeymap, Keymap? signedKeymap, Keymap? textKeymap, Keymap? urlKeymap, LetterKeymap? letters, List<InputStage> Function() createInputStages = _noInputStages, List<String> locales = const [], Map<String, String> accents = const {}, String alphabet = '', String? nativeName, TextDirection direction = TextDirection.ltr, required String id, required String name})
   final KeyboardStrings? strings
@@ -1127,7 +1127,7 @@ final class KeyboardLanguageRegistry
   new(Iterable<KeyboardLanguage> languages, {KeyboardLanguage? fallback})
 
 final class KeyboardLayer
-  KeyboardLayer copyWith({Map<String, KeyBinding>? bindings, Map<String, SensorBinding>? sensorBindings, String? layoutId, String? name, bool? showKeyHints})
+  KeyboardLayer Function({Map<String, KeyBinding> bindings, String? layoutId, String name, Map<String, SensorBinding> sensorBindings, bool showKeyHints}) get copyWith
   KeyboardLayer mapBindings(KeyBinding Function(String, KeyBinding) transform)
   KeyboardLayer withBinding(String slotId, KeyBinding? binding)
   KeyboardLayer withSensorBinding(String sensorId, SensorBinding? binding)
@@ -1142,7 +1142,7 @@ final class KeyboardLayer
 final class KeyboardLayout
   Iterable<String> get keyIds
   Iterable<String> get sensorIds
-  KeyboardLayout copyWith({LayoutNode? pinnedRoot, LayoutNode? root, List<FloatingSensor>? floatingSensors, Map<String, PhysicalKeyboardKey>? physicalKeys, String? id})
+  KeyboardLayout Function({List<FloatingSensor> floatingSensors, String id, Map<String, PhysicalKeyboardKey> physicalKeys, LayoutNode? pinnedRoot, LayoutNode root}) get copyWith
   Map<PhysicalKeyboardKey, String> get physicalKeyIds
   const new(String id, LayoutNode root, {LayoutNode? pinnedRoot, List<FloatingSensor> floatingSensors = const [], Map<String, PhysicalKeyboardKey> physicalKeys = const {}})
   double get heightUnits
@@ -1167,7 +1167,7 @@ final class KeyboardLeds
 
 final class KeyboardMarkTheme
   KeyStyle styleFor(KeyMarkKind kind)
-  KeyboardMarkTheme copyWith({KeyStyle? muted, KeyStyle? selected, KeyStyle? success, KeyStyle? warning})
+  KeyboardMarkTheme Function({KeyStyle muted, KeyStyle selected, KeyStyle success, KeyStyle warning}) get copyWith
   const new({required KeyStyle muted, required KeyStyle selected, required KeyStyle success, required KeyStyle warning})
   final KeyStyle muted
   final KeyStyle selected
@@ -1191,7 +1191,7 @@ final class KeyboardMaterialColors
   final Color surfaceContainerLowest
 
 final class KeyboardMotionTheme
-  KeyboardMotionTheme copyWith({Curve? showCurve, Duration? alternatePopupDuration, Duration? barColorDuration, Duration? keyAreaDuration, Duration? keyPressDuration, Duration? keyReleaseDuration, Duration? keySlideDuration, Duration? keySlideReturnDuration, Duration? panelCloseDuration, Duration? panelOpenDuration, Duration? popupShowDuration, Duration? showDuration, Duration? suggestionSwapDuration, double? keyPressDepth})
+  KeyboardMotionTheme Function({Duration? alternatePopupDuration, Duration? barColorDuration, Duration? keyAreaDuration, double? keyPressDepth, Duration? keyPressDuration, Duration? keyReleaseDuration, Duration? keySlideDuration, Duration? keySlideReturnDuration, Duration? panelCloseDuration, Duration? panelOpenDuration, Duration? popupShowDuration, Curve? showCurve, Duration? showDuration, Duration? suggestionSwapDuration}) get copyWith
   const new({Curve? showCurve, Duration? alternatePopupDuration, Duration? barColorDuration, Duration? keyAreaDuration, Duration? keyPressDuration, Duration? keyReleaseDuration, Duration? keySlideDuration, Duration? keySlideReturnDuration, Duration? panelCloseDuration, Duration? panelOpenDuration, Duration? popupShowDuration, Duration? showDuration, Duration? suggestionSwapDuration, double? keyPressDepth})
   final Curve? showCurve
   final Duration? alternatePopupDuration
@@ -1268,7 +1268,7 @@ abstract final class KeyboardPanelIds
   static const String textEditing
 
 final class KeyboardPopupTheme
-  KeyboardPopupTheme copyWith({BorderRadiusGeometry? borderRadius, Color? backgroundColor, Color? highlightColor, Color? highlightTextColor, Color? textColor, TextStyle? textStyle, bool? shouldHighlightSourceKey, double? backdropBlur, double? gapAboveKey, double? itemScale, double? minItemSize, double? padding, double? screenMargin})
+  KeyboardPopupTheme Function({double? backdropBlur, Color? backgroundColor, BorderRadiusGeometry? borderRadius, double? gapAboveKey, Color? highlightColor, Color? highlightTextColor, double? itemScale, double? minItemSize, double? padding, double? screenMargin, bool? shouldHighlightSourceKey, Color? textColor, TextStyle? textStyle}) get copyWith
   const new({BorderRadiusGeometry? borderRadius, Color? backgroundColor, Color? highlightColor, Color? highlightTextColor, Color? textColor, TextStyle? textStyle, bool? shouldHighlightSourceKey, double? backdropBlur, double? gapAboveKey, double? itemScale, double? minItemSize, double? padding, double? screenMargin})
   final BorderRadiusGeometry? borderRadius
   final Color? backgroundColor
@@ -1304,7 +1304,7 @@ sealed class KeyboardSensor
   void validate()
 
 final class KeyboardSensorTheme
-  KeyboardSensorTheme copyWith({BorderRadiusGeometry? borderRadius, BorderSide? border, Color? accentColor, Color? backgroundColor, Color? controlColor, Color? markColor, Color? onAccentColor, Color? pressedColor, Color? trackColor})
+  KeyboardSensorTheme Function({Color? accentColor, Color? backgroundColor, BorderSide? border, BorderRadiusGeometry? borderRadius, Color? controlColor, Color? markColor, Color? onAccentColor, Color? pressedColor, Color? trackColor}) get copyWith
   const new({BorderRadiusGeometry? borderRadius, BorderSide? border, Color? accentColor, Color? backgroundColor, Color? controlColor, Color? markColor, Color? onAccentColor, Color? pressedColor, Color? trackColor})
   final BorderRadiusGeometry? borderRadius
   final BorderSide? border
@@ -1405,7 +1405,7 @@ final class KeyboardStrings
   static const KeyboardStrings english
 
 final class KeyboardSuggestionTheme
-  KeyboardSuggestionTheme copyWith({BorderRadiusGeometry? borderRadius, Color? backgroundColor, Color? emphasisBackgroundColor, Color? emphasisTextColor, Color? textColor, TextStyle? emphasisTextStyle, TextStyle? textStyle})
+  KeyboardSuggestionTheme Function({Color? backgroundColor, BorderRadiusGeometry? borderRadius, Color? emphasisBackgroundColor, Color? emphasisTextColor, TextStyle? emphasisTextStyle, Color? textColor, TextStyle? textStyle}) get copyWith
   const new({BorderRadiusGeometry? borderRadius, Color? backgroundColor, Color? emphasisBackgroundColor, Color? emphasisTextColor, Color? textColor, TextStyle? emphasisTextStyle, TextStyle? textStyle})
   final BorderRadiusGeometry? borderRadius
   final Color? backgroundColor
@@ -1431,7 +1431,7 @@ final class KeyboardTheme
   KeyboardPopupTheme get effectivePopup
   KeyboardSensorTheme get effectiveSensor
   KeyboardSuggestionTheme get effectiveSuggestion
-  KeyboardTheme copyWith({BorderRadiusGeometry? keyBorderRadius, Color? keyColor, Color? keyPressedColor, Color? textColor, EdgeInsets? keyPadding, KeyLegendLayout? legendLayout, KeyboardBoardTheme? board, KeycapStyle? keycap, Map<Object, KeyboardThemeExtension<dynamic>>? extensions, Object? actionIconColor = _unset, Object? actionKeyActiveColor = _unset, Object? actionKeyActiveTextColor = _unset, Object? actionKeyBorderRadius = _unset, Object? actionKeyColor = _unset, Object? actionKeyPressedColor = _unset, Object? actionKeyTextColor = _unset, Object? captionColor = _unset, Object? captionFontSize = _unset, Object? focus = _unset, Object? hintColor = _unset, Object? hintFontSize = _unset, Object? hintTextStyle = _unset, Object? horizontalKeySpacing = _unset, Object? hoverColor = _unset, Object? iconColor = _unset, Object? keyBorder = _unset, Object? keyGroup = _unset, Object? keyTextStyle = _unset, Object? layerKeyBorderRadius = _unset, Object? mark = _unset, Object? modifierActiveColor = _unset, Object? motion = _unset, Object? popup = _unset, Object? primaryKeyBorderRadius = _unset, Object? primaryKeyColor = _unset, Object? primaryKeyPressedColor = _unset, Object? primaryKeyTextColor = _unset, Object? sensor = _unset, Object? spacebarLabelColor = _unset, Object? suggestion = _unset, Object? verticalKeySpacing = _unset, bool? shouldScaleHintWithKey, double? keyHeight, double? keySpacing})
+  KeyboardTheme Function({Color? actionIconColor, Color? actionKeyActiveColor, Color? actionKeyActiveTextColor, BorderRadiusGeometry? actionKeyBorderRadius, Color? actionKeyColor, Color? actionKeyPressedColor, Color? actionKeyTextColor, KeyboardBoardTheme board, Color? captionColor, double? captionFontSize, Map<Object, KeyboardThemeExtension<dynamic>> extensions, KeyboardFocusTheme? focus, Color? hintColor, double? hintFontSize, TextStyle? hintTextStyle, double? horizontalKeySpacing, Color? hoverColor, Color? iconColor, BorderSide? keyBorder, BorderRadiusGeometry keyBorderRadius, Color keyColor, KeyGroupTheme? keyGroup, double keyHeight, EdgeInsets keyPadding, Color keyPressedColor, double keySpacing, TextStyle? keyTextStyle, KeycapStyle keycap, BorderRadiusGeometry? layerKeyBorderRadius, KeyLegendLayout legendLayout, KeyboardMarkTheme? mark, Color? modifierActiveColor, KeyboardMotionTheme? motion, KeyboardPopupTheme? popup, BorderRadiusGeometry? primaryKeyBorderRadius, Color? primaryKeyColor, Color? primaryKeyPressedColor, Color? primaryKeyTextColor, KeyboardSensorTheme? sensor, bool shouldScaleHintWithKey, Color? spacebarLabelColor, KeyboardSuggestionTheme? suggestion, Color textColor, double? verticalKeySpacing}) get copyWith
   T? extension<T>()
   const new({BorderRadiusGeometry keyBorderRadius = const BorderRadius.all(Radius.circular(8)), BorderRadiusGeometry? actionKeyBorderRadius, BorderRadiusGeometry? layerKeyBorderRadius, BorderRadiusGeometry? primaryKeyBorderRadius, BorderSide? keyBorder, Color? actionIconColor, Color? actionKeyActiveColor, Color? actionKeyActiveTextColor, Color? actionKeyColor, Color? actionKeyPressedColor, Color? actionKeyTextColor, Color? captionColor, Color? hintColor, Color? hoverColor, Color? iconColor, Color? modifierActiveColor, Color? primaryKeyColor, Color? primaryKeyPressedColor, Color? primaryKeyTextColor, Color? spacebarLabelColor, EdgeInsets keyPadding = const EdgeInsets.all(8), KeyGroupTheme? keyGroup, KeyLegendLayout legendLayout = const KeyLegendLayout.phone(), KeyboardFocusTheme? focus, KeyboardMarkTheme? mark, KeyboardMotionTheme? motion, KeyboardPopupTheme? popup, KeyboardSensorTheme? sensor, KeyboardSuggestionTheme? suggestion, KeycapStyle keycap = const FlatKeycap(), Map<Object, KeyboardThemeExtension<dynamic>> extensions = const {}, TextStyle? hintTextStyle, TextStyle? keyTextStyle, bool shouldScaleHintWithKey = false, double keyHeight = 52.0, double keySpacing = 8.0, double? captionFontSize, double? hintFontSize, double? horizontalKeySpacing, double? verticalKeySpacing, required Color keyColor, required Color keyPressedColor, required Color textColor, required KeyboardBoardTheme board})
   double get effectiveHorizontalKeySpacing
@@ -1536,7 +1536,7 @@ enum KeyboardUnitOverflow
   value scroll
 
 final class KeycapColors
-  KeycapColors copyWith({Color? key, Color? legend, Color? pressed, Color? rim})
+  KeycapColors Function({Color key, Color legend, Color pressed, Color rim}) get copyWith
   const new({required Color key, required Color legend, required Color pressed, required Color rim})
   final Color key
   final Color legend
@@ -1552,7 +1552,7 @@ final class KeycapGeometry
   final Rect legendBounds
 
 final class KeycapState
-  KeycapState copyWith({bool? isActive, bool? isFocused, bool? isHovered, bool? isMarked, double? press, double? scale})
+  KeycapState Function({bool isActive, bool isFocused, bool isHovered, bool isMarked, double press, double scale}) get copyWith
   const new({bool isActive = false, bool isFocused = false, bool isHovered = false, bool isMarked = false, double press = 0, double scale = 1})
   final bool isActive
   final bool isFocused
@@ -1582,8 +1582,8 @@ final class Keymap
   KeyboardLayer? layer(String layerName)
   KeyboardLayout? layout(String id)
   KeyboardLayout? layoutFor(String? layoutId)
+  Keymap Function({List<KeyCombo> combos, List<ConditionalLayer> conditionalLayers, String? defaultLayerName, String? defaultLayoutId, List<KeyboardLayer> layers, List<KeyboardLayout> layouts, String name, Map<String, KeyboardSensor> sensors}) get copyWith
   Keymap addLayer(KeyboardLayer layer)
-  Keymap copyWith({List<ConditionalLayer>? conditionalLayers, List<KeyCombo>? combos, List<KeyboardLayer>? layers, List<KeyboardLayout>? layouts, Map<String, KeyboardSensor>? sensors, String? defaultLayerName, String? defaultLayoutId, String? name})
   Keymap mapBindings(KeyBinding Function(String, String, KeyBinding) transform)
   Keymap replaceLayer(KeyboardLayer layer)
   Keymap withFloatingSensor(FloatingSensor floating, KeyboardSensor sensor, {SensorBinding? binding, String? layerName})
@@ -2313,7 +2313,7 @@ final class SculptedKeycap extends KeycapStyle
   KeycapStyle lerpTo(KeycapStyle other, double t)
   Offset pressOffset(Size size, double press)
   Path face(Path outline, KeycapState state)
-  SculptedKeycap copyWith({bool? isDished, double? faceOffset, double? lightAngle, double? pressDepth, double? rimWidth})
+  SculptedKeycap Function({double faceOffset, bool isDished, double lightAngle, double pressDepth, double rimWidth}) get copyWith
   const new({bool isDished = true, double faceOffset = 0.05, double lightAngle = -25, double pressDepth = 0.5, double rimWidth = 0.13})
   double faceShiftFor(Size size)
   double rimFor(Size size)
@@ -2410,7 +2410,7 @@ final class StickResponse
   void validate()
 
 final class StretchedKeyboardSizing extends KeyboardSizing
-  StretchedKeyboardSizing copyWith({Object? bodyUnits = _unset, Object? height = _unset, Object? width = _unset, double? baseWidth, double? maxScale, double? maxWidth, double? minScale, double? minWidth})
+  StretchedKeyboardSizing Function({double baseWidth, double? bodyUnits, double? height, double maxScale, double maxWidth, double minScale, double minWidth, double? width}) get copyWith
   const new({double baseWidth = 400, double maxScale = 1.4, double maxWidth = 960, double minScale = 0.85, double minWidth = 320, double? bodyUnits, double? height, double? width})
   final double baseWidth
   final double maxScale
@@ -2423,7 +2423,7 @@ final class StretchedKeyboardSizing extends KeyboardSizing
 
 final class Suggestion
   String get displayText
-  Suggestion copyWith({String? label, String? text, SuggestionKind? kind})
+  Suggestion Function({SuggestionKind kind, String? label, String text}) get copyWith
   const new(String text, {String? label, SuggestionKind kind = SuggestionKind.plain})
   final String text
   final String? label
@@ -2459,7 +2459,7 @@ abstract base mixin class SuggestionProvider
   void learn(SuggestionCommit commit)
 
 final class SuggestionQuery
-  SuggestionQuery copyWith({Locale? locale, String? textBeforeCursor, String? word})
+  SuggestionQuery Function({Locale? locale, String textBeforeCursor, String word}) get copyWith
   const new({Locale? locale, required String textBeforeCursor, required String word})
   final Locale? locale
   final String textBeforeCursor
@@ -2568,7 +2568,7 @@ abstract base mixin class TextTarget
   void setComposing(String text)
 
 final class TextTargetHints
-  TextTargetHints copyWith({TextInputType? inputType, bool? isAutocorrectEnabled, bool? isLearningAllowed, bool? isObscured})
+  TextTargetHints Function({TextInputType inputType, bool isAutocorrectEnabled, bool isLearningAllowed, bool isObscured}) get copyWith
   const new({TextInputType inputType = TextInputType.text, bool isAutocorrectEnabled = true, bool isLearningAllowed = true, bool isObscured = false})
   final TextInputType inputType
   final bool isAutocorrectEnabled
@@ -2704,7 +2704,7 @@ final class UnionKeyGroupOutline extends KeyGroupOutline
   final double? padding
 
 final class UnitKeyboardSizing extends KeyboardSizing
-  UnitKeyboardSizing copyWith({KeyboardUnitOverflow? overflow, Object? unitSize = _unset, double? maxUnitSize, double? minUnitSize, double? spacing, double? unitAspectRatio})
+  UnitKeyboardSizing Function({double maxUnitSize, double minUnitSize, KeyboardUnitOverflow overflow, double spacing, double unitAspectRatio, double? unitSize}) get copyWith
   const new({KeyboardUnitOverflow overflow = KeyboardUnitOverflow.scale, double maxUnitSize = 64, double minUnitSize = 24, double spacing = 0.05, double unitAspectRatio = 1, double? unitSize})
   final KeyboardUnitOverflow overflow
   final double maxUnitSize

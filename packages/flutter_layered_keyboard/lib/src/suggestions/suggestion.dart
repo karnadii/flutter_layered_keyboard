@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../copy_with.dart';
 import '../input/text_target.dart';
 import 'word_characters.dart';
 
@@ -47,12 +48,20 @@ final class Suggestion {
   String get displayText => label ?? text;
 
   /// A copy with the given fields replaced.
-  Suggestion copyWith({String? text, String? label, SuggestionKind? kind}) =>
-      Suggestion(
-        text ?? this.text,
-        label: label ?? this.label,
-        kind: kind ?? this.kind,
-      );
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  Suggestion Function({String text, String? label, SuggestionKind kind})
+  get copyWith => _copyWith;
+
+  Suggestion _copyWith({
+    Object? text = unset,
+    Object? label = unset,
+    Object? kind = unset,
+  }) => Suggestion(
+    given(text, this.text),
+    label: given(label, this.label),
+    kind: given(kind, this.kind),
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -180,14 +189,23 @@ final class SuggestionQuery {
   static bool _isLowSurrogate(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
 
   /// A copy with the given fields replaced.
-  SuggestionQuery copyWith({
-    String? word,
-    String? textBeforeCursor,
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  SuggestionQuery Function({
+    String word,
+    String textBeforeCursor,
     Locale? locale,
+  })
+  get copyWith => _copyWith;
+
+  SuggestionQuery _copyWith({
+    Object? word = unset,
+    Object? textBeforeCursor = unset,
+    Object? locale = unset,
   }) => SuggestionQuery(
-    word: word ?? this.word,
-    textBeforeCursor: textBeforeCursor ?? this.textBeforeCursor,
-    locale: locale ?? this.locale,
+    word: given(word, this.word),
+    textBeforeCursor: given(textBeforeCursor, this.textBeforeCursor),
+    locale: given(locale, this.locale),
   );
 
   @override

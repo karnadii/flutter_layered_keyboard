@@ -202,9 +202,12 @@ bool _isLetter(String text) => _letterPattern.hasMatch(text);
 /// The legends of the default binding: KLE's printed ones, with the
 /// imported primary in place of the action's own label.
 KeyBinding _finishDefault(KeyBinding binding, KleImportedLegends imported) {
-  return binding.copyWith(
-    primaryLegend: imported.primary,
-    primaryPosition: imported.primaryPosition,
+  final primary = imported.primary;
+  final labelled = primary == null
+      ? binding
+      : binding.copyWith(primaryLegend: primary);
+  return labelled.copyWith(
+    primaryPosition: imported.primaryPosition ?? binding.primaryPosition,
     legends: {...imported.legends, ...binding.legends},
   );
 }
@@ -221,7 +224,7 @@ KeyBinding _finishCustom(KeyBinding binding, KleImportedLegends imported) {
   if (ownPrimary == null) {
     return binding.copyWith(
       primaryLegend: imported.primary,
-      primaryPosition: imported.primaryPosition,
+      primaryPosition: imported.primaryPosition ?? binding.primaryPosition,
       legends: legends,
     );
   }

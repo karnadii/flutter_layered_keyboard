@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../copy_with.dart';
 import '../composer/input_stage.dart';
 import '../keymaps/letter_keymap.dart';
 import '../keymaps/us_en_keymap.dart';
@@ -229,88 +230,76 @@ final class KeyboardLanguage {
     return true;
   }
 
-  static const Object _unset = Object();
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  ///
+  /// Replacing [letters] with a [textKeymap] clears one and sets the other in
+  /// the same call, since a language takes only one of them.
+  KeyboardLanguage Function({
+    String id,
+    String name,
+    String? nativeName,
+    List<String> locales,
+    TextDirection direction,
+    String alphabet,
+    Map<String, String> accents,
+    LetterKeymap? letters,
+    Keymap? textKeymap,
+    Keymap? emailKeymap,
+    Keymap? urlKeymap,
+    Keymap? passwordKeymap,
+    Keymap? digitPadKeymap,
+    Keymap? numericKeymap,
+    Keymap? signedKeymap,
+    Keymap? phoneKeymap,
+    Keymap? dateTimeKeymap,
+    KeyboardStrings? strings,
+    List<InputStage> Function() createInputStages,
+  })
+  get copyWith => _copyWith;
 
-  /// Returns a copy with the given fields replaced.
-  ///
-  /// Nullable fields ([nativeName], [letters], [textKeymap], [signedKeymap]
-  /// and the rest) take null to be cleared: omitted fields keep their value,
-  /// and an explicit null removes it. Replacing [letters] with a
-  /// [textKeymap] takes both in one call, as the constructor's assert
-  /// requires.
-  ///
-  /// The nullable fields are `Object?` so that null can mean "clear" while
-  /// an omitted argument means "keep". Each accepts its field's type or null:
-  /// [nativeName] a [String]; [letters] a [LetterKeymap]; [textKeymap],
-  /// [emailKeymap], [urlKeymap], [passwordKeymap], [digitPadKeymap],
-  /// [numericKeymap], [signedKeymap], [phoneKeymap] and [dateTimeKeymap] a
-  /// [Keymap]; [strings] a [KeyboardStrings]. Any other value throws a
-  /// [TypeError].
-  KeyboardLanguage copyWith({
-    String? id,
-    String? name,
-    Object? nativeName = _unset,
-    List<String>? locales,
-    TextDirection? direction,
-    String? alphabet,
-    Map<String, String>? accents,
-    Object? letters = _unset,
-    Object? textKeymap = _unset,
-    Object? emailKeymap = _unset,
-    Object? urlKeymap = _unset,
-    Object? passwordKeymap = _unset,
-    Object? digitPadKeymap = _unset,
-    Object? numericKeymap = _unset,
-    Object? signedKeymap = _unset,
-    Object? phoneKeymap = _unset,
-    Object? dateTimeKeymap = _unset,
-    Object? strings = _unset,
-    List<InputStage> Function()? createInputStages,
+  KeyboardLanguage _copyWith({
+    Object? id = unset,
+    Object? name = unset,
+    Object? nativeName = unset,
+    Object? locales = unset,
+    Object? direction = unset,
+    Object? alphabet = unset,
+    Object? accents = unset,
+    Object? letters = unset,
+    Object? textKeymap = unset,
+    Object? emailKeymap = unset,
+    Object? urlKeymap = unset,
+    Object? passwordKeymap = unset,
+    Object? digitPadKeymap = unset,
+    Object? numericKeymap = unset,
+    Object? signedKeymap = unset,
+    Object? phoneKeymap = unset,
+    Object? dateTimeKeymap = unset,
+    Object? strings = unset,
+    Object? createInputStages = unset,
   }) {
     return KeyboardLanguage(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      nativeName: identical(nativeName, _unset)
-          ? this.nativeName
-          : nativeName as String?,
-      locales: locales ?? this.locales,
-      direction: direction ?? this.direction,
-      alphabet: alphabet ?? this.alphabet,
-      accents: accents ?? this.accents,
-      letters: identical(letters, _unset)
-          ? this.letters
-          : letters as LetterKeymap?,
-      textKeymap: identical(textKeymap, _unset)
-          ? this.textKeymap
-          : textKeymap as Keymap?,
-      emailKeymap: identical(emailKeymap, _unset)
-          ? this.emailKeymap
-          : emailKeymap as Keymap?,
-      urlKeymap: identical(urlKeymap, _unset)
-          ? this.urlKeymap
-          : urlKeymap as Keymap?,
-      passwordKeymap: identical(passwordKeymap, _unset)
-          ? this.passwordKeymap
-          : passwordKeymap as Keymap?,
-      digitPadKeymap: identical(digitPadKeymap, _unset)
-          ? this.digitPadKeymap
-          : digitPadKeymap as Keymap?,
-      numericKeymap: identical(numericKeymap, _unset)
-          ? this.numericKeymap
-          : numericKeymap as Keymap?,
-      signedKeymap: identical(signedKeymap, _unset)
-          ? this.signedKeymap
-          : signedKeymap as Keymap?,
-      phoneKeymap: identical(phoneKeymap, _unset)
-          ? this.phoneKeymap
-          : phoneKeymap as Keymap?,
-      dateTimeKeymap: identical(dateTimeKeymap, _unset)
-          ? this.dateTimeKeymap
-          : dateTimeKeymap as Keymap?,
-      strings: identical(strings, _unset)
-          ? this.strings
-          : strings as KeyboardStrings?,
-      createInputStages: createInputStages ?? this.createInputStages,
+      id: given(id, this.id),
+      name: given(name, this.name),
+      nativeName: given(nativeName, this.nativeName),
+      locales: given(locales, this.locales),
+      direction: given(direction, this.direction),
+      alphabet: given(alphabet, this.alphabet),
+      accents: given(accents, this.accents),
+      letters: given(letters, this.letters),
+      textKeymap: given(textKeymap, this.textKeymap),
+      emailKeymap: given(emailKeymap, this.emailKeymap),
+      urlKeymap: given(urlKeymap, this.urlKeymap),
+      passwordKeymap: given(passwordKeymap, this.passwordKeymap),
+      digitPadKeymap: given(digitPadKeymap, this.digitPadKeymap),
+      numericKeymap: given(numericKeymap, this.numericKeymap),
+      signedKeymap: given(signedKeymap, this.signedKeymap),
+      phoneKeymap: given(phoneKeymap, this.phoneKeymap),
+      dateTimeKeymap: given(dateTimeKeymap, this.dateTimeKeymap),
+      strings: given(strings, this.strings),
+      createInputStages: given(createInputStages, this.createInputStages),
     );
   }
 }

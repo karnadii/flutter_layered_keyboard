@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis, Offset;
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
+import '../copy_with.dart';
 import 'floating_sensor.dart';
 import 'key_shape.dart';
 import 'layout_node.dart';
@@ -710,20 +711,30 @@ final class KeyboardLayout {
 
   /// A copy with the given fields replaced.
   ///
-  /// [physicalKeys] defaults to this layout's, so a rebuilt layout keeps its
-  /// hardware unless it is replaced on purpose.
-  KeyboardLayout copyWith({
-    String? id,
-    LayoutNode? root,
+  /// A field left out keeps its value, and null clears one that may be null.
+  ///
+  /// A rebuilt layout keeps its [physicalKeys] unless they are replaced too.
+  KeyboardLayout Function({
+    String id,
+    LayoutNode root,
     LayoutNode? pinnedRoot,
-    List<FloatingSensor>? floatingSensors,
-    Map<String, PhysicalKeyboardKey>? physicalKeys,
+    List<FloatingSensor> floatingSensors,
+    Map<String, PhysicalKeyboardKey> physicalKeys,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardLayout _copyWith({
+    Object? id = unset,
+    Object? root = unset,
+    Object? pinnedRoot = unset,
+    Object? floatingSensors = unset,
+    Object? physicalKeys = unset,
   }) => KeyboardLayout(
-    id ?? this.id,
-    root ?? this.root,
-    pinnedRoot: pinnedRoot ?? this.pinnedRoot,
-    floatingSensors: floatingSensors ?? this.floatingSensors,
-    physicalKeys: physicalKeys ?? this.physicalKeys,
+    given(id, this.id),
+    given(root, this.root),
+    pinnedRoot: given(pinnedRoot, this.pinnedRoot),
+    floatingSensors: given(floatingSensors, this.floatingSensors),
+    physicalKeys: given(physicalKeys, this.physicalKeys),
   );
 
   @override

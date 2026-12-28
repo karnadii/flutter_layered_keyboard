@@ -1,5 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
+import '../copy_with.dart';
 import '../models/key_binding.dart' show KeyBinding;
 import '../models/key_mark.dart' show KeyMarkKind;
 import 'key_legend_layout.dart';
@@ -10,10 +11,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../models/key_role.dart';
-
-/// Marks a `copyWith` argument as not given, so a nullable field whose
-/// null means something can be cleared by passing null explicitly.
-const Object _unset = Object();
 
 final _popupThemeCache = Expando<KeyboardPopupTheme>();
 final _focusThemeCache = Expando<KeyboardFocusTheme>();
@@ -111,8 +108,10 @@ final class KeyboardPopupTheme {
   /// Defaults to 8.
   final double? screenMargin;
 
-  /// Creates a copy of this theme with the given fields replaced.
-  KeyboardPopupTheme copyWith({
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardPopupTheme Function({
     Color? backgroundColor,
     Color? textColor,
     TextStyle? textStyle,
@@ -126,22 +125,41 @@ final class KeyboardPopupTheme {
     double? minItemSize,
     double? padding,
     double? screenMargin,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardPopupTheme _copyWith({
+    Object? backgroundColor = unset,
+    Object? textColor = unset,
+    Object? textStyle = unset,
+    Object? borderRadius = unset,
+    Object? highlightColor = unset,
+    Object? highlightTextColor = unset,
+    Object? backdropBlur = unset,
+    Object? gapAboveKey = unset,
+    Object? shouldHighlightSourceKey = unset,
+    Object? itemScale = unset,
+    Object? minItemSize = unset,
+    Object? padding = unset,
+    Object? screenMargin = unset,
   }) {
     return KeyboardPopupTheme(
-      backgroundColor: backgroundColor ?? this.backgroundColor,
-      textColor: textColor ?? this.textColor,
-      textStyle: textStyle ?? this.textStyle,
-      borderRadius: borderRadius ?? this.borderRadius,
-      highlightColor: highlightColor ?? this.highlightColor,
-      highlightTextColor: highlightTextColor ?? this.highlightTextColor,
-      backdropBlur: backdropBlur ?? this.backdropBlur,
-      gapAboveKey: gapAboveKey ?? this.gapAboveKey,
-      shouldHighlightSourceKey:
-          shouldHighlightSourceKey ?? this.shouldHighlightSourceKey,
-      itemScale: itemScale ?? this.itemScale,
-      minItemSize: minItemSize ?? this.minItemSize,
-      padding: padding ?? this.padding,
-      screenMargin: screenMargin ?? this.screenMargin,
+      backgroundColor: given(backgroundColor, this.backgroundColor),
+      textColor: given(textColor, this.textColor),
+      textStyle: given(textStyle, this.textStyle),
+      borderRadius: given(borderRadius, this.borderRadius),
+      highlightColor: given(highlightColor, this.highlightColor),
+      highlightTextColor: given(highlightTextColor, this.highlightTextColor),
+      backdropBlur: given(backdropBlur, this.backdropBlur),
+      gapAboveKey: given(gapAboveKey, this.gapAboveKey),
+      shouldHighlightSourceKey: given(
+        shouldHighlightSourceKey,
+        this.shouldHighlightSourceKey,
+      ),
+      itemScale: given(itemScale, this.itemScale),
+      minItemSize: given(minItemSize, this.minItemSize),
+      padding: given(padding, this.padding),
+      screenMargin: given(screenMargin, this.screenMargin),
     );
   }
 
@@ -244,20 +262,31 @@ final class KeyboardFocusTheme {
   /// Text style override for focused keys.
   final TextStyle? textStyle;
 
-  /// Creates a copy of this theme with the given fields replaced.
-  KeyboardFocusTheme copyWith({
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardFocusTheme Function({
     Color? keyColor,
     Color? highlightColor,
     BorderSide? border,
     double? scale,
     TextStyle? textStyle,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardFocusTheme _copyWith({
+    Object? keyColor = unset,
+    Object? highlightColor = unset,
+    Object? border = unset,
+    Object? scale = unset,
+    Object? textStyle = unset,
   }) {
     return KeyboardFocusTheme(
-      keyColor: keyColor ?? this.keyColor,
-      highlightColor: highlightColor ?? this.highlightColor,
-      border: border ?? this.border,
-      scale: scale ?? this.scale,
-      textStyle: textStyle ?? this.textStyle,
+      keyColor: given(keyColor, this.keyColor),
+      highlightColor: given(highlightColor, this.highlightColor),
+      border: given(border, this.border),
+      scale: given(scale, this.scale),
+      textStyle: given(textStyle, this.textStyle),
     );
   }
 
@@ -336,18 +365,28 @@ final class KeyboardMarkTheme {
     KeyMarkKind.muted => muted,
   };
 
-  /// Creates a copy of this theme with the given fields replaced.
-  KeyboardMarkTheme copyWith({
-    KeyStyle? selected,
-    KeyStyle? success,
-    KeyStyle? warning,
-    KeyStyle? muted,
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardMarkTheme Function({
+    KeyStyle selected,
+    KeyStyle success,
+    KeyStyle warning,
+    KeyStyle muted,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardMarkTheme _copyWith({
+    Object? selected = unset,
+    Object? success = unset,
+    Object? warning = unset,
+    Object? muted = unset,
   }) {
     return KeyboardMarkTheme(
-      selected: selected ?? this.selected,
-      success: success ?? this.success,
-      warning: warning ?? this.warning,
-      muted: muted ?? this.muted,
+      selected: given(selected, this.selected),
+      success: given(success, this.success),
+      warning: given(warning, this.warning),
+      muted: given(muted, this.muted),
     );
   }
 
@@ -455,8 +494,10 @@ final class KeyboardSensorTheme {
   /// Defaults to [KeyboardTheme.textColor] at reduced opacity.
   final Color? markColor;
 
-  /// Creates a copy of this theme with the given fields replaced.
-  KeyboardSensorTheme copyWith({
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardSensorTheme Function({
     Color? backgroundColor,
     Color? pressedColor,
     BorderSide? border,
@@ -466,17 +507,30 @@ final class KeyboardSensorTheme {
     Color? controlColor,
     Color? trackColor,
     Color? markColor,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardSensorTheme _copyWith({
+    Object? backgroundColor = unset,
+    Object? pressedColor = unset,
+    Object? border = unset,
+    Object? borderRadius = unset,
+    Object? accentColor = unset,
+    Object? onAccentColor = unset,
+    Object? controlColor = unset,
+    Object? trackColor = unset,
+    Object? markColor = unset,
   }) {
     return KeyboardSensorTheme(
-      backgroundColor: backgroundColor ?? this.backgroundColor,
-      pressedColor: pressedColor ?? this.pressedColor,
-      border: border ?? this.border,
-      borderRadius: borderRadius ?? this.borderRadius,
-      accentColor: accentColor ?? this.accentColor,
-      onAccentColor: onAccentColor ?? this.onAccentColor,
-      controlColor: controlColor ?? this.controlColor,
-      trackColor: trackColor ?? this.trackColor,
-      markColor: markColor ?? this.markColor,
+      backgroundColor: given(backgroundColor, this.backgroundColor),
+      pressedColor: given(pressedColor, this.pressedColor),
+      border: given(border, this.border),
+      borderRadius: given(borderRadius, this.borderRadius),
+      accentColor: given(accentColor, this.accentColor),
+      onAccentColor: given(onAccentColor, this.onAccentColor),
+      controlColor: given(controlColor, this.controlColor),
+      trackColor: given(trackColor, this.trackColor),
+      markColor: given(markColor, this.markColor),
     );
   }
 
@@ -577,20 +631,31 @@ final class KeyGroupTheme {
   /// padding unset, in group units.
   final double defaultPadding;
 
-  /// Creates a copy of this theme with the given fields replaced.
-  KeyGroupTheme copyWith({
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyGroupTheme Function({
     Color? plateColor,
     BorderSide? plateBorder,
     List<BoxShadow>? plateShadows,
     Color? sectorDividerColor,
-    double? defaultPadding,
+    double defaultPadding,
+  })
+  get copyWith => _copyWith;
+
+  KeyGroupTheme _copyWith({
+    Object? plateColor = unset,
+    Object? plateBorder = unset,
+    Object? plateShadows = unset,
+    Object? sectorDividerColor = unset,
+    Object? defaultPadding = unset,
   }) {
     return KeyGroupTheme(
-      plateColor: plateColor ?? this.plateColor,
-      plateBorder: plateBorder ?? this.plateBorder,
-      plateShadows: plateShadows ?? this.plateShadows,
-      sectorDividerColor: sectorDividerColor ?? this.sectorDividerColor,
-      defaultPadding: defaultPadding ?? this.defaultPadding,
+      plateColor: given(plateColor, this.plateColor),
+      plateBorder: given(plateBorder, this.plateBorder),
+      plateShadows: given(plateShadows, this.plateShadows),
+      sectorDividerColor: given(sectorDividerColor, this.sectorDividerColor),
+      defaultPadding: given(defaultPadding, this.defaultPadding),
     );
   }
 
@@ -673,8 +738,10 @@ final class KeyboardSuggestionTheme {
   /// Corner radius of a suggestion button. Null uses a small radius.
   final BorderRadiusGeometry? borderRadius;
 
-  /// Creates a copy of this theme with the given fields replaced.
-  KeyboardSuggestionTheme copyWith({
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardSuggestionTheme Function({
     Color? backgroundColor,
     Color? textColor,
     Color? emphasisTextColor,
@@ -682,16 +749,29 @@ final class KeyboardSuggestionTheme {
     TextStyle? textStyle,
     TextStyle? emphasisTextStyle,
     BorderRadiusGeometry? borderRadius,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardSuggestionTheme _copyWith({
+    Object? backgroundColor = unset,
+    Object? textColor = unset,
+    Object? emphasisTextColor = unset,
+    Object? emphasisBackgroundColor = unset,
+    Object? textStyle = unset,
+    Object? emphasisTextStyle = unset,
+    Object? borderRadius = unset,
   }) {
     return KeyboardSuggestionTheme(
-      backgroundColor: backgroundColor ?? this.backgroundColor,
-      textColor: textColor ?? this.textColor,
-      emphasisTextColor: emphasisTextColor ?? this.emphasisTextColor,
-      emphasisBackgroundColor:
-          emphasisBackgroundColor ?? this.emphasisBackgroundColor,
-      textStyle: textStyle ?? this.textStyle,
-      emphasisTextStyle: emphasisTextStyle ?? this.emphasisTextStyle,
-      borderRadius: borderRadius ?? this.borderRadius,
+      backgroundColor: given(backgroundColor, this.backgroundColor),
+      textColor: given(textColor, this.textColor),
+      emphasisTextColor: given(emphasisTextColor, this.emphasisTextColor),
+      emphasisBackgroundColor: given(
+        emphasisBackgroundColor,
+        this.emphasisBackgroundColor,
+      ),
+      textStyle: given(textStyle, this.textStyle),
+      emphasisTextStyle: given(emphasisTextStyle, this.emphasisTextStyle),
+      borderRadius: given(borderRadius, this.borderRadius),
     );
   }
 
@@ -835,8 +915,10 @@ final class KeyboardMotionTheme {
   /// [Curves.easeOutCubic].
   final Curve? showCurve;
 
-  /// Creates a copy of this theme with the given fields replaced.
-  KeyboardMotionTheme copyWith({
+  /// A copy with the given fields replaced.
+  ///
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardMotionTheme Function({
     Duration? keyPressDuration,
     Duration? keyReleaseDuration,
     Duration? keySlideDuration,
@@ -851,25 +933,49 @@ final class KeyboardMotionTheme {
     Duration? suggestionSwapDuration,
     Duration? showDuration,
     Curve? showCurve,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardMotionTheme _copyWith({
+    Object? keyPressDuration = unset,
+    Object? keyReleaseDuration = unset,
+    Object? keySlideDuration = unset,
+    Object? keySlideReturnDuration = unset,
+    Object? keyPressDepth = unset,
+    Object? panelOpenDuration = unset,
+    Object? panelCloseDuration = unset,
+    Object? keyAreaDuration = unset,
+    Object? popupShowDuration = unset,
+    Object? alternatePopupDuration = unset,
+    Object? barColorDuration = unset,
+    Object? suggestionSwapDuration = unset,
+    Object? showDuration = unset,
+    Object? showCurve = unset,
   }) {
     return KeyboardMotionTheme(
-      keyPressDuration: keyPressDuration ?? this.keyPressDuration,
-      keyReleaseDuration: keyReleaseDuration ?? this.keyReleaseDuration,
-      keySlideDuration: keySlideDuration ?? this.keySlideDuration,
-      keySlideReturnDuration:
-          keySlideReturnDuration ?? this.keySlideReturnDuration,
-      keyPressDepth: keyPressDepth ?? this.keyPressDepth,
-      panelOpenDuration: panelOpenDuration ?? this.panelOpenDuration,
-      panelCloseDuration: panelCloseDuration ?? this.panelCloseDuration,
-      keyAreaDuration: keyAreaDuration ?? this.keyAreaDuration,
-      popupShowDuration: popupShowDuration ?? this.popupShowDuration,
-      alternatePopupDuration:
-          alternatePopupDuration ?? this.alternatePopupDuration,
-      barColorDuration: barColorDuration ?? this.barColorDuration,
-      suggestionSwapDuration:
-          suggestionSwapDuration ?? this.suggestionSwapDuration,
-      showDuration: showDuration ?? this.showDuration,
-      showCurve: showCurve ?? this.showCurve,
+      keyPressDuration: given(keyPressDuration, this.keyPressDuration),
+      keyReleaseDuration: given(keyReleaseDuration, this.keyReleaseDuration),
+      keySlideDuration: given(keySlideDuration, this.keySlideDuration),
+      keySlideReturnDuration: given(
+        keySlideReturnDuration,
+        this.keySlideReturnDuration,
+      ),
+      keyPressDepth: given(keyPressDepth, this.keyPressDepth),
+      panelOpenDuration: given(panelOpenDuration, this.panelOpenDuration),
+      panelCloseDuration: given(panelCloseDuration, this.panelCloseDuration),
+      keyAreaDuration: given(keyAreaDuration, this.keyAreaDuration),
+      popupShowDuration: given(popupShowDuration, this.popupShowDuration),
+      alternatePopupDuration: given(
+        alternatePopupDuration,
+        this.alternatePopupDuration,
+      ),
+      barColorDuration: given(barColorDuration, this.barColorDuration),
+      suggestionSwapDuration: given(
+        suggestionSwapDuration,
+        this.suggestionSwapDuration,
+      ),
+      showDuration: given(showDuration, this.showDuration),
+      showCurve: given(showCurve, this.showCurve),
     );
   }
 
@@ -1215,21 +1321,26 @@ final class KeyboardCaseTheme {
 
   /// A copy with the given fields replaced.
   ///
-  /// [decoration], [fit] and [plate] may be cleared by passing null:
-  /// omitted arguments keep the current value, an explicit null clears.
-  KeyboardCaseTheme copyWith({
-    Object? decoration = _unset,
-    EdgeInsets? padding,
-    Object? fit = _unset,
-    Object? plate = _unset,
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardCaseTheme Function({
+    Decoration? decoration,
+    EdgeInsets padding,
+    KeyboardCaseFit? fit,
+    Decoration? plate,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardCaseTheme _copyWith({
+    Object? decoration = unset,
+    Object? padding = unset,
+    Object? fit = unset,
+    Object? plate = unset,
   }) {
     return KeyboardCaseTheme(
-      decoration: identical(decoration, _unset)
-          ? this.decoration
-          : decoration as Decoration?,
-      padding: padding ?? this.padding,
-      fit: identical(fit, _unset) ? this.fit : fit as KeyboardCaseFit?,
-      plate: identical(plate, _unset) ? this.plate : plate as Decoration?,
+      decoration: given(decoration, this.decoration),
+      padding: given(padding, this.padding),
+      fit: given(fit, this.fit),
+      plate: given(plate, this.plate),
     );
   }
 
@@ -1297,21 +1408,29 @@ final class KeyboardBoardTheme {
 
   /// A copy with the given fields replaced.
   ///
-  /// [outerBackgroundColor] may be cleared by passing null: an omitted
-  /// argument keeps the current value, an explicit null clears.
-  KeyboardBoardTheme copyWith({
-    Color? backgroundColor,
-    Object? outerBackgroundColor = _unset,
-    EdgeInsets? padding,
-    KeyboardCaseTheme? caseTheme,
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardBoardTheme Function({
+    Color backgroundColor,
+    Color? outerBackgroundColor,
+    EdgeInsets padding,
+    KeyboardCaseTheme caseTheme,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardBoardTheme _copyWith({
+    Object? backgroundColor = unset,
+    Object? outerBackgroundColor = unset,
+    Object? padding = unset,
+    Object? caseTheme = unset,
   }) {
     return KeyboardBoardTheme(
-      backgroundColor: backgroundColor ?? this.backgroundColor,
-      outerBackgroundColor: identical(outerBackgroundColor, _unset)
-          ? this.outerBackgroundColor
-          : outerBackgroundColor as Color?,
-      padding: padding ?? this.padding,
-      caseTheme: caseTheme ?? this.caseTheme,
+      backgroundColor: given(backgroundColor, this.backgroundColor),
+      outerBackgroundColor: given(
+        outerBackgroundColor,
+        this.outerBackgroundColor,
+      ),
+      padding: given(padding, this.padding),
+      caseTheme: given(caseTheme, this.caseTheme),
     );
   }
 
@@ -2390,170 +2509,175 @@ final class KeyboardTheme {
     );
   }
 
-  /// Creates a copy of this theme with the given fields replaced.
+  /// A copy with the given fields replaced.
   ///
-  /// Nullable fields ([actionKeyColor], [keyTextStyle], [popup] and the rest)
-  /// take null to be cleared: omitted fields keep their value, and an explicit
-  /// null removes it. The nullable fields are `Object?` so that null can mean
-  /// "clear" while an omitted argument means "keep". Each accepts its field's
-  /// type or null: [actionKeyColor] a [Color], [keyTextStyle] a [TextStyle],
-  /// [popup] a [KeyboardPopupTheme], and so on. The double fields take any
-  /// [num]. Any other value throws a [TypeError]. Fields that are never null
-  /// are replaced by a value of their own type.
-  KeyboardTheme copyWith({
-    KeyboardBoardTheme? board,
-    Color? keyColor,
-    Color? keyPressedColor,
-    Color? textColor,
-    Object? actionKeyColor = _unset,
-    Object? actionKeyPressedColor = _unset,
-    Object? actionKeyActiveColor = _unset,
-    Object? actionKeyTextColor = _unset,
-    Object? actionKeyActiveTextColor = _unset,
-    Object? primaryKeyColor = _unset,
-    Object? primaryKeyPressedColor = _unset,
-    Object? primaryKeyTextColor = _unset,
-    BorderRadiusGeometry? keyBorderRadius,
-    Object? actionKeyBorderRadius = _unset,
-    Object? primaryKeyBorderRadius = _unset,
-    Object? layerKeyBorderRadius = _unset,
-    double? keySpacing,
-    Object? horizontalKeySpacing = _unset,
-    Object? verticalKeySpacing = _unset,
-    KeycapStyle? keycap,
-    Object? hoverColor = _unset,
-    Object? keyTextStyle = _unset,
-    Object? hintTextStyle = _unset,
-    EdgeInsets? keyPadding,
-    double? keyHeight,
-    Object? iconColor = _unset,
-    Object? actionIconColor = _unset,
-    Object? spacebarLabelColor = _unset,
-    Object? hintColor = _unset,
-    Object? hintFontSize = _unset,
-    bool? shouldScaleHintWithKey,
-    KeyLegendLayout? legendLayout,
-    Object? captionColor = _unset,
-    Object? captionFontSize = _unset,
-    Object? modifierActiveColor = _unset,
-    Object? keyBorder = _unset,
-    Object? popup = _unset,
-    Object? focus = _unset,
-    Object? sensor = _unset,
-    Object? suggestion = _unset,
-    Object? motion = _unset,
-    Object? mark = _unset,
-    Object? keyGroup = _unset,
-    Map<Object, KeyboardThemeExtension<dynamic>>? extensions,
+  /// A field left out keeps its value, and null clears one that may be null.
+  KeyboardTheme Function({
+    KeyboardBoardTheme board,
+    Color keyColor,
+    Color keyPressedColor,
+    Color textColor,
+    Color? actionKeyColor,
+    Color? actionKeyPressedColor,
+    Color? actionKeyActiveColor,
+    Color? actionKeyTextColor,
+    Color? actionKeyActiveTextColor,
+    Color? primaryKeyColor,
+    Color? primaryKeyPressedColor,
+    Color? primaryKeyTextColor,
+    BorderRadiusGeometry keyBorderRadius,
+    BorderRadiusGeometry? actionKeyBorderRadius,
+    BorderRadiusGeometry? primaryKeyBorderRadius,
+    BorderRadiusGeometry? layerKeyBorderRadius,
+    double keySpacing,
+    double? horizontalKeySpacing,
+    double? verticalKeySpacing,
+    KeycapStyle keycap,
+    Color? hoverColor,
+    TextStyle? keyTextStyle,
+    TextStyle? hintTextStyle,
+    EdgeInsets keyPadding,
+    double keyHeight,
+    Color? iconColor,
+    Color? actionIconColor,
+    Color? spacebarLabelColor,
+    Color? hintColor,
+    double? hintFontSize,
+    bool shouldScaleHintWithKey,
+    KeyLegendLayout legendLayout,
+    Color? captionColor,
+    double? captionFontSize,
+    Color? modifierActiveColor,
+    BorderSide? keyBorder,
+    KeyboardPopupTheme? popup,
+    KeyboardFocusTheme? focus,
+    KeyboardSensorTheme? sensor,
+    KeyboardSuggestionTheme? suggestion,
+    KeyboardMotionTheme? motion,
+    KeyboardMarkTheme? mark,
+    KeyGroupTheme? keyGroup,
+    Map<Object, KeyboardThemeExtension<dynamic>> extensions,
+  })
+  get copyWith => _copyWith;
+
+  KeyboardTheme _copyWith({
+    Object? board = unset,
+    Object? keyColor = unset,
+    Object? keyPressedColor = unset,
+    Object? textColor = unset,
+    Object? actionKeyColor = unset,
+    Object? actionKeyPressedColor = unset,
+    Object? actionKeyActiveColor = unset,
+    Object? actionKeyTextColor = unset,
+    Object? actionKeyActiveTextColor = unset,
+    Object? primaryKeyColor = unset,
+    Object? primaryKeyPressedColor = unset,
+    Object? primaryKeyTextColor = unset,
+    Object? keyBorderRadius = unset,
+    Object? actionKeyBorderRadius = unset,
+    Object? primaryKeyBorderRadius = unset,
+    Object? layerKeyBorderRadius = unset,
+    Object? keySpacing = unset,
+    Object? horizontalKeySpacing = unset,
+    Object? verticalKeySpacing = unset,
+    Object? keycap = unset,
+    Object? hoverColor = unset,
+    Object? keyTextStyle = unset,
+    Object? hintTextStyle = unset,
+    Object? keyPadding = unset,
+    Object? keyHeight = unset,
+    Object? iconColor = unset,
+    Object? actionIconColor = unset,
+    Object? spacebarLabelColor = unset,
+    Object? hintColor = unset,
+    Object? hintFontSize = unset,
+    Object? shouldScaleHintWithKey = unset,
+    Object? legendLayout = unset,
+    Object? captionColor = unset,
+    Object? captionFontSize = unset,
+    Object? modifierActiveColor = unset,
+    Object? keyBorder = unset,
+    Object? popup = unset,
+    Object? focus = unset,
+    Object? sensor = unset,
+    Object? suggestion = unset,
+    Object? motion = unset,
+    Object? mark = unset,
+    Object? keyGroup = unset,
+    Object? extensions = unset,
   }) {
     return KeyboardTheme(
-      board: board ?? this.board,
-      keyColor: keyColor ?? this.keyColor,
-      keyPressedColor: keyPressedColor ?? this.keyPressedColor,
-      textColor: textColor ?? this.textColor,
-      actionKeyColor: identical(actionKeyColor, _unset)
-          ? this.actionKeyColor
-          : actionKeyColor as Color?,
-      actionKeyPressedColor: identical(actionKeyPressedColor, _unset)
-          ? this.actionKeyPressedColor
-          : actionKeyPressedColor as Color?,
-      actionKeyActiveColor: identical(actionKeyActiveColor, _unset)
-          ? this.actionKeyActiveColor
-          : actionKeyActiveColor as Color?,
-      actionKeyTextColor: identical(actionKeyTextColor, _unset)
-          ? this.actionKeyTextColor
-          : actionKeyTextColor as Color?,
-      actionKeyActiveTextColor: identical(actionKeyActiveTextColor, _unset)
-          ? this.actionKeyActiveTextColor
-          : actionKeyActiveTextColor as Color?,
-      primaryKeyColor: identical(primaryKeyColor, _unset)
-          ? this.primaryKeyColor
-          : primaryKeyColor as Color?,
-      primaryKeyPressedColor: identical(primaryKeyPressedColor, _unset)
-          ? this.primaryKeyPressedColor
-          : primaryKeyPressedColor as Color?,
-      primaryKeyTextColor: identical(primaryKeyTextColor, _unset)
-          ? this.primaryKeyTextColor
-          : primaryKeyTextColor as Color?,
-      keyBorderRadius: keyBorderRadius ?? this.keyBorderRadius,
-      actionKeyBorderRadius: identical(actionKeyBorderRadius, _unset)
-          ? this.actionKeyBorderRadius
-          : actionKeyBorderRadius as BorderRadiusGeometry?,
-      primaryKeyBorderRadius: identical(primaryKeyBorderRadius, _unset)
-          ? this.primaryKeyBorderRadius
-          : primaryKeyBorderRadius as BorderRadiusGeometry?,
-      layerKeyBorderRadius: identical(layerKeyBorderRadius, _unset)
-          ? this.layerKeyBorderRadius
-          : layerKeyBorderRadius as BorderRadiusGeometry?,
-      keySpacing: keySpacing ?? this.keySpacing,
-      horizontalKeySpacing: identical(horizontalKeySpacing, _unset)
-          ? this.horizontalKeySpacing
-          : (horizontalKeySpacing as num?)?.toDouble(),
-      verticalKeySpacing: identical(verticalKeySpacing, _unset)
-          ? this.verticalKeySpacing
-          : (verticalKeySpacing as num?)?.toDouble(),
-      keycap: keycap ?? this.keycap,
-      hoverColor: identical(hoverColor, _unset)
-          ? this.hoverColor
-          : hoverColor as Color?,
-      keyTextStyle: identical(keyTextStyle, _unset)
-          ? this.keyTextStyle
-          : keyTextStyle as TextStyle?,
-      hintTextStyle: identical(hintTextStyle, _unset)
-          ? this.hintTextStyle
-          : hintTextStyle as TextStyle?,
-      keyPadding: keyPadding ?? this.keyPadding,
-      keyHeight: keyHeight ?? this.keyHeight,
-      iconColor: identical(iconColor, _unset)
-          ? this.iconColor
-          : iconColor as Color?,
-      actionIconColor: identical(actionIconColor, _unset)
-          ? this.actionIconColor
-          : actionIconColor as Color?,
-      spacebarLabelColor: identical(spacebarLabelColor, _unset)
-          ? this.spacebarLabelColor
-          : spacebarLabelColor as Color?,
-      hintColor: identical(hintColor, _unset)
-          ? this.hintColor
-          : hintColor as Color?,
-      hintFontSize: identical(hintFontSize, _unset)
-          ? this.hintFontSize
-          : (hintFontSize as num?)?.toDouble(),
-      shouldScaleHintWithKey:
-          shouldScaleHintWithKey ?? this.shouldScaleHintWithKey,
-      legendLayout: legendLayout ?? this.legendLayout,
-      captionColor: identical(captionColor, _unset)
-          ? this.captionColor
-          : captionColor as Color?,
-      captionFontSize: identical(captionFontSize, _unset)
-          ? this.captionFontSize
-          : (captionFontSize as num?)?.toDouble(),
-      modifierActiveColor: identical(modifierActiveColor, _unset)
-          ? this.modifierActiveColor
-          : modifierActiveColor as Color?,
-      keyBorder: identical(keyBorder, _unset)
-          ? this.keyBorder
-          : keyBorder as BorderSide?,
-      popup: identical(popup, _unset)
-          ? this.popup
-          : popup as KeyboardPopupTheme?,
-      focus: identical(focus, _unset)
-          ? this.focus
-          : focus as KeyboardFocusTheme?,
-      sensor: identical(sensor, _unset)
-          ? this.sensor
-          : sensor as KeyboardSensorTheme?,
-      suggestion: identical(suggestion, _unset)
-          ? this.suggestion
-          : suggestion as KeyboardSuggestionTheme?,
-      motion: identical(motion, _unset)
-          ? this.motion
-          : motion as KeyboardMotionTheme?,
-      mark: identical(mark, _unset) ? this.mark : mark as KeyboardMarkTheme?,
-      keyGroup: identical(keyGroup, _unset)
-          ? this.keyGroup
-          : keyGroup as KeyGroupTheme?,
-      extensions: extensions ?? this.extensions,
+      board: given(board, this.board),
+      keyColor: given(keyColor, this.keyColor),
+      keyPressedColor: given(keyPressedColor, this.keyPressedColor),
+      textColor: given(textColor, this.textColor),
+      actionKeyColor: given(actionKeyColor, this.actionKeyColor),
+      actionKeyPressedColor: given(
+        actionKeyPressedColor,
+        this.actionKeyPressedColor,
+      ),
+      actionKeyActiveColor: given(
+        actionKeyActiveColor,
+        this.actionKeyActiveColor,
+      ),
+      actionKeyTextColor: given(actionKeyTextColor, this.actionKeyTextColor),
+      actionKeyActiveTextColor: given(
+        actionKeyActiveTextColor,
+        this.actionKeyActiveTextColor,
+      ),
+      primaryKeyColor: given(primaryKeyColor, this.primaryKeyColor),
+      primaryKeyPressedColor: given(
+        primaryKeyPressedColor,
+        this.primaryKeyPressedColor,
+      ),
+      primaryKeyTextColor: given(primaryKeyTextColor, this.primaryKeyTextColor),
+      keyBorderRadius: given(keyBorderRadius, this.keyBorderRadius),
+      actionKeyBorderRadius: given(
+        actionKeyBorderRadius,
+        this.actionKeyBorderRadius,
+      ),
+      primaryKeyBorderRadius: given(
+        primaryKeyBorderRadius,
+        this.primaryKeyBorderRadius,
+      ),
+      layerKeyBorderRadius: given(
+        layerKeyBorderRadius,
+        this.layerKeyBorderRadius,
+      ),
+      keySpacing: given(keySpacing, this.keySpacing),
+      horizontalKeySpacing: given(
+        horizontalKeySpacing,
+        this.horizontalKeySpacing,
+      ),
+      verticalKeySpacing: given(verticalKeySpacing, this.verticalKeySpacing),
+      keycap: given(keycap, this.keycap),
+      hoverColor: given(hoverColor, this.hoverColor),
+      keyTextStyle: given(keyTextStyle, this.keyTextStyle),
+      hintTextStyle: given(hintTextStyle, this.hintTextStyle),
+      keyPadding: given(keyPadding, this.keyPadding),
+      keyHeight: given(keyHeight, this.keyHeight),
+      iconColor: given(iconColor, this.iconColor),
+      actionIconColor: given(actionIconColor, this.actionIconColor),
+      spacebarLabelColor: given(spacebarLabelColor, this.spacebarLabelColor),
+      hintColor: given(hintColor, this.hintColor),
+      hintFontSize: given(hintFontSize, this.hintFontSize),
+      shouldScaleHintWithKey: given(
+        shouldScaleHintWithKey,
+        this.shouldScaleHintWithKey,
+      ),
+      legendLayout: given(legendLayout, this.legendLayout),
+      captionColor: given(captionColor, this.captionColor),
+      captionFontSize: given(captionFontSize, this.captionFontSize),
+      modifierActiveColor: given(modifierActiveColor, this.modifierActiveColor),
+      keyBorder: given(keyBorder, this.keyBorder),
+      popup: given(popup, this.popup),
+      focus: given(focus, this.focus),
+      sensor: given(sensor, this.sensor),
+      suggestion: given(suggestion, this.suggestion),
+      motion: given(motion, this.motion),
+      mark: given(mark, this.mark),
+      keyGroup: given(keyGroup, this.keyGroup),
+      extensions: given(extensions, this.extensions),
     );
   }
 

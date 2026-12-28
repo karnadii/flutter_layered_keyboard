@@ -622,13 +622,6 @@ void main() {
       expect(cleared.legendLayout, rich.legendLayout);
     });
 
-    test('a nullable field rejects a value of another type', () {
-      expect(
-        () => rich.copyWith(actionKeyColor: 'not a color'),
-        throwsA(isA<TypeError>()),
-      );
-    });
-
     test('double fields take an int literal', () {
       final copy = rich.copyWith(hintFontSize: 11, horizontalKeySpacing: 3);
       expect(copy.hintFontSize, 11.0);
