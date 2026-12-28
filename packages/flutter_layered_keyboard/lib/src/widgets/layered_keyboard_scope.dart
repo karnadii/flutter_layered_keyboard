@@ -16,12 +16,39 @@ import '../theme/keyboard_theme.dart';
 import 'keyboard_options.dart';
 
 /// Builds the spoken label of a key, for example in another language.
+///
+/// Return null to keep [KeySemanticLabelDetails.defaultLabel].
 typedef KeySemanticLabelBuilder =
-    String Function(
-      KeyBinding key, {
-      required bool isShifted,
-      required bool isCapsLocked,
-    });
+    String? Function(KeySemanticLabelDetails details);
+
+/// The key a [KeySemanticLabelBuilder] names.
+@immutable
+final class KeySemanticLabelDetails {
+  /// Creates the details of one key.
+  const KeySemanticLabelDetails({
+    required this.binding,
+    required this.defaultLabel,
+    required this.isShifted,
+    required this.isCapsLocked,
+    this.slotId,
+  });
+
+  /// What the key does.
+  final KeyBinding binding;
+
+  /// The label the key has without a builder: what it types or does now,
+  /// with Shift, its behavior and the field's Enter action counted in.
+  final String defaultLabel;
+
+  /// Whether Shift is on.
+  final bool isShifted;
+
+  /// Whether Caps Lock is on.
+  final bool isCapsLocked;
+
+  /// The slot of the key, or null for a key shown outside a keyboard.
+  final String? slotId;
+}
 
 /// The state and settings that the keys below it share.
 ///

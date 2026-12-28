@@ -7,15 +7,23 @@ import '../models/key_binding.dart';
 import '../theme/keyboard_theme.dart';
 import 'layered_keyboard_scope.dart';
 
-/// Builds a keycap from [slide], how far its first alternate has replaced the
-/// label, from 0 to 1, and [press], how far the key is pressed. Both are null
-/// while they are not moving. It returns the keycap.
+/// Builds a keycap that may be moving.
 typedef KeyMotionBuilder =
-    Widget Function(
-      BuildContext context,
-      Animation<double>? slide,
-      Animation<double>? press,
-    );
+    Widget Function(BuildContext context, KeyMotionDetails details);
+
+/// How a [KeyMotion] moves its keycap now.
+@immutable
+final class KeyMotionDetails {
+  /// Creates the details of one build.
+  const KeyMotionDetails({this.slide, this.press});
+
+  /// How far the first alternate has replaced the label, from 0 to 1, or null
+  /// while it isn't moving.
+  final Animation<double>? slide;
+
+  /// How far the key is pressed, from 0 to 1, or null while it isn't moving.
+  final Animation<double>? press;
+}
 
 /// Moves a keycap as it is pressed and as a finger slides down on it.
 ///
@@ -26,10 +34,10 @@ final class KeyMotion extends StatefulWidget {
   /// Creates the motion of one key.
   const KeyMotion({
     super.key,
-    required this.binding,
+    this.binding,
     required this.isEnabled,
     required this.isPressed,
-    required this.slide,
+    this.slide = 0,
     required this.depth,
     required this.builder,
   });
@@ -46,8 +54,9 @@ final class KeyMotion extends StatefulWidget {
   /// How long the label takes to return after a slide.
   static const Duration slideReturnDuration = Duration(milliseconds: 200);
 
-  /// The key. Another one in its place does not take over a slide.
-  final KeyBinding binding;
+  /// The key. Another one in its place does not take over a slide. Null for
+  /// something pressed like a key that isn't one.
+  final KeyBinding? binding;
 
   /// Whether the key moves at all.
   final bool isEnabled;
@@ -173,7 +182,10 @@ class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
     return _SinkingKey(
       press: press,
       depth: widget.depth,
-      child: widget.builder(context, isSliding ? slide : null, press),
+      child: widget.builder(
+        context,
+        KeyMotionDetails(slide: isSliding ? slide : null, press: press),
+      ),
     );
   }
 }

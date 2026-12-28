@@ -136,9 +136,9 @@ void main() {
           tester,
           controller: controller,
           binding: binding,
-          semanticLabelBuilder:
-              (key, {required isShifted, required isCapsLocked}) =>
-                  'LOCALIZED:${key.action.defaultSemanticLabel}:$isShifted',
+          semanticLabelBuilder: (details) =>
+              'LOCALIZED:${details.binding.action.defaultSemanticLabel}:'
+              '${details.isShifted}',
         ),
       );
       await tester.pumpAndSettle();
@@ -150,6 +150,36 @@ void main() {
       ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       expect(find.semantics.byLabel('LOCALIZED:a:true'), findsOneWidget);
+
+      handle.dispose();
+    });
+
+    testWidgets('semanticLabelBuilder can keep the default label', (
+      tester,
+    ) async {
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        pumpSingleKey(
+          tester,
+          controller: controller,
+          binding: const KeyBinding(
+            action: KeyboardAction.character('a'),
+            label: 'a',
+          ),
+          semanticLabelBuilder: (details) =>
+              details.isShifted ? 'Capital ${details.defaultLabel}' : null,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final handle = tester.ensureSemantics();
+
+      expect(find.semantics.byLabel('a'), findsOneWidget);
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
+      await tester.pumpAndSettle();
+      expect(find.semantics.byLabel('Capital A'), findsOneWidget);
 
       handle.dispose();
     });
@@ -179,9 +209,7 @@ void main() {
                 scaleFactor: 1.0,
                 pressedBindings: pressed,
                 textInputAction: TextInputAction.search,
-                semanticLabelBuilder:
-                    (key, {required isShifted, required isCapsLocked}) =>
-                        'Custom Submit',
+                semanticLabelBuilder: (details) => 'Custom Submit',
                 child: const Center(
                   child: SizedBox(
                     width: 200,

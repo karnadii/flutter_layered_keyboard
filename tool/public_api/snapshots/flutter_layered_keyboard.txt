@@ -361,14 +361,28 @@ final class GridNode extends LayoutNode
 
 final class HardwareKeyMirror extends StatefulWidget
   State<HardwareKeyMirror> createState()
-  const new({Key? key, PhysicalKeyLookup lookup = PhysicalKeyLookup.layoutThenBindings, String? Function(KeyEvent, Keymap)? keyIdFor, bool consumeEvents = false, bool runActions = false, required LayeredKeyboardController controller, required Widget child, void Function(String, {required bool isDown})? onKey})
+  const new({Key? key, PhysicalKeyLookup lookup = PhysicalKeyLookup.layoutThenBindings, String? Function(HardwareKeyRequest)? keyIdFor, bool consumeEvents = false, bool runActions = false, required LayeredKeyboardController controller, required Widget child, void Function(HardwareKeyMirrorEvent)? onKey})
   final LayeredKeyboardController controller
   final PhysicalKeyLookup lookup
-  final String? Function(KeyEvent, Keymap)? keyIdFor
+  final String? Function(HardwareKeyRequest)? keyIdFor
   final Widget child
   final bool consumeEvents
   final bool runActions
-  final void Function(String, {required bool isDown})? onKey
+  final void Function(HardwareKeyMirrorEvent)? onKey
+
+final class HardwareKeyMirrorEvent
+  const new({KeyEvent? event, bool isRepeat = false, required String layerName, required String slotId, required bool isDown})
+  final KeyEvent? event
+  final String layerName
+  final String slotId
+  final bool isDown
+  final bool isRepeat
+
+final class HardwareKeyRequest
+  const new({required KeyEvent event, required Keymap keymap, required String layerName})
+  final KeyEvent event
+  final Keymap keymap
+  final String layerName
 
 enum HatSwitchPosition
   closed: a switch needs no default
@@ -541,7 +555,15 @@ final class KeyBinding implements RowItem
   new.macroSequence(List<KeyboardAction> actions, {AlternatePopupOrientation? alternatePopupOrientation, IconData? activeIcon, IconData? icon, KeyLegend? primaryLegend, KeyLegendPosition? primaryPosition, KeyRole? role, KeyStyle? style, List<KeyAlternate> alternates = const [], Map<KeyLegendPosition, KeyLegend> legends = const {}, Object? data, String? semanticLabel, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder, required String label})
   new.modifier(ModifierType type, {AlternatePopupOrientation? alternatePopupOrientation, IconData? activeIcon, IconData? icon, KeyLegend? primaryLegend, KeyLegendPosition? primaryPosition, KeyRole? role, KeyStyle? style, List<KeyAlternate> alternates = const [], Map<KeyLegendPosition, KeyLegend> legends = const {}, Object? data, String? label, String? semanticLabel, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder})
 
-typedef KeyBuilder = Widget Function(BuildContext, KeyBinding, Widget)
+typedef KeyBuilder = Widget Function(BuildContext, KeyBuilderDetails)
+
+final class KeyBuilderDetails
+  const new({bool showHint = true, required KeyBinding binding, required String layerName, required String slotId, required Widget child})
+  final KeyBinding binding
+  final String layerName
+  final String slotId
+  final Widget child
+  final bool showHint
 
 final class KeyCombo
   KeyCombo copyWith({Duration? timeout, KeyBinding? binding, Object? layerNames = _unset, Object? requirePriorIdle = _unset, Set<String>? keyIds, bool? slowRelease})
@@ -748,7 +770,15 @@ final class KeySelection
   final String? groupId
   final bool isSensor
 
-typedef KeySemanticLabelBuilder = String Function(KeyBinding, {required bool isCapsLocked, required bool isShifted})
+typedef KeySemanticLabelBuilder = String? Function(KeySemanticLabelDetails)
+
+final class KeySemanticLabelDetails
+  const new({String? slotId, required KeyBinding binding, required String defaultLabel, required bool isCapsLocked, required bool isShifted})
+  final KeyBinding binding
+  final String defaultLabel
+  final String? slotId
+  final bool isCapsLocked
+  final bool isShifted
 
 enum KeyShadowStyle
   may grow: a switch needs a default
@@ -1640,7 +1670,7 @@ final class LayerToggleAction extends KeyboardAction
 
 final class LayeredKeyboard extends StatefulWidget
   State<LayeredKeyboard> createState()
-  const new({IconData Function(IconData)? iconResolver, Key? key, KeyMarks? marks, KeyboardBehavior behavior = const KeyboardBehavior(), KeyboardFeedback? feedback, KeyboardInteraction interaction = KeyboardInteraction.typing, KeyboardSizing sizing = const KeyboardSizing.stretched(), KeyboardStrings? strings, KeyboardTheme? theme, Map<String, KeyboardPanel> panels = const {}, Object? tapRegionGroupId, String Function(KeyBinding, {required bool isCapsLocked, required bool isShifted})? semanticLabelBuilder, String? spacebarLabel, String? textInputActionLabel, SuggestionProvider? suggestionProvider, TextInputAction? textInputAction, TextTarget? suggestionTarget, Widget Function(BuildContext, KeyBinding, Widget)? keyBuilder, Widget Function(BuildContext, PressPopupDetails)? pressPopupBuilder, Widget? footer, Widget? toolbar, bool isVisible = true, bool shouldRevealCursor = true, required LayeredKeyboardController controller, void Function(KeyGroupSelection)? onGroupSelected, void Function(KeySelection)? onKeySelected})
+  const new({IconData Function(IconData)? iconResolver, Key? key, KeyMarks? marks, KeyboardBehavior behavior = const KeyboardBehavior(), KeyboardFeedback? feedback, KeyboardInteraction interaction = KeyboardInteraction.typing, KeyboardSizing sizing = const KeyboardSizing.stretched(), KeyboardStrings? strings, KeyboardTheme? theme, Map<String, KeyboardPanel> panels = const {}, Object? tapRegionGroupId, String? Function(KeySemanticLabelDetails)? semanticLabelBuilder, String? spacebarLabel, String? textInputActionLabel, SuggestionProvider? suggestionProvider, TextInputAction? textInputAction, TextTarget? suggestionTarget, Widget Function(BuildContext, KeyBuilderDetails)? keyBuilder, Widget Function(BuildContext, PressPopupDetails)? pressPopupBuilder, Widget? footer, Widget? toolbar, bool isVisible = true, bool shouldRevealCursor = true, required LayeredKeyboardController controller, void Function(KeyGroupSelection)? onGroupSelected, void Function(KeySelection)? onKeySelected})
   final IconData Function(IconData)? iconResolver
   final KeyMarks? marks
   final KeyboardBehavior behavior
@@ -1652,13 +1682,13 @@ final class LayeredKeyboard extends StatefulWidget
   final LayeredKeyboardController controller
   final Map<String, KeyboardPanel> panels
   final Object? tapRegionGroupId
-  final String Function(KeyBinding, {required bool isCapsLocked, required bool isShifted})? semanticLabelBuilder
+  final String? Function(KeySemanticLabelDetails)? semanticLabelBuilder
   final String? spacebarLabel
   final String? textInputActionLabel
   final SuggestionProvider? suggestionProvider
   final TextInputAction? textInputAction
   final TextTarget? suggestionTarget
-  final Widget Function(BuildContext, KeyBinding, Widget)? keyBuilder
+  final Widget Function(BuildContext, KeyBuilderDetails)? keyBuilder
   final Widget Function(BuildContext, PressPopupDetails)? pressPopupBuilder
   final Widget? footer
   final Widget? toolbar
@@ -1847,7 +1877,7 @@ typedef LayeredKeyboardKeyHandler = bool Function(LayeredKeyboardEvent, LayeredK
 
 final class LayeredKeyboardOverlay extends StatelessWidget
   Widget build(BuildContext context)
-  const new({IconData Function(IconData)? iconResolver, Key? key, KeyMarks? marks, KeyboardBehavior behavior = const KeyboardBehavior(), KeyboardFeedback? feedback, KeyboardInteraction interaction = KeyboardInteraction.typing, KeyboardStrings? strings, KeyboardTheme? theme, Object? tapRegionGroupId, String Function(KeyBinding, {required bool isCapsLocked, required bool isShifted})? semanticLabelBuilder, Widget Function(BuildContext, PressPopupDetails)? pressPopupBuilder, double scaleFactor = 1, required LayeredKeyboardController controller, required Widget child, void Function(KeyGroupSelection)? onGroupSelected, void Function(KeySelection)? onKeySelected})
+  const new({IconData Function(IconData)? iconResolver, Key? key, KeyMarks? marks, KeyboardBehavior behavior = const KeyboardBehavior(), KeyboardFeedback? feedback, KeyboardInteraction interaction = KeyboardInteraction.typing, KeyboardStrings? strings, KeyboardTheme? theme, Object? tapRegionGroupId, String? Function(KeySemanticLabelDetails)? semanticLabelBuilder, Widget Function(BuildContext, PressPopupDetails)? pressPopupBuilder, double scaleFactor = 1, required LayeredKeyboardController controller, required Widget child, void Function(KeyGroupSelection)? onGroupSelected, void Function(KeySelection)? onKeySelected})
   final IconData Function(IconData)? iconResolver
   final KeyMarks? marks
   final KeyboardBehavior behavior
@@ -1857,7 +1887,7 @@ final class LayeredKeyboardOverlay extends StatelessWidget
   final KeyboardTheme? theme
   final LayeredKeyboardController controller
   final Object? tapRegionGroupId
-  final String Function(KeyBinding, {required bool isCapsLocked, required bool isShifted})? semanticLabelBuilder
+  final String? Function(KeySemanticLabelDetails)? semanticLabelBuilder
   final Widget Function(BuildContext, PressPopupDetails)? pressPopupBuilder
   final Widget child
   final double scaleFactor
@@ -1874,7 +1904,7 @@ final class LayeredKeyboardScope extends InheritedWidget
   final KeyboardStrings strings
   final KeyboardTheme theme
   final LayeredKeyboardController controller
-  final String Function(KeyBinding, {required bool isCapsLocked, required bool isShifted})? semanticLabelBuilder
+  final String? Function(KeySemanticLabelDetails)? semanticLabelBuilder
   final String? spacebarLabel
   final String? textInputActionLabel
   final TextInputAction? textInputAction
@@ -2731,9 +2761,9 @@ library package:flutter_layered_keyboard/panel_kit.dart
 
 final class KeyMotion extends StatefulWidget
   State<KeyMotion> createState()
-  const new({Key? key, required KeyBinding binding, required Widget Function(BuildContext, Animation<double>?, Animation<double>?) builder, required bool isEnabled, required bool isPressed, required double depth, required double slide})
-  final KeyBinding binding
-  final Widget Function(BuildContext, Animation<double>?, Animation<double>?) builder
+  const new({Key? key, KeyBinding? binding, double slide = 0, required Widget Function(BuildContext, KeyMotionDetails) builder, required bool isEnabled, required bool isPressed, required double depth})
+  final KeyBinding? binding
+  final Widget Function(BuildContext, KeyMotionDetails) builder
   final bool isEnabled
   final bool isPressed
   final double depth
@@ -2743,7 +2773,12 @@ final class KeyMotion extends StatefulWidget
   static const Duration slideDuration
   static const Duration slideReturnDuration
 
-typedef KeyMotionBuilder = Widget Function(BuildContext, Animation<double>?, Animation<double>?)
+typedef KeyMotionBuilder = Widget Function(BuildContext, KeyMotionDetails)
+
+final class KeyMotionDetails
+  const new({Animation<double>? press, Animation<double>? slide})
+  final Animation<double>? press
+  final Animation<double>? slide
 
 final class KeyboardBar extends StatelessWidget
   Widget build(BuildContext context)

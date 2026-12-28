@@ -47,7 +47,7 @@ import 'layered_keyboard_scope.dart';
 import 'panel_transition.dart';
 import 'suggestion_strip.dart';
 
-export 'keyboard_body.dart' show KeyBuilder;
+export 'keyboard_body.dart' show KeyBuilder, KeyBuilderDetails;
 
 /// An on-screen keyboard made of layers.
 ///
@@ -208,7 +208,7 @@ final class LayeredKeyboard extends StatefulWidget {
   /// [KeyboardPanelIds].
   final Map<String, KeyboardPanel> panels;
 
-  /// Wraps or replaces each key.
+  /// Wraps or replaces each key, given its slot and its layer.
   final KeyBuilder? keyBuilder;
 
   /// Replaces the default press preview.
@@ -1606,6 +1606,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                 groups: split.scrolling.groups,
                 stripControllerFor: _stripController,
                 bindings: bindings,
+                layerName: layer.name,
                 showKeyHints: layer.showKeyHints,
                 keyBuilder: widget.keyBuilder,
                 hitPolicy: widget.behavior.shapeHitPolicy,
@@ -1633,6 +1634,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                     groups: split.pinned.groups,
                     stripControllerFor: _stripController,
                     bindings: bindings,
+                    layerName: layer.name,
                     showKeyHints: layer.showKeyHints,
                     keyBuilder: widget.keyBuilder,
                     hitPolicy: widget.behavior.shapeHitPolicy,

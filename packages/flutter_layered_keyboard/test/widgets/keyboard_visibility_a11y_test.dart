@@ -153,11 +153,9 @@ void main() {
   group('semanticLabelBuilder pass-through', () {
     testWidgets('builder reaches LayeredKeyboardScope', (tester) async {
       final c = createController();
-      String builder(
-        KeyBinding key, {
-        required bool isShifted,
-        required bool isCapsLocked,
-      }) => 'local:${key.label}:$isShifted:$isCapsLocked';
+      String builder(KeySemanticLabelDetails details) =>
+          'local:${details.binding.label}:${details.isShifted}:'
+          '${details.isCapsLocked}';
 
       await pumpKeyboard(tester, controller: c, semanticLabelBuilder: builder);
       await tester.pumpAndSettle();
@@ -168,9 +166,15 @@ void main() {
       expect(scope.semanticLabelBuilder, isNotNull);
       expect(
         scope.semanticLabelBuilder!(
-          const KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
-          isShifted: true,
-          isCapsLocked: false,
+          const KeySemanticLabelDetails(
+            binding: KeyBinding(
+              action: KeyboardAction.character('a'),
+              label: 'a',
+            ),
+            defaultLabel: 'A',
+            isShifted: true,
+            isCapsLocked: false,
+          ),
         ),
         'local:a:true:false',
       );

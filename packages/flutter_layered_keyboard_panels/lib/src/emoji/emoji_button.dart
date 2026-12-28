@@ -37,8 +37,6 @@ class EmojiButton extends StatefulWidget {
 }
 
 class _EmojiButtonState extends State<EmojiButton> {
-  static const KeyBinding _key = KeyBinding(action: KeyboardAction.noop());
-
   bool _isPressed = false;
   bool _isHovered = false;
   Timer? _releaseTimer;
@@ -100,13 +98,11 @@ class _EmojiButtonState extends State<EmojiButton> {
           onTapCancel: _release,
           onTap: widget.onPressed,
           child: KeyMotion(
-            binding: _key,
             isEnabled: scope.enableKeyPressAnimation && !isStill,
             isPressed: _isPressed,
-            slide: 0,
             // An emoji has no keycap to lose size, so it sinks deeper.
             depth: (rest == null ? 3.5 : 1.5) * scale,
-            builder: (context, _, _) => AnimatedContainer(
+            builder: (context, _) => AnimatedContainer(
               duration: _isPressed || isStill
                   ? Duration.zero
                   : const Duration(milliseconds: 140),

@@ -647,8 +647,6 @@ class _ClipboardCard extends StatefulWidget {
 }
 
 class _ClipboardCardState extends State<_ClipboardCard> {
-  static const KeyBinding _key = KeyBinding(action: KeyboardAction.noop());
-
   bool _isPressed = false;
   bool _isHovered = false;
   bool _isFocused = false;
@@ -706,12 +704,10 @@ class _ClipboardCardState extends State<_ClipboardCard> {
         : const Color(0x00000000);
 
     Widget card = KeyMotion(
-      binding: _key,
       isEnabled: scope.enableKeyPressAnimation && !isStill,
       isPressed: _isPressed,
-      slide: 0,
       depth: 1.5 * scale,
-      builder: (context, _, _) => AnimatedContainer(
+      builder: (context, _) => AnimatedContainer(
         duration: _isPressed || isStill
             ? Duration.zero
             : const Duration(milliseconds: 140),

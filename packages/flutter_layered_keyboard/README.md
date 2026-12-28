@@ -256,6 +256,8 @@ on. A minor release keeps your code compiling when you follow them:
 - **Extend only what is there to be extended.** Classes you fill in, such as
   `TextTarget`, `InputStage` or `KeyBehavior`, are `abstract base`, so a new
   member can come with a default. Everything else is `final`.
+- **Callbacks take one object that may gain members**, such as
+  `KeyBuilderDetails` or `KeymapRequest`, so their parameters stay as they are.
 - **Three small interfaces stay as they are:** `KeyboardFeedback`,
   `KeyboardDataStore` and `ClipboardHistory`. Implement them freely.
 - **Types the keyboard hands you may gain members**, such as

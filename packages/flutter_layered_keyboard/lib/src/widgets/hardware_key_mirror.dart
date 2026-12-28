@@ -17,7 +17,7 @@ import '../models/keymap.dart';
 /// ```dart
 /// HardwareKeyMirror(
 ///   controller: controller,
-///   onKey: (keyId, {required bool isDown}) { /* record the press */ },
+///   onKey: (event) { /* record event.slotId and event.isDown */ },
 ///   child: keyboard,
 /// )
 /// ```
@@ -28,8 +28,8 @@ import '../models/keymap.dart';
 /// unmatched key up is ignored. Physical keys that map to one slot,
 /// such as left and right Shift, share it: the slot is pressed on
 /// the first of them and released when the last goes up, with one
-/// [onKey] release. Repeat events only call [onKey] with
-/// `isDown: true` again. On unmount, and when the app loses focus,
+/// [onKey] release. Repeat events only call [onKey] again, with
+/// [HardwareKeyMirrorEvent.isRepeat] true. On unmount, and when the app loses focus,
 /// it releases everything it pressed, so no key stays lit.
 ///
 /// The handler returns [consumeEvents] for the keys it mirrors, so
@@ -52,7 +52,9 @@ final class HardwareKeyMirror extends StatefulWidget {
 
   /// Which slot a key event belongs to, or null for the default
   /// mapping: `Keymap.keyIdForPhysical` on the current layer.
-  final String? Function(KeyEvent event, Keymap keymap)? keyIdFor;
+  ///
+  /// It returns the slot's id, or null for a key that is not on the keyboard.
+  final String? Function(HardwareKeyRequest request)? keyIdFor;
 
   /// Where the default mapping looks, when [keyIdFor] is null.
   ///
@@ -71,13 +73,62 @@ final class HardwareKeyMirror extends StatefulWidget {
   /// Called for every mirrored press and release, repeats
   /// included as presses. Releases made by clean-up on unmount
   /// do not call it; losing focus does.
-  final void Function(String keyId, {required bool isDown})? onKey;
+  final ValueChanged<HardwareKeyMirrorEvent>? onKey;
 
   /// The keyboard this mirrors onto.
   final Widget child;
 
   @override
   State<HardwareKeyMirror> createState() => _HardwareKeyMirrorState();
+}
+
+/// A physical key that [HardwareKeyMirror.keyIdFor] finds the slot of.
+@immutable
+final class HardwareKeyRequest {
+  /// Creates the request for [event].
+  const HardwareKeyRequest({
+    required this.event,
+    required this.keymap,
+    required this.layerName,
+  });
+
+  /// The key event.
+  final KeyEvent event;
+
+  /// The keymap of the keyboard.
+  final Keymap keymap;
+
+  /// The layer the keyboard shows.
+  final String layerName;
+}
+
+/// A press or release that a [HardwareKeyMirror] mirrored.
+@immutable
+final class HardwareKeyMirrorEvent {
+  /// Creates an event of the slot [slotId].
+  const HardwareKeyMirrorEvent({
+    required this.slotId,
+    required this.layerName,
+    required this.isDown,
+    this.isRepeat = false,
+    this.event,
+  });
+
+  /// The slot that was pressed or released.
+  final String slotId;
+
+  /// The layer the slot was pressed on.
+  final String layerName;
+
+  /// Whether the slot went down, or is held and repeats. False for a release.
+  final bool isDown;
+
+  /// Whether the key is held and repeats.
+  final bool isRepeat;
+
+  /// The key event behind it, or null for a release because the app lost
+  /// focus.
+  final KeyEvent? event;
 }
 
 class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
@@ -128,11 +179,17 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
   }
 
   String? _keyIdFor(KeyEvent event) {
+    final keymap = widget.controller.keymap;
+    final layerName = widget.controller.currentLayerName;
     final custom = widget.keyIdFor;
-    if (custom != null) return custom(event, widget.controller.keymap);
-    return widget.controller.keymap.keyIdForPhysical(
+    if (custom != null) {
+      return custom(
+        HardwareKeyRequest(event: event, keymap: keymap, layerName: layerName),
+      );
+    }
+    return keymap.keyIdForPhysical(
       event.physicalKey,
-      layerName: widget.controller.currentLayerName,
+      layerName: layerName,
       lookup: widget.lookup,
     );
   }
@@ -155,7 +212,9 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
         } else {
           target.showPressed(slot.keyId, isPressed: false);
         }
-        if (notify) widget.onKey?.call(slot.keyId, isDown: false);
+        if (notify) {
+          _tell(slot.keyId, layerName: slot.layerName, isDown: false);
+        }
       }
     }
 
@@ -168,11 +227,34 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
     }
   }
 
+  /// Calls [HardwareKeyMirror.onKey] for the slot [keyId], on [layerName] or
+  /// the current layer.
+  void _tell(
+    String keyId, {
+    String? layerName,
+    bool isDown = true,
+    bool isRepeat = false,
+    KeyEvent? event,
+  }) => widget.onKey?.call(
+    HardwareKeyMirrorEvent(
+      slotId: keyId,
+      layerName: layerName ?? widget.controller.currentLayerName,
+      isDown: isDown,
+      isRepeat: isRepeat,
+      event: event,
+    ),
+  );
+
   bool _handleKeyEvent(KeyEvent event) {
     if (event is KeyRepeatEvent) {
       final keyId = _keyIdByPhysical[event.physicalKey] ?? _keyIdFor(event);
       if (keyId == null) return false;
-      widget.onKey?.call(keyId, isDown: true);
+      _tell(
+        keyId,
+        layerName: _slots[keyId]?.layerName,
+        isRepeat: true,
+        event: event,
+      );
       return widget.consumeEvents;
     }
     if (event is KeyUpEvent) {
@@ -188,7 +270,7 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
       } else {
         widget.controller.showPressed(keyId, isPressed: false);
       }
-      widget.onKey?.call(keyId, isDown: false);
+      _tell(keyId, layerName: slot.layerName, isDown: false, event: event);
       return widget.consumeEvents;
     }
     if (event is! KeyDownEvent) return false;
@@ -198,7 +280,7 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
     final physical = event.physicalKey;
     final heldKeyId = _keyIdByPhysical[physical];
     if (heldKeyId != null) {
-      widget.onKey?.call(heldKeyId, isDown: true);
+      _tell(heldKeyId, layerName: _slots[heldKeyId]?.layerName, event: event);
       return widget.consumeEvents;
     }
     final existing = _slots[keyId];
@@ -207,8 +289,11 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
       _keyIdByPhysical[physical] = keyId;
       return widget.consumeEvents;
     }
-    final slot = _MirrorSlot(keyId: keyId, runActions: widget.runActions)
-      ..owners.add(physical);
+    final slot = _MirrorSlot(
+      keyId: keyId,
+      layerName: widget.controller.currentLayerName,
+      runActions: widget.runActions,
+    )..owners.add(physical);
     _slots[keyId] = slot;
     _keyIdByPhysical[physical] = keyId;
     if (widget.runActions) {
@@ -222,7 +307,7 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
     } else {
       widget.controller.showPressed(keyId, isPressed: true);
     }
-    widget.onKey?.call(keyId, isDown: true);
+    _tell(keyId, layerName: slot.layerName, event: event);
     return widget.consumeEvents;
   }
 
@@ -232,10 +317,17 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
 
 /// One slot held by the mirror, and the physical keys holding it.
 class _MirrorSlot {
-  _MirrorSlot({required this.keyId, required this.runActions});
+  _MirrorSlot({
+    required this.keyId,
+    required this.layerName,
+    required this.runActions,
+  });
 
   /// The slot's key id.
   final String keyId;
+
+  /// The layer the slot was pressed on.
+  final String layerName;
 
   /// How the first owner pressed it, so its release matches even if
   /// [HardwareKeyMirror.runActions] changed in between.

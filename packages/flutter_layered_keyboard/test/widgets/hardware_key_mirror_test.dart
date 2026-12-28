@@ -78,7 +78,7 @@ Future<LayeredKeyboardController> _pumpMirror(
   required List<_KeyCall> calls,
   bool runActions = false,
   bool consumeEvents = false,
-  String? Function(KeyEvent event, Keymap keymap)? keyIdFor,
+  String? Function(HardwareKeyRequest request)? keyIdFor,
   PhysicalKeyLookup lookup = PhysicalKeyLookup.layoutThenBindings,
   Widget? below,
   Keymap? keymap,
@@ -98,8 +98,8 @@ Future<LayeredKeyboardController> _pumpMirror(
             consumeEvents: consumeEvents,
             keyIdFor: keyIdFor,
             lookup: lookup,
-            onKey: (keyId, {required bool isDown}) =>
-                calls.add((keyId: keyId, isDown: isDown)),
+            onKey: (event) =>
+                calls.add((keyId: event.slotId, isDown: event.isDown)),
             child:
                 below ??
                 LayeredKeyboard(
@@ -267,13 +267,55 @@ void main() {
       expect(controller.pressedKeyIds.value, isEmpty);
     });
 
+    testWidgets('an event says its slot, layer and key', (tester) async {
+      final controller = LayeredKeyboardController(keymap: _keymap());
+      addTearDown(controller.dispose);
+      final requests = <HardwareKeyRequest>[];
+      final events = <HardwareKeyMirrorEvent>[];
+      await tester.pumpWidget(
+        HardwareKeyMirror(
+          controller: controller,
+          keyIdFor: (request) {
+            requests.add(request);
+            return 'auto:0:1';
+          },
+          onKey: events.add,
+          child: const SizedBox.shrink(),
+        ),
+      );
+      final layer = controller.currentLayerName;
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.keyA);
+      expect(requests.first.layerName, layer);
+      expect(requests.first.keymap, controller.keymap);
+      expect(events, hasLength(2));
+      for (final event in events) {
+        expect(event.slotId, 'auto:0:1');
+        expect(event.layerName, layer);
+        expect(event.isDown, isTrue);
+        expect(event.event?.logicalKey, LogicalKeyboardKey.keyA);
+      }
+      expect(events.first.isRepeat, isFalse);
+      expect(events.last.isRepeat, isTrue);
+
+      // A release because the app lost focus has no key event behind it.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      expect(events.last.isDown, isFalse);
+      expect(events.last.event, isNull);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+    });
+
     testWidgets('a custom keyIdFor chooses the slot', (tester) async {
       final calls = <_KeyCall>[];
       final controller = await _pumpMirror(
         tester,
         calls: calls,
-        keyIdFor: (event, keymap) =>
-            event.logicalKey == LogicalKeyboardKey.keyA ? 'auto:0:1' : null,
+        keyIdFor: (request) =>
+            request.event.logicalKey == LogicalKeyboardKey.keyA
+            ? 'auto:0:1'
+            : null,
       );
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
@@ -364,9 +406,9 @@ void main() {
       final controller = await _pumpMirror(
         tester,
         calls: calls,
-        keyIdFor: (event, keymap) =>
-            event.logicalKey == LogicalKeyboardKey.keyA ||
-                event.logicalKey == LogicalKeyboardKey.keyB
+        keyIdFor: (request) =>
+            request.event.logicalKey == LogicalKeyboardKey.keyA ||
+                request.event.logicalKey == LogicalKeyboardKey.keyB
             ? 'auto:0:0'
             : null,
       );
@@ -426,8 +468,8 @@ void main() {
         color: const Color(0xFF000000),
         builder: (context, _) => HardwareKeyMirror(
           controller: controller,
-          onKey: (keyId, {required bool isDown}) =>
-              calls.add((keyId: keyId, isDown: isDown)),
+          onKey: (event) =>
+              calls.add((keyId: event.slotId, isDown: event.isDown)),
           child: const SizedBox.shrink(),
         ),
       );
@@ -494,8 +536,10 @@ void main() {
         tester,
         calls: calls,
         runActions: true,
-        keyIdFor: (event, keymap) =>
-            event.logicalKey == LogicalKeyboardKey.keyA ? 'missing' : null,
+        keyIdFor: (request) =>
+            request.event.logicalKey == LogicalKeyboardKey.keyA
+            ? 'missing'
+            : null,
       );
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);

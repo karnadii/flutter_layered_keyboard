@@ -67,13 +67,53 @@ void main() {
     await pumpKeyboard(
       tester,
       secondFlex: 1,
-      keyBuilder: (context, binding, child) {
-        return Padding(padding: const EdgeInsets.all(2), child: child);
+      keyBuilder: (context, details) {
+        return Padding(padding: const EdgeInsets.all(2), child: details.child);
       },
     );
 
     expect(find.byType(LayeredKeyboardKey), findsNWidgets(2));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the builder is told the slot and the layer of a key', (
+    tester,
+  ) async {
+    const same = KeyBinding(action: KeyboardAction.character('x'), label: 'x');
+    final controller = LayeredKeyboardController(
+      keymap: Keymap(
+        name: 'Twice',
+        layers: [
+          KeyboardLayer.rows('only', [
+            [same, same],
+          ], showKeyHints: false),
+        ],
+      ),
+    );
+    addTearDown(controller.dispose);
+    final seen = <KeyBuilderDetails>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LayeredKeyboard(
+          controller: controller,
+          keyBuilder: (context, details) {
+            seen.add(details);
+            return details.child;
+          },
+        ),
+      ),
+    );
+
+    // One binding in two slots: only the slot tells them apart.
+    expect(
+      {for (final details in seen) details.slotId},
+      {'auto:0:0', 'auto:0:1'},
+    );
+    for (final details in seen) {
+      expect(details.binding, same);
+      expect(details.layerName, 'only');
+      expect(details.showHint, isFalse);
+    }
   });
 
   testWidgets('builder wrapping a key in Tooltip does not throw', (
@@ -82,8 +122,11 @@ void main() {
     await pumpKeyboard(
       tester,
       secondFlex: 1,
-      keyBuilder: (context, binding, child) {
-        return Tooltip(message: 'tip-${binding.label}', child: child);
+      keyBuilder: (context, details) {
+        return Tooltip(
+          message: 'tip-${details.binding.label}',
+          child: details.child,
+        );
       },
     );
 
@@ -97,8 +140,11 @@ void main() {
     await pumpKeyboard(
       tester,
       secondFlex: 1,
-      keyBuilder: (context, binding, child) {
-        return Semantics(label: 'wrap-${binding.label}', child: child);
+      keyBuilder: (context, details) {
+        return Semantics(
+          label: 'wrap-${details.binding.label}',
+          child: details.child,
+        );
       },
     );
 
@@ -107,13 +153,9 @@ void main() {
   });
 
   testWidgets('a plain builder widget honors KeyBinding.flex', (tester) async {
-    Widget plainBuilder(
-      BuildContext context,
-      KeyBinding binding,
-      Widget child,
-    ) {
+    Widget plainBuilder(BuildContext context, KeyBuilderDetails details) {
       return ColoredBox(
-        key: ValueKey<String>(binding.label ?? ''),
+        key: ValueKey<String>(details.binding.label ?? ''),
         color: const Color(0xFF336699),
         child: const SizedBox(height: 40),
       );
@@ -144,9 +186,9 @@ void main() {
     expect(secondWidth / firstWidth, closeTo(2.0, 0.02));
   });
 
-  Widget plainBuilder(BuildContext context, KeyBinding binding, Widget child) {
+  Widget plainBuilder(BuildContext context, KeyBuilderDetails details) {
     return ColoredBox(
-      key: ValueKey<String>(binding.label ?? ''),
+      key: ValueKey<String>(details.binding.label ?? ''),
       color: const Color(0xFF336699),
       child: const SizedBox(height: 40),
     );
@@ -232,8 +274,8 @@ void main() {
     await pumpKeyboard(
       tester,
       secondFlex: 1,
-      keyBuilder: (context, binding, child) {
-        return Expanded(child: child);
+      keyBuilder: (context, details) {
+        return Expanded(child: details.child);
       },
     );
 

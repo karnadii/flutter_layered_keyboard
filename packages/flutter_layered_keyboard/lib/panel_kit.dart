@@ -13,7 +13,8 @@
 library;
 
 export 'src/storage/stored_list_sync.dart' show StoredListSync;
-export 'src/widgets/key_motion.dart' show KeyMotion, KeyMotionBuilder;
+export 'src/widgets/key_motion.dart'
+    show KeyMotion, KeyMotionBuilder, KeyMotionDetails;
 export 'src/widgets/keyboard_bar.dart'
     show
         KeyboardBar,
