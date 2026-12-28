@@ -1,0 +1,21 @@
+library package:flutter_layered_keyboard_haptics/flutter_layered_keyboard_haptics.dart
+
+class KeyboardVibrationFeedback implements KeyboardFeedback
+  const new({KeyboardVibrationMode mode = KeyboardVibrationMode.followSystem, double strength = 0.5})
+  final KeyboardVibrationMode mode
+  final double strength
+  static const Duration detentInterval
+  void perform(KeyboardFeedbackEvent event)
+
+enum KeyboardVibrationMode
+  value followSystem
+  value always
+  value off
+
+class VibrationCapabilities
+  const new({bool? isTouchVibrationEnabled, required bool hasAmplitudeControl, required bool hasVibrator})
+  final bool hasAmplitudeControl
+  final bool hasVibrator
+  final bool? isTouchVibrationEnabled
+  static Future<VibrationCapabilities> load()
+

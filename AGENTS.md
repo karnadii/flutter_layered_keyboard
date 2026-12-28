@@ -80,6 +80,19 @@ flutter analyze --fatal-infos
 flutter test
 ```
 
+The public API of every package is listed in `tool/public_api/snapshots/`, and
+CI fails when the code and the lists differ. After an intended change, rewrite
+them and read the difference before you commit it:
+
+```bash
+flutter pub get
+cd tool/public_api && dart pub get && cd ../..
+dart run tool/public_api/bin/public_api.dart --update
+```
+
+`tool/check_lowest_core.sh <package>` tests a companion against the oldest core
+on pub.dev that its pubspec allows. The publish workflow runs it.
+
 Golden images live in `packages/flutter_layered_keyboard/test/goldens/`. After an intended visual change, run
 `flutter test --update-goldens test/widgets/layered_keyboard_golden_test.dart` from the core package directory
 and look at the new images before committing them.

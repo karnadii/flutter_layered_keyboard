@@ -1,0 +1,164 @@
+library package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart
+
+class AppearancePanel extends StatefulWidget
+  State<AppearancePanel> createState()
+  const new({Key? key, List<KeyboardEmojiFontOption> emojiFontOptions = const [KeyboardEmojiFontOption.system()], List<KeyboardFontOption> fontOptions = const [KeyboardFontOption.system()], List<KeyboardIconPack> iconPacks = KeyboardIconPack.builtIns, List<KeyboardThemeOption> themeOptions = KeyboardThemeOption.builtIns, String? selectedEmojiFontFamily, String? selectedFontFamily, String? selectedIconFontFamily, required KeyboardPanelContext panelContext, required void Function(KeyboardTheme) onThemeSelected, void Function(KeyboardEmojiFontOption)? onEmojiFontSelected, void Function(KeyboardFontOption)? onFontSelected, void Function(KeyboardIconPack)? onIconPackSelected})
+  final KeyboardPanelContext panelContext
+  final List<KeyboardEmojiFontOption> emojiFontOptions
+  final List<KeyboardFontOption> fontOptions
+  final List<KeyboardIconPack> iconPacks
+  final List<KeyboardThemeOption> themeOptions
+  final String? selectedEmojiFontFamily
+  final String? selectedFontFamily
+  final String? selectedIconFontFamily
+  final void Function(KeyboardEmojiFontOption)? onEmojiFontSelected
+  final void Function(KeyboardFontOption)? onFontSelected
+  final void Function(KeyboardIconPack)? onIconPackSelected
+  final void Function(KeyboardTheme) onThemeSelected
+  static Map<String, KeyboardPanel> panels({List<KeyboardEmojiFontOption> emojiFontOptions = const [KeyboardEmojiFontOption.system()], List<KeyboardFontOption> fontOptions = const [KeyboardFontOption.system()], List<KeyboardIconPack> iconPacks = KeyboardIconPack.builtIns, List<KeyboardThemeOption> themeOptions = KeyboardThemeOption.builtIns, String? selectedEmojiFontFamily, String? selectedFontFamily, String? selectedIconFontFamily, required void Function(KeyboardTheme) onThemeSelected, void Function(KeyboardEmojiFontOption)? onEmojiFontSelected, void Function(KeyboardFontOption)? onFontSelected, void Function(KeyboardIconPack)? onIconPackSelected})
+  static const int choicesPerPage
+
+class ClipboardEntry
+  const new({bool isPinned = false, required DateTime time, required String text})
+  final DateTime time
+  final String text
+  final bool isPinned
+
+class ClipboardPanel extends StatefulWidget
+  State<ClipboardPanel> createState()
+  const new({ClipboardPanelController? controller, Key? key, required KeyboardPanelContext panelContext})
+  final ClipboardPanelController? controller
+  final KeyboardPanelContext panelContext
+  static Map<String, KeyboardPanel> panels({ClipboardPanelController? controller, String keyLayerName = 'default'})
+  static const String addPanelId
+
+class ClipboardPanelController extends ChangeNotifier implements ClipboardHistory
+  Future<void> get ready
+  List<ClipboardEntry> get entries
+  bool get isEnabled
+  final Duration maxAge
+  final int maxEntries
+  new({DateTime Function()? clock, Duration maxAge = const Duration(hours: 1), KeyboardDataStore? store, int maxEntries = 20})
+  set isEnabled(bool)
+  static const String enabledStoreKey
+  static const String storeKey
+  void add(String text)
+  void clear()
+  void dispose()
+  void pin(ClipboardEntry entry)
+  void pinAll(Iterable<ClipboardEntry> entries)
+  void remove(ClipboardEntry entry)
+  void removeAll(Iterable<ClipboardEntry> entries)
+  void unpin(ClipboardEntry entry)
+  void unpinAll(Iterable<ClipboardEntry> entries)
+
+class EmojiButton extends StatefulWidget
+  State<EmojiButton> createState()
+  const new({Color? color, Key? key, required String semanticLabel, required Widget child, required double scale, required void Function() onPressed})
+  final Color? color
+  final String semanticLabel
+  final Widget child
+  final double scale
+  final void Function() onPressed
+
+abstract final class EmojiCatalog
+  static List<EmojiEntry> search(String query, {List<EmojiCategory> categories = defaultCategories})
+  static const List<EmojiCategory> defaultCategories
+  static const List<EmojiCategory> defaultKaomojiCategories
+
+class EmojiCategory
+  const new({required IconData icon, required List<EmojiEntry> emojis, required String id, required String label})
+  final IconData icon
+  final List<EmojiEntry> emojis
+  final String id
+  final String label
+
+class EmojiEntry
+  bool matches(String query)
+  const new(String character, String name, [List<String> keywords = const []])
+  final List<String> keywords
+  final String character
+  final String name
+
+class EmojiPanel extends StatefulWidget
+  State<EmojiPanel> createState()
+  const new({EmojiPanelController? controller, Key? key, List<EmojiCategory> categories = EmojiCatalog.defaultCategories, List<EmojiCategory> kaomojiCategories = EmojiCatalog.defaultKaomojiCategories, String? emojiFontFamily, String? searchPanelId = KeyboardPanelIds.emojiSearch, bool showKaomojiTab = true, required KeyboardPanelContext panelContext, void Function(EmojiEntry)? onEmojiSelected})
+  final EmojiPanelController? controller
+  final KeyboardPanelContext panelContext
+  final List<EmojiCategory> categories
+  final List<EmojiCategory> kaomojiCategories
+  final String? emojiFontFamily
+  final String? searchPanelId
+  final bool showKaomojiTab
+  final void Function(EmojiEntry)? onEmojiSelected
+  static Map<String, KeyboardPanel> panels({EmojiPanelController? controller, List<EmojiCategory> categories = EmojiCatalog.defaultCategories, List<EmojiCategory> kaomojiCategories = EmojiCatalog.defaultKaomojiCategories, String emojiPanelId = KeyboardPanelIds.emoji, String searchKeyLayerName = 'default', String searchPanelId = KeyboardPanelIds.emojiSearch, String? emojiFontFamily, bool showKaomojiTab = true, double searchHeaderHeight = 172, void Function(EmojiEntry)? onEmojiSelected})
+
+class EmojiPanelController extends ChangeNotifier
+  Future<void> get ready
+  UnmodifiableListView<EmojiEntry> get recentEmojis
+  final int maxRecents
+  final void Function(List<EmojiEntry>)? onRecentsChanged
+  new({KeyboardDataStore? store, List<EmojiEntry> initialRecents = const [], int maxRecents = 36, void Function(List<EmojiEntry>)? onRecentsChanged})
+  static const String storeKey
+  void clearRecents()
+  void dispose()
+  void record(EmojiEntry entry)
+
+class EmojiSearchPanel extends StatefulWidget
+  State<EmojiSearchPanel> createState()
+  const new({EmojiPanelController? controller, Key? key, List<EmojiCategory> categories = EmojiCatalog.defaultCategories, String? emojiFontFamily, required KeyboardPanelContext panelContext, void Function(EmojiEntry)? onEmojiSelected})
+  final EmojiPanelController? controller
+  final KeyboardPanelContext panelContext
+  final List<EmojiCategory> categories
+  final String? emojiFontFamily
+  final void Function(EmojiEntry)? onEmojiSelected
+
+class KeyboardEmojiFontOption
+  const new(String name, String? fontFamily)
+  const new.system()
+  final String name
+  final String? fontFamily
+
+class KeyboardFontOption
+  const new(String name, TextStyle? textStyle)
+  const new.system()
+  final String name
+  final TextStyle? textStyle
+
+class KeyboardIconPack
+  IconData Function(IconData) get resolveIcon
+  const new(String name, String fontFamily, List<IconData> sampleIcons, {IconData Function(IconData)? resolver})
+  final IconData Function(IconData)? resolver
+  final List<IconData> sampleIcons
+  final String fontFamily
+  final String name
+  static const List<KeyboardIconPack> builtIns
+
+class KeyboardThemeOption
+  const new(String name, KeyboardTheme theme)
+  final KeyboardTheme theme
+  final String name
+  static const List<KeyboardThemeOption> builtIns
+
+class LanguagePanel extends StatelessWidget
+  Widget build(BuildContext context)
+  const new({Key? key, required KeyboardLanguageRegistry registry, required KeyboardPanelContext panelContext, required String? selectedLanguageId, required void Function(KeyboardLanguage) onLanguageSelected, void Function()? onFollowSystem})
+  final KeyboardLanguageRegistry registry
+  final KeyboardPanelContext panelContext
+  final String? selectedLanguageId
+  final void Function()? onFollowSystem
+  final void Function(KeyboardLanguage) onLanguageSelected
+  static Map<String, KeyboardPanel> panels({required KeyboardLanguageRegistry registry, required String? selectedLanguageId, required void Function(KeyboardLanguage) onLanguageSelected, void Function()? onFollowSystem})
+
+class MenuPanel extends StatefulWidget
+  State<MenuPanel> createState()
+  const new({Key? key, required KeyboardPanelContext panelContext})
+  final KeyboardPanelContext panelContext
+  static Map<String, KeyboardPanel> panels()
+
+class TextEditingPanel extends StatefulWidget
+  State<TextEditingPanel> createState()
+  const new({Key? key, required KeyboardPanelContext panelContext})
+  final KeyboardPanelContext panelContext
+  static Map<String, KeyboardPanel> panels()
+

@@ -1,0 +1,83 @@
+library package:flutter_layered_keyboard_languages/flutter_layered_keyboard_languages.dart
+
+final class DeadKeyStage extends InputStage
+  bool get isScriptComposition
+  bool handle(LayeredKeyboardEvent event, TextTarget target)
+  new({Map<String, String> standalone = const {}, required Map<String, Map<String, String>> combinations})
+  void dispose()
+  void finish(TextTarget target)
+  void reset()
+
+final class HangulStage extends InputStage
+  bool get isScriptComposition
+  bool handle(LayeredKeyboardEvent event, TextTarget target)
+  new()
+  void dispose()
+  void finish(TextTarget target)
+  void reset()
+
+abstract final class KeyboardLanguages
+  static KeyboardLanguageRegistry get registry
+  static List<KeyboardLanguage> get all
+  static final KeyboardLanguage arabic
+  static final KeyboardLanguage balinese
+  static final KeyboardLanguage bengali
+  static final KeyboardLanguage burmese
+  static final KeyboardLanguage chinese
+  static final KeyboardLanguage english
+  static final KeyboardLanguage filipino
+  static final KeyboardLanguage french
+  static final KeyboardLanguage german
+  static final KeyboardLanguage greek
+  static final KeyboardLanguage hausa
+  static final KeyboardLanguage hebrew
+  static final KeyboardLanguage hindi
+  static final KeyboardLanguage indonesian
+  static final KeyboardLanguage italian
+  static final KeyboardLanguage japanese
+  static final KeyboardLanguage javanese
+  static final KeyboardLanguage khmer
+  static final KeyboardLanguage korean
+  static final KeyboardLanguage lao
+  static final KeyboardLanguage malay
+  static final KeyboardLanguage marathi
+  static final KeyboardLanguage persian
+  static final KeyboardLanguage polish
+  static final KeyboardLanguage portuguese
+  static final KeyboardLanguage punjabi
+  static final KeyboardLanguage russian
+  static final KeyboardLanguage spanish
+  static final KeyboardLanguage sundanese
+  static final KeyboardLanguage swahili
+  static final KeyboardLanguage tamil
+  static final KeyboardLanguage telugu
+  static final KeyboardLanguage thai
+  static final KeyboardLanguage turkish
+  static final KeyboardLanguage ukrainian
+  static final KeyboardLanguage urdu
+  static final KeyboardLanguage vietnamese
+
+final class PinyinStage extends InputStage
+  bool get isScriptComposition
+  bool handle(LayeredKeyboardEvent event, TextTarget target)
+  new()
+  void dispose()
+  void finish(TextTarget target)
+  void reset()
+
+final class RomajiStage extends InputStage
+  bool get isScriptComposition
+  bool handle(LayeredKeyboardEvent event, TextTarget target)
+  new()
+  void dispose()
+  void finish(TextTarget target)
+  void reset()
+
+final class TelexStage extends InputStage
+  bool get isScriptComposition
+  bool handle(LayeredKeyboardEvent event, TextTarget target)
+  new()
+  void dispose()
+  void finish(TextTarget target)
+  void reset()
+

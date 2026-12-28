@@ -54,6 +54,9 @@ jobs:
         working-directory: packages/${{ steps.meta.outputs.package }}
       - run: flutter test
         working-directory: packages/${{ steps.meta.outputs.package }}
+      # Also stops a companion from going out before the core it needs.
+      - name: Test against the oldest core it allows
+        run: tool/check_lowest_core.sh ${{ steps.meta.outputs.package }}
       - run: dart pub publish --dry-run
         working-directory: packages/${{ steps.meta.outputs.package }}
 
