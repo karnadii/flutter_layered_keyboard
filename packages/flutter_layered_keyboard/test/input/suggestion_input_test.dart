@@ -145,14 +145,105 @@ void main() {
     expect(provider.learned, isEmpty);
     expect(find.byType(SuggestionStrip), findsNothing);
   });
+
+  group('learning typed words', () {
+    late TextEditingController text;
+    late _RecordingProvider provider;
+
+    Future<void> pump(
+      WidgetTester tester, {
+      List<Suggestion> results = const [],
+      ValueChanged<String>? onSubmitted,
+      bool isPrivate = false,
+    }) async {
+      text = TextEditingController();
+      addTearDown(text.dispose);
+      provider = _RecordingProvider(results: results);
+      await tester.pumpWidget(
+        inputApp(
+          suggestionProvider: provider,
+          body: LayeredKeyboardInputOptions(
+            isPrivate: isPrivate,
+            child: TextField(controller: text, onSubmitted: onSubmitted),
+          ),
+        ),
+      );
+      await focusField(tester);
+    }
+
+    testWidgets('a space ends a word', (tester) async {
+      await pump(tester);
+
+      await press(tester, charKey('h'));
+      await press(tester, charKey('i'));
+      expect(provider.commits, isEmpty);
+      await press(tester, actionKey<SpaceAction>());
+      await press(tester, charKey('y'));
+      await press(tester, charKey('o'));
+      await press(tester, actionKey<SpaceAction>());
+
+      expect(provider.commits, const [
+        SuggestionCommit(word: 'hi', locale: Locale('en', 'US')),
+        SuggestionCommit(
+          word: 'yo',
+          textBefore: 'hi ',
+          locale: Locale('en', 'US'),
+        ),
+      ]);
+    });
+
+    testWidgets('Enter ends a word in a field that clears itself', (
+      tester,
+    ) async {
+      await pump(tester, onSubmitted: (_) => text.clear());
+
+      await press(tester, charKey('h'));
+      await press(tester, charKey('i'));
+      await press(tester, actionKey<EnterAction>());
+
+      expect(text.text, isEmpty);
+      expect(provider.learned, ['hi']);
+    });
+
+    testWidgets('a picked word is learned once, as picked', (tester) async {
+      await pump(tester, results: const [Suggestion('hello')]);
+
+      await press(tester, charKey('h'));
+      await tester.tap(find.text('hello'));
+      await tester.pumpAndSettle();
+      await press(tester, actionKey<SpaceAction>());
+
+      expect(provider.commits, const [
+        SuggestionCommit(
+          word: 'hello',
+          typedWord: 'h',
+          locale: Locale('en', 'US'),
+          isPicked: true,
+        ),
+      ]);
+    });
+
+    testWidgets('a private field teaches nothing', (tester) async {
+      await pump(tester, isPrivate: true);
+
+      await press(tester, charKey('h'));
+      await press(tester, actionKey<SpaceAction>());
+
+      expect(provider.queries, isNotEmpty);
+      expect(provider.commits, isEmpty);
+    });
+  });
 }
 
-class _RecordingProvider implements SuggestionProvider {
+final class _RecordingProvider with SuggestionProvider {
   _RecordingProvider({this.results = const []});
 
   final List<Suggestion> results;
   final List<SuggestionQuery> queries = [];
-  final List<String> learned = [];
+  final List<SuggestionCommit> commits = [];
+
+  /// The words of [commits].
+  List<String> get learned => [for (final commit in commits) commit.word];
 
   @override
   Future<List<Suggestion>> suggest(
@@ -164,5 +255,5 @@ class _RecordingProvider implements SuggestionProvider {
   }
 
   @override
-  void learn(String committed) => learned.add(committed);
+  void learn(SuggestionCommit commit) => commits.add(commit);
 }

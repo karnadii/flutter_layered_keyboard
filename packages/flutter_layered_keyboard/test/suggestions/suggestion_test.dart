@@ -335,14 +335,17 @@ void main() {
       expect(session.dismiss, returnsNormally);
       expect(() => session.update(null), returnsNormally);
       expect(() => session.setProvider(null), returnsNormally);
-      expect(() => session.learn('hello'), returnsNormally);
+      expect(
+        () => session.learn(const SuggestionCommit(word: 'hello')),
+        returnsNormally,
+      );
       expect(notifications, 0);
       expect(learned, isEmpty);
     });
   });
 }
 
-class _ThrowingSuggestionProvider implements SuggestionProvider {
+final class _ThrowingSuggestionProvider with SuggestionProvider {
   _ThrowingSuggestionProvider({required this.onSuggest, this.onLearn});
 
   final Future<List<Suggestion>> Function(SuggestionQuery query) onSuggest;
@@ -355,5 +358,5 @@ class _ThrowingSuggestionProvider implements SuggestionProvider {
   ) => onSuggest(query);
 
   @override
-  void learn(String committed) => onLearn?.call(committed);
+  void learn(SuggestionCommit commit) => onLearn?.call(commit.word);
 }

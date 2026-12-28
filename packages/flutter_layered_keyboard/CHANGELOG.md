@@ -24,6 +24,32 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   was missing from the keyboard. Use `RowSpan`, `RowSplit`, `RowSensor` and
   `RowGap`.
 
+- **`TextTarget` and `TextTargetEditing` are one type.** Write
+  `final class MyTarget with TextTarget` and keep your members;
+  `externalChanges` and `performAction` now have defaults, so drop empty ones. A
+  class that had `implements TextTarget` replaces its editing methods with
+  `readValue`, `writeValue` and `isDisposed`. Every target now gets cursor
+  movement and select all. Override the new `undo`, `redo` and `insertContent`
+  when your field can do them: the Undo and Redo keys call them.
+  `TextEditingControllerTarget.undo` and `redo` return whether there is a
+  history.
+
+- **`SuggestionProvider.learn` takes a `SuggestionCommit`** in place of a
+  `String`: read its `word`. Write `with SuggestionProvider` where you had
+  `implements`. `learn` is now also called for each word the user types and ends
+  with a space, punctuation or Enter. Check `isPicked` to learn picked words
+  only, as before.
+
+- **`KeymapResolver` takes one `KeymapRequest`:**
+  `resolveKeymap: (request) => ...`, with the `configuration` and `language` it
+  had as parameters. `LayeredKeyboardInput.standard` and
+  `DefaultKeymapResolver.call` take it too. `request.kind` says which keyboard
+  the field asks for, so a resolver no longer has to compare keymaps or input
+  types.
+
+- **`LayeredKeyboardSwitchBarBuilder` takes details:** call
+  `details.switchToAppKeyboard`. `details.strings` has the keyboard's words.
+
 ## 0.7.0-dev.1
 
 Breaking changes since 0.6.0-dev.1, with what to do about each:

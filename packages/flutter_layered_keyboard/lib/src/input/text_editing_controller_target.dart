@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'text_target.dart';
-import 'text_target_editing.dart';
 
 /// A [TextTarget] over a plain [TextEditingController].
 ///
@@ -19,7 +18,7 @@ import 'text_target_editing.dart';
 /// target.commitText('hello');
 /// target.dispose();
 /// ```
-final class TextEditingControllerTarget with TextTargetEditing {
+final class TextEditingControllerTarget with TextTarget {
   /// Listens to [controller].
   ///
   /// [hints] describe the field, since a controller has none of its own.
@@ -63,20 +62,28 @@ final class TextEditingControllerTarget with TextTargetEditing {
 
   /// Undoes the last edit through [undoController], focusing first.
   ///
-  /// Does nothing without one.
-  void undo() {
-    if (_disposed) return;
+  /// Without one it does nothing and returns false.
+  @override
+  bool undo() {
+    final history = undoController;
+    if (_disposed || history == null) return false;
+    flushBatch();
     _requestFocus();
-    undoController?.undo();
+    history.undo();
+    return true;
   }
 
   /// Redoes the last undone edit through [undoController], focusing first.
   ///
-  /// Does nothing without one.
-  void redo() {
-    if (_disposed) return;
+  /// Without one it does nothing and returns false.
+  @override
+  bool redo() {
+    final history = undoController;
+    if (_disposed || history == null) return false;
+    flushBatch();
     _requestFocus();
-    undoController?.redo();
+    history.redo();
+    return true;
   }
 
   /// Requests [focusNode] when it is neither focused nor unable to take it.

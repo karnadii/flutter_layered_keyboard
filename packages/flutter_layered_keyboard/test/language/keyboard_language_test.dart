@@ -445,9 +445,19 @@ void main() {
     const resolver = DefaultKeymapResolver();
 
     test("the language's letters keymap serves ordinary text", () {
-      expect(resolver(configuration(), french), french.resolvedTextKeymap);
       expect(
-        resolver(configuration(inputType: TextInputType.multiline), french),
+        resolver(
+          KeymapRequest(configuration: configuration(), language: french),
+        ),
+        french.resolvedTextKeymap,
+      );
+      expect(
+        resolver(
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.multiline),
+            language: french,
+          ),
+        ),
         french.resolvedTextKeymap,
       );
     });
@@ -457,22 +467,39 @@ void main() {
         text: UsEnKeymap.build(hasEmojiKey: true),
       );
       expect(
-        slotted(configuration(), french),
+        slotted(
+          KeymapRequest(configuration: configuration(), language: french),
+        ),
         UsEnKeymap.build(hasEmojiKey: true),
       );
     });
 
     test('email, URL and password layouts are unchanged by language', () {
       expect(
-        resolver(configuration(inputType: TextInputType.emailAddress), french),
+        resolver(
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.emailAddress),
+            language: french,
+          ),
+        ),
         EmailKeymap.standard,
       );
       expect(
-        resolver(configuration(inputType: TextInputType.url), french),
+        resolver(
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.url),
+            language: french,
+          ),
+        ),
         UrlKeymap.standard,
       );
       expect(
-        resolver(configuration(obscureText: true), french),
+        resolver(
+          KeymapRequest(
+            configuration: configuration(obscureText: true),
+            language: french,
+          ),
+        ),
         PasswordKeymap.standard,
       );
     });
@@ -480,8 +507,10 @@ void main() {
     test('web search keeps the URL layout for a Latin alphabet', () {
       expect(
         resolver(
-          configuration(inputType: TextInputType.webSearch),
-          KeyboardLanguage.usEnglish,
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.webSearch),
+            language: KeyboardLanguage.usEnglish,
+          ),
         ),
         UrlKeymap.standard,
       );
@@ -495,7 +524,12 @@ void main() {
         textKeymap: UsEnKeymap.build(hasEmojiKey: true),
       );
       expect(
-        resolver(configuration(inputType: TextInputType.webSearch), korean),
+        resolver(
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.webSearch),
+            language: korean,
+          ),
+        ),
         korean.resolvedTextKeymap,
       );
     });
@@ -508,7 +542,12 @@ void main() {
         textKeymap: UsEnKeymap.build(hasEmojiKey: true),
       );
       expect(
-        resolver(configuration(inputType: TextInputType.url), korean),
+        resolver(
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.url),
+            language: korean,
+          ),
+        ),
         UrlKeymap.standard,
       );
     });
@@ -523,14 +562,22 @@ void main() {
         textKeymap: UsEnKeymap.build(hasEmojiKey: true),
       );
       expect(
-        slotted(configuration(inputType: TextInputType.webSearch), korean),
+        slotted(
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.webSearch),
+            language: korean,
+          ),
+        ),
         custom,
       );
     });
 
     test('a language with no keymap keeps the US letters keymap', () {
       const bare = KeyboardLanguage(id: 'xx', name: 'Bare');
-      expect(resolver(configuration(), bare), UsEnKeymap.standard);
+      expect(
+        resolver(KeymapRequest(configuration: configuration(), language: bare)),
+        UsEnKeymap.standard,
+      );
     });
 
     test("the language's digit pad serves numeric codes under the slot", () {
@@ -543,16 +590,23 @@ void main() {
       // Plain unsigned numbers take the language digit pad (the slot
       // is unset, so normally they would get the decimal pad).
       expect(
-        resolver(configuration(inputType: TextInputType.number), custom),
+        resolver(
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.number),
+            language: custom,
+          ),
+        ),
         NumericKeymap.standard,
       );
       expect(
         resolver(
-          configuration(
-            inputType: TextInputType.number,
-            hints: [AutofillHints.oneTimeCode],
+          KeymapRequest(
+            configuration: configuration(
+              inputType: TextInputType.number,
+              hints: [AutofillHints.oneTimeCode],
+            ),
+            language: custom,
           ),
-          custom,
         ),
         NumericKeymap.standard,
       );
@@ -560,7 +614,12 @@ void main() {
       // An explicit digitPad slot wins over the language.
       final slotted = DefaultKeymapResolver(digitPad: DigitPadKeymap.standard);
       expect(
-        slotted(configuration(inputType: TextInputType.number), custom),
+        slotted(
+          KeymapRequest(
+            configuration: configuration(inputType: TextInputType.number),
+            language: custom,
+          ),
+        ),
         DigitPadKeymap.standard,
       );
     });

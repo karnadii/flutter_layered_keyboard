@@ -40,7 +40,7 @@ void main() {
       MaterialApp(
         builder: (context, child) => LayeredKeyboardInput(
           controller: controller,
-          resolveKeymap: (_, _) => _keymap,
+          resolveKeymap: (_) => _keymap,
           feedback: KeyboardFeedback.none,
           child: child!,
         ),

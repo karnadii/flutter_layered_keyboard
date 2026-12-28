@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../input/text_target.dart';
+import 'word_characters.dart';
 
 /// What a [Suggestion] is, for styling and for provider bookkeeping.
 ///
@@ -113,7 +115,7 @@ final class SuggestionQuery {
         .clamp(0, text.length);
     return SuggestionQuery(
       word: word,
-      textBeforeCursor: _textBefore(text, cursor),
+      textBeforeCursor: textBefore(text, cursor),
       locale: locale,
     );
   }
@@ -146,18 +148,21 @@ final class SuggestionQuery {
   }
 
   static final RegExp _wordCharacter = RegExp(
-    r"[\p{L}\p{N}\p{M}']",
+    wordCharacterPattern,
     unicode: true,
   );
 
   static bool _isWordCharacter(String unit) => _wordCharacter.hasMatch(unit);
 
-  static String _textBefore(String text, int cursor) {
-    if (cursor <= maxTextBeforeCursorLength) return text.substring(0, cursor);
-    var start = cursor - maxTextBeforeCursorLength;
+  /// The part of [text] before [offset], at most [maxTextBeforeCursorLength]
+  /// code units of it.
+  @internal
+  static String textBefore(String text, int offset) {
+    if (offset <= maxTextBeforeCursorLength) return text.substring(0, offset);
+    var start = offset - maxTextBeforeCursorLength;
     // Never cut a surrogate pair in half.
     if (start > 0 && _isLowSurrogate(text.codeUnitAt(start))) start++;
-    return text.substring(start, cursor);
+    return text.substring(start, offset);
   }
 
   static int _stepBackRune(String text, int offset) {
@@ -246,6 +251,57 @@ final class SuggestionCancelledException implements Exception {
   String toString() => 'SuggestionCancelledException: the query was cancelled';
 }
 
+/// A word the user committed, for [SuggestionProvider.learn].
+@immutable
+final class SuggestionCommit {
+  /// Creates the commit of [word].
+  const SuggestionCommit({
+    required this.word,
+    this.typedWord,
+    this.textBefore = '',
+    this.locale,
+    this.isPicked = false,
+  }) : assert(word != '', 'A commit needs a word');
+
+  /// The word as it stands in the field.
+  final String word;
+
+  /// What the user had typed when another word replaced it: the start of a
+  /// picked word, or the word a correction changed. Null when [word] was
+  /// typed as it is.
+  final String? typedWord;
+
+  /// The text before the word, at most
+  /// [SuggestionQuery.maxTextBeforeCursorLength] code units of it.
+  final String textBefore;
+
+  /// The locale of the text, when the app's locale is known.
+  final Locale? locale;
+
+  /// Whether the user picked the word in the suggestion strip. False for a
+  /// word they typed and ended with a space, punctuation or Enter.
+  final bool isPicked;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SuggestionCommit &&
+          other.word == word &&
+          other.typedWord == typedWord &&
+          other.textBefore == textBefore &&
+          other.locale == locale &&
+          other.isPicked == isPicked;
+
+  @override
+  int get hashCode =>
+      Object.hash(word, typedWord, textBefore, locale, isPicked);
+
+  @override
+  String toString() =>
+      'SuggestionCommit(word: $word, typedWord: $typedWord, '
+      'textBefore: $textBefore, locale: $locale, isPicked: $isPicked)';
+}
+
 /// Supplies the words the suggestion strip shows.
 ///
 /// The strip calls [suggest] after every change of the word, cancelling the
@@ -253,8 +309,11 @@ final class SuggestionCancelledException implements Exception {
 /// superseded result is dropped. Errors are reported to `FlutterError` and
 /// never break typing.
 ///
+/// Mix it in, or extend it. Only [suggest] has no default, and members added
+/// later come with one:
+///
 /// ```dart
-/// class MyProvider implements SuggestionProvider {
+/// final class MyProvider with SuggestionProvider {
 ///   @override
 ///   Future<List<Suggestion>> suggest(
 ///     SuggestionQuery query,
@@ -266,10 +325,10 @@ final class SuggestionCancelledException implements Exception {
 ///   }
 ///
 ///   @override
-///   void learn(String committed) => dictionary.add(committed);
+///   void learn(SuggestionCommit commit) => dictionary.add(commit.word);
 /// }
 /// ```
-abstract interface class SuggestionProvider {
+abstract base mixin class SuggestionProvider {
   /// The suggestions for [query], best first.
   ///
   /// Return an empty list for none. Check [cancel] or await its
@@ -279,11 +338,12 @@ abstract interface class SuggestionProvider {
     SuggestionCancellation cancel,
   );
 
-  /// Called with a word the user committed, so the provider can learn it.
+  /// Called with each word the user commits, picked or typed, so the provider
+  /// can learn it. By default it does nothing.
   ///
-  /// It runs only when the field allows learning: never for obscured fields
-  /// or when [TextTargetHints.isLearningAllowed] is false.
-  void learn(String committed);
+  /// It runs only where [allowsSuggestions] says yes and the field allows
+  /// learning: never for obscured fields, and never while typing is private.
+  void learn(SuggestionCommit commit) {}
 }
 
 /// Whether [hints] allow suggestions to be queried, shown or learned.

@@ -11,6 +11,7 @@ import '../composer/macro_expansion.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
+import 'focused_intent.dart';
 import 'text_editing_delta.dart';
 import 'text_input_client_target.dart';
 import 'text_target_edits.dart';
@@ -135,13 +136,13 @@ class InputClientEditor {
         client.performAction(configuration.inputAction);
       case UndoAction():
         composer.reset();
-        _invoke(const UndoTextIntent(SelectionChangedCause.keyboard));
+        invokeOnFocus(const UndoTextIntent(SelectionChangedCause.keyboard));
       case RedoAction():
         composer.reset();
-        _invoke(const RedoTextIntent(SelectionChangedCause.keyboard));
+        invokeOnFocus(const RedoTextIntent(SelectionChangedCause.keyboard));
       case SelectAllAction():
         composer.reset();
-        if (!_invoke(
+        if (!invokeOnFocus(
           const SelectAllTextIntent(SelectionChangedCause.keyboard),
         )) {
           _edit(client, configuration, event, target, throughComposer: false);
@@ -167,7 +168,7 @@ class InputClientEditor {
             }
           }
           composer.reset();
-          if (_invoke(intent)) return;
+          if (invokeOnFocus(intent)) return;
           // The field has no handler for it; move the cursor in the value.
           _edit(client, configuration, event, target, throughComposer: false);
           return;
@@ -330,20 +331,6 @@ class InputClientEditor {
     ),
     _ => null,
   };
-
-  /// Whether the focused widget handled [intent].
-  static bool _invoke<T extends Intent>(T intent) {
-    final context = FocusManager.instance.primaryFocus?.context;
-    if (context == null) return false;
-    final action = Actions.maybeFind<T>(context, intent: intent);
-    if (action == null) return false;
-    final enabled = action is ContextAction<T>
-        ? action.isEnabled(intent, context)
-        : action.isEnabled(intent);
-    if (!enabled) return false;
-    Actions.maybeInvoke<T>(context, intent);
-    return true;
-  }
 
   void _edit(
     TextInputClient client,

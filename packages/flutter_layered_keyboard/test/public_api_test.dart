@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -377,10 +375,10 @@ void main() {
     expect(KeyboardPanelIds.appearance, 'appearance');
   });
 
-  test('a custom text target gets its editing from TextTargetEditing', () {
+  test('a custom text target supplies four members and gets the rest', () {
     final controller = TextEditingController();
     addTearDown(controller.dispose);
-    final target = _MixinTextTarget(controller);
+    final target = _HostTextTarget(controller);
     addTearDown(target.dispose);
 
     target.commitText('héllo');
@@ -392,7 +390,26 @@ void main() {
       target.commitText('o');
     });
     expect(controller.text, 'hélo');
-    expect(TextTargetEditing, isA<Type>());
+    target.applyValue(
+      target.value.copyWith(
+        selection: const TextSelection(baseOffset: 0, extentOffset: 4),
+      ),
+    );
+    expect(controller.selection.isCollapsed, isFalse);
+    // What the field can't do, the target says so.
+    expect(target.undo(), isFalse);
+    expect(target.redo(), isFalse);
+    expect(
+      target.insertContent(
+        const KeyboardInsertedContent(
+          mimeType: 'image/gif',
+          uri: 'content://a',
+        ),
+      ),
+      isFalse,
+    );
+    target.performAction(TextInputAction.done);
+    expect(controller.text, 'hélo');
   });
 
   test('every key binding factory takes the presentation parameters', () {
@@ -786,7 +803,12 @@ void main() {
     const resolver = DefaultKeymapResolver();
     const bareLanguage = KeyboardLanguage(id: 'test', name: 'Test');
     expect(
-      resolver(const TextInputConfiguration(), bareLanguage),
+      resolver(
+        const KeymapRequest(
+          configuration: TextInputConfiguration(),
+          language: bareLanguage,
+        ),
+      ),
       UsEnKeymap.standard,
     );
 
@@ -962,14 +984,12 @@ class _TestClipboardHistory implements ClipboardHistory {
   void add(String text) => texts.add(text);
 }
 
-/// A host-side text target built on the editing mixin, to show what a
-/// custom [TextTarget] supplies and gets from [TextTargetEditing].
-class _MixinTextTarget with TextTargetEditing {
-  _MixinTextTarget(this._controller);
+/// A host-side text target, with only what a custom [TextTarget] must
+/// supply.
+final class _HostTextTarget with TextTarget {
+  _HostTextTarget(this._controller);
 
   final TextEditingController _controller;
-  final StreamController<TextEditingValue> _changes =
-      StreamController<TextEditingValue>.broadcast();
   bool _disposed = false;
 
   @override
@@ -979,21 +999,12 @@ class _MixinTextTarget with TextTargetEditing {
   TextTargetHints get hints => const TextTargetHints();
 
   @override
-  Stream<TextEditingValue> get externalChanges => _changes.stream;
-
-  @override
   TextEditingValue readValue() => _controller.value;
 
   @override
   void writeValue(TextEditingValue value) => _controller.value = value;
 
-  @override
-  void performAction(TextInputAction action) {}
-
-  void dispose() {
-    _disposed = true;
-    _changes.close();
-  }
+  void dispose() => _disposed = true;
 }
 
 /// A host-side device output, to show a host extends it and overrides

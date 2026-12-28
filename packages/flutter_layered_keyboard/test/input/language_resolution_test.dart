@@ -95,8 +95,8 @@ void main() {
       await tester.pumpWidget(
         inputApp(
           language: french,
-          resolveKeymap: (configuration, language) {
-            received.add(language);
+          resolveKeymap: (request) {
+            received.add(request.language);
             return keymap;
           },
           body: const TextField(),
@@ -119,8 +119,8 @@ void main() {
       await tester.pumpWidget(
         inputApp(
           language: french,
-          resolveKeymap: (configuration, language) {
-            received.add(language);
+          resolveKeymap: (request) {
+            received.add(request.language);
             return UsEnKeymap.standard;
           },
           body: LayeredKeyboardInputOptions(

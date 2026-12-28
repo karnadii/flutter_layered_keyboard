@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
+import 'focused_intent.dart';
 import 'text_editing_delta.dart';
 import 'text_target.dart';
-import 'text_target_editing.dart';
 
 /// A [TextTarget] over the [TextInputClient] of a focused field.
 ///
@@ -16,7 +17,7 @@ import 'text_target_editing.dart';
 /// `LayeredKeyboardInput` owns one for the focused field and exposes it with
 /// `LayeredKeyboardInput.maybeOf(context)?.textTarget`, and feeds it the
 /// changes made to the field outside the target.
-final class TextInputClientTarget with TextTargetEditing {
+final class TextInputClientTarget with TextTarget {
   /// Edits [client], whose configuration is [configuration].
   ///
   /// Only `LayeredKeyboardInput` may construct this: its writes go through
@@ -121,6 +122,37 @@ final class TextInputClientTarget with TextTargetEditing {
     if (_disposed) return;
     flushBatch();
     _client.performAction(action);
+  }
+
+  /// Undoes through the focused field, and returns whether it could.
+  @override
+  bool undo() {
+    if (_disposed) return false;
+    flushBatch();
+    return invokeOnFocus(const UndoTextIntent(SelectionChangedCause.keyboard));
+  }
+
+  /// Redoes through the focused field, and returns whether it could.
+  @override
+  bool redo() {
+    if (_disposed) return false;
+    flushBatch();
+    return invokeOnFocus(const RedoTextIntent(SelectionChangedCause.keyboard));
+  }
+
+  /// Gives [content] to the field, and returns whether it accepts its type.
+  ///
+  /// A `TextField` says which types it accepts with its
+  /// `contentInsertionConfiguration`.
+  @override
+  bool insertContent(KeyboardInsertedContent content) {
+    if (_disposed ||
+        !_configuration.allowedMimeTypes.contains(content.mimeType)) {
+      return false;
+    }
+    flushBatch();
+    _client.insertContent(content);
+    return true;
   }
 
   /// Closes [externalChanges].

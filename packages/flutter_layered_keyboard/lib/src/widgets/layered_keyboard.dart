@@ -8,6 +8,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../composer/composer_rules.dart';
 import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
@@ -21,8 +22,10 @@ import '../layout/layout_geometry_cache.dart';
 import '../layout/layout_resolver.dart' show LayoutMetrics, LayoutResolution;
 import '../models/key_mark.dart';
 import '../models/key_selection.dart';
+import '../models/keyboard_action.dart';
 import '../models/keyboard_interaction.dart';
 import '../models/keymap.dart';
+import '../models/keyboard_output.dart';
 import '../models/keyboard_strings.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_panel.dart';
@@ -31,6 +34,7 @@ import '../popup/popup_overlay_manager.dart';
 import '../popup/popup_types.dart';
 import '../suggestions/suggestion.dart';
 import '../suggestions/suggestion_session.dart';
+import '../suggestions/typed_word_tracker.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_announcement.dart';
 import 'keyboard_body.dart';
@@ -338,6 +342,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   StreamSubscription<TextEditingValue>? _suggestionChanges;
   Locale? _suggestionLocale;
   bool _suggestionRefreshScheduled = false;
+
+  /// The word the keys are typing, offered to the provider when it ends.
+  final TypedWordTracker _typedWord = TypedWordTracker();
+
+  /// Whether keys typed text since the suggestions last read the field.
+  bool _hasTypedSinceRefresh = false;
+
   bool _suggestionRebuildScheduled = false;
 
   /// The keyboard-level owner of pointer bindings, shared by every key below.
@@ -704,7 +715,56 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
             event.type == LayeredKeyboardEventType.keyRepeat)) {
       _revealCursor();
     }
+    if (_suggestionSession != null && _typesInSuggestionTarget(event)) {
+      if (event.effectiveAction is EnterAction) {
+        _endTypedWord();
+      } else {
+        _hasTypedSinceRefresh |= _typesText(event.effectiveAction);
+      }
+    }
     _scheduleSuggestionRefresh();
+  }
+
+  /// Whether [event] types in the field, and not in a panel's own box or on
+  /// another device.
+  bool _typesInSuggestionTarget(LayeredKeyboardEvent event) =>
+      typesSomething(event) &&
+      _runtime.redirectedTextTarget == null &&
+      widget.controller.output != KeyboardOutput.emulatedDevices;
+
+  /// Whether [action] puts text in the field, which can go on with a word or
+  /// end it.
+  static bool _typesText(KeyboardAction action) => switch (action) {
+    CharacterAction() ||
+    SpaceAction() ||
+    TabAction() ||
+    MultiTapAction() ||
+    MacroAction() ||
+    MacroSequenceAction() => true,
+    _ => false,
+  };
+
+  /// Offers the word being typed to the provider, because Enter ends it.
+  ///
+  /// The field may clear itself or lose focus on Enter, so this doesn't wait
+  /// for the next frame.
+  void _endTypedWord() {
+    final target = _suggestionTarget;
+    if (target == null) return;
+    final value = target.value;
+    if (_hasTypedSinceRefresh) {
+      _hasTypedSinceRefresh = false;
+      _learn(target, _typedWord.typed(value, locale: _suggestionLocale));
+    }
+    _learn(target, _typedWord.end(value, locale: _suggestionLocale));
+  }
+
+  /// Offers [commit] to the provider, where [target] allows learning.
+  void _learn(TextTarget target, SuggestionCommit? commit) {
+    if (commit == null || widget.controller.isPrivate) return;
+    final hints = target.hints;
+    if (!allowsSuggestions(hints) || !hints.isLearningAllowed) return;
+    _suggestionSession?.learn(commit);
   }
 
   // Suggestions.
@@ -734,6 +794,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _suggestionChanges?.cancel();
     _suggestionChanges = null;
     _suggestionTarget = target;
+    _typedWord.forget();
+    _hasTypedSinceRefresh = false;
     // Never leave the old field's words over a new one, even for a frame.
     _suggestionSession?.update(null);
     if (target == null) return;
@@ -769,13 +831,20 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     final session = _suggestionSession;
     if (session == null) return;
     final target = _suggestionTarget;
+    final hasTyped = _hasTypedSinceRefresh;
+    _hasTypedSinceRefresh = false;
     if (target == null || !allowsSuggestions(target.hints)) {
+      _typedWord.forget();
       session.update(null);
       return;
     }
-    session.update(
-      SuggestionQuery.forValue(target.value, locale: _suggestionLocale),
-    );
+    final value = target.value;
+    if (hasTyped) {
+      _learn(target, _typedWord.typed(value, locale: _suggestionLocale));
+    } else {
+      _typedWord.moved(value);
+    }
+    session.update(SuggestionQuery.forValue(value, locale: _suggestionLocale));
   }
 
   void _onSuggestionsChanged() {
@@ -797,17 +866,28 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   void _selectSuggestion(Suggestion suggestion) {
     final target = _suggestionTarget;
     if (target == null) return;
-    final hints = target.hints;
-    if (!allowsSuggestions(hints)) return;
-    final range = SuggestionQuery.wordRange(target.value);
+    if (!allowsSuggestions(target.hints)) return;
+    final value = target.value;
+    final range = SuggestionQuery.wordRange(value);
     if (range.isCollapsed) return;
     final insert = suggestion.text.endsWith(' ')
         ? suggestion.text
         : '${suggestion.text} ';
     target.replaceRange(range, insert);
-    if (hints.isLearningAllowed && !widget.controller.isPrivate) {
-      _suggestionSession?.learn(suggestion.text);
-    }
+    // The pick ends the word, so it is not learned again as a typed one.
+    _typedWord.forget();
+    _hasTypedSinceRefresh = false;
+    final typed = value.text.substring(range.start, range.end);
+    _learn(
+      target,
+      SuggestionCommit(
+        word: suggestion.text,
+        typedWord: typed == suggestion.text ? null : typed,
+        textBefore: SuggestionQuery.textBefore(value.text, range.start),
+        locale: _suggestionLocale,
+        isPicked: true,
+      ),
+    );
     _suggestionSession?.update(null);
   }
 

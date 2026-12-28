@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,14 +58,10 @@ class AppKeyboard extends StatelessWidget {
   static final Keymap _letters = lettersKeymap();
 
   /// Adds the stick and the edit menu to fields for ordinary text.
-  static Keymap _resolveKeymap(
-    TextInputConfiguration configuration,
-    KeyboardLanguage language,
-  ) {
-    final keymap = LayeredKeyboardInput.standard(configuration, language);
-    final letters = language.resolvedTextKeymap ?? UsEnKeymap.standard;
-    return keymap == letters ? _letters : keymap;
-  }
+  static Keymap _resolveKeymap(KeymapRequest request) =>
+      request.kind == KeymapFieldKind.text
+      ? _letters
+      : LayeredKeyboardInput.standard(request);
 
   /// The panels of the keyboard's emoji key, kept here so the recent emoji
   /// outlive one keyboard.

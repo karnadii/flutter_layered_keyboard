@@ -55,7 +55,7 @@ Future<TextEditingController> pumpKeypadField(
 LayeredKeyboardController keyboardControllerOf(WidgetTester tester) =>
     tester.widget<LayeredKeyboard>(keyboard).controller;
 
-class _RecordingProvider implements SuggestionProvider {
+final class _RecordingProvider with SuggestionProvider {
   final List<String> words = [];
 
   @override
@@ -68,7 +68,7 @@ class _RecordingProvider implements SuggestionProvider {
   }
 
   @override
-  void learn(String committed) {}
+  void learn(SuggestionCommit commit) {}
 }
 
 void main() {

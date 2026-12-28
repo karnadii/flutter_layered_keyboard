@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
+import '../keymaps/keymap_request.dart';
 import '../models/keymap.dart';
 import '../models/key_mark.dart';
 import '../models/key_selection.dart';
@@ -22,16 +23,8 @@ import 'text_target.dart';
 typedef LayeredKeyboardInputBuilder =
     Widget Function(BuildContext context, LayeredKeyboardInputDetails details);
 
-/// Chooses the keymap for a field with [configuration] in [language].
-///
-/// [language] is the effective typing language of the field: its options'
-/// language, else the input's, else the device locale's match, else
-/// [KeyboardLanguage.usEnglish].
-typedef KeymapResolver =
-    Keymap Function(
-      TextInputConfiguration configuration,
-      KeyboardLanguage language,
-    );
+/// Chooses the keymap for the field [request] describes.
+typedef KeymapResolver = Keymap Function(KeymapRequest request);
 
 /// Sees each key event of `LayeredKeyboardInput` before it types.
 ///
@@ -43,9 +36,28 @@ typedef LayeredKeyboardKeyHandler =
     );
 
 /// Builds the strip shown above the device keyboard, with which the user
-/// returns to the app's keyboard by calling [switchToAppKeyboard].
+/// returns to the app's keyboard.
 typedef LayeredKeyboardSwitchBarBuilder =
-    Widget Function(BuildContext context, VoidCallback switchToAppKeyboard);
+    Widget Function(
+      BuildContext context,
+      LayeredKeyboardSwitchBarDetails details,
+    );
+
+/// What a [LayeredKeyboardSwitchBarBuilder] needs to build its strip.
+@immutable
+final class LayeredKeyboardSwitchBarDetails {
+  /// Creates the details of one strip.
+  const LayeredKeyboardSwitchBarDetails({
+    required this.switchToAppKeyboard,
+    required this.strings,
+  });
+
+  /// Asks the app to use its own keyboard again.
+  final VoidCallback switchToAppKeyboard;
+
+  /// The keyboard's own words, in the language it would show them in.
+  final KeyboardStrings strings;
+}
 
 /// What a [LayeredKeyboardInputBuilder] needs to show a keyboard for the
 /// focused field.
