@@ -110,7 +110,7 @@ void main() {
       expect(r2.text, '');
     });
 
-    test('composing is adjusted by edits and preserved on move', () {
+    test('composing is adjusted by edits and ends on a move', () {
       final h = InputComposer();
       const charEv = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
@@ -133,8 +133,10 @@ void main() {
       final changed = h.applyToValue(value, charEv);
       expect(changed.text, 'hix');
       expect(changed.composing, const TextRange(start: 0, end: 3));
+      // Moving the cursor finishes the word.
       final moved = h.applyToValue(value, leftEv);
-      expect(moved.composing, value.composing);
+      expect(moved.text, 'hi');
+      expect(moved.composing, TextRange.empty);
       // An edit that overlaps the composing range still clears it.
       const inside = TextEditingValue(
         text: 'hi',

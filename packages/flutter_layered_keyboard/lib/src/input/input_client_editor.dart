@@ -96,14 +96,12 @@ class InputClientEditor {
     _capitalize(client, configuration, controller, before, event);
   }
 
-  /// Turns Shift on or off to suit the cursor position of [client].
+  /// Turns Shift on or off to suit the cursor position in [value].
   void syncCapitalization({
-    required TextInputClient client,
+    required TextEditingValue value,
     required TextInputConfiguration configuration,
     required LayeredKeyboardController controller,
   }) {
-    final value = client.currentTextEditingValue;
-    if (value == null) return;
     if (configuration.textCapitalization == TextCapitalization.none ||
         controller.isCapsLocked) {
       return;
@@ -129,9 +127,7 @@ class InputClientEditor {
         if (configuration.inputAction == TextInputAction.newline) {
           _edit(client, configuration, event, target);
         } else {
-          // Enter settles a pending multi-tap letter before it submits.
-          if (target != null) composer.settlePendingMultiTap(target);
-          composer.reset();
+          _finishWord(target);
         }
         client.performAction(configuration.inputAction);
       case UndoAction():
@@ -141,7 +137,7 @@ class InputClientEditor {
         composer.reset();
         invokeOnFocus(const RedoTextIntent(SelectionChangedCause.keyboard));
       case SelectAllAction():
-        composer.reset();
+        _finishWord(target);
         if (!invokeOnFocus(
           const SelectAllTextIntent(SelectionChangedCause.keyboard),
         )) {
@@ -167,7 +163,7 @@ class InputClientEditor {
               return;
             }
           }
-          composer.reset();
+          _finishWord(target);
           if (invokeOnFocus(intent)) return;
           // The field has no handler for it; move the cursor in the value.
           _edit(client, configuration, event, target, throughComposer: false);
@@ -177,9 +173,18 @@ class InputClientEditor {
     }
   }
 
+  /// Finishes the word being composed before the field acts on its text.
+  void _finishWord(TextInputClientTarget? target) {
+    if (target == null) {
+      composer.reset();
+    } else {
+      composer.finish(target);
+    }
+  }
+
   /// Cuts or copies the field's selection to the system clipboard.
   ///
-  /// A pending multi-tap letter settles first. Nothing is taken from an
+  /// The word being composed is finished first. Nothing is taken from an
   /// obscured field (the effective configuration, so a password field
   /// whose text is shown too), or without a selection.
   void _cutOrCopy(
@@ -204,8 +209,7 @@ class InputClientEditor {
       if (after != before) _writeValue(client, configuration, before, after);
       return;
     }
-    composer.settlePendingMultiTap(target);
-    composer.reset();
+    composer.finish(target);
     if (configuration.obscureText) return;
     final value = client.currentTextEditingValue;
     if (value == null) return;
@@ -220,7 +224,7 @@ class InputClientEditor {
 
   /// Pastes the system clipboard into the field once it is read.
   ///
-  /// A pending multi-tap letter settles first. The text lands only while
+  /// The word being composed is finished first. The text lands only while
   /// [isStillAttached] still holds, so a field the user left in between
   /// keeps it out.
   void _paste(
@@ -231,8 +235,7 @@ class InputClientEditor {
     bool Function()? isStillAttached,
   ) {
     if (target != null) {
-      composer.settlePendingMultiTap(target);
-      composer.reset();
+      composer.finish(target);
     } else {
       // Settle a pending letter through the value path, as cut does.
       _edit(client, configuration, event, target);
@@ -251,7 +254,9 @@ class InputClientEditor {
     if (isStillAttached != null && !isStillAttached()) return;
     if (target != null) {
       // Through the target, so the field's formatters and callbacks run.
-      // A disposed target ignores the edit.
+      // A disposed target ignores the edit. The user may have gone on typing
+      // while the clipboard was read.
+      composer.finish(target);
       target.commitText(text);
       return;
     }

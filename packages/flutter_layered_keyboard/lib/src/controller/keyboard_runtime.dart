@@ -211,6 +211,7 @@ class KeyboardRuntime {
       target: target,
     );
     var detached = false;
+    var isTyping = false;
     StreamSubscription<TextEditingValue>? externalChanges;
     late final KeyboardTextAttachment attachment;
     void onActivation(LayeredKeyboardEvent event) {
@@ -231,14 +232,39 @@ class KeyboardRuntime {
         );
         return;
       }
-      final shift = pipeline.applyEventToTarget(
-        target,
-        event,
-        textCapitalization: capitalization,
-        isPrivate: isPrivate,
-        isStillAttached: () => !detached,
-      );
+      final bool? shift;
+      isTyping = true;
+      try {
+        shift = pipeline.applyEventToTarget(
+          target,
+          event,
+          textCapitalization: capitalization,
+          isPrivate: isPrivate,
+          isStillAttached: () => !detached,
+        );
+      } finally {
+        isTyping = false;
+      }
       if (shift != null) setShift(shift, isAutomatic: true);
+    }
+
+    // Follows what no key did: the app that clears the field, a moved cursor,
+    // a paste that was read late, a picked suggestion. The user's own Shift
+    // and Caps Lock stay.
+    void followCapitalization() {
+      if (_disposed ||
+          detached ||
+          isTyping ||
+          target.isDisposed ||
+          _redirectedTextTarget != null ||
+          _isCapsLocked ||
+          (_isShifted && !_isShiftAutomatic)) {
+        return;
+      }
+      setShift(
+        shouldCapitalizeAt(target.value, capitalization),
+        isAutomatic: true,
+      );
     }
 
     attachment = KeyboardTextAttachment(
@@ -249,6 +275,7 @@ class KeyboardRuntime {
         if (detached) return;
         detached = true;
         unawaited(externalChanges?.cancel());
+        removeTargetWriteListener(target, followCapitalization);
         removeActivationListener(onActivation);
         pipeline.replaceLanguageStages(const [], target: target);
         if (ownedComposer) pipeline.dispose();
@@ -266,22 +293,10 @@ class KeyboardRuntime {
           isAutomatic: true,
         );
       }
-      // What the app does to the field, such as clearing it, and a moved
-      // cursor. The user's own Shift and Caps Lock stay.
-      externalChanges = target.externalChanges.listen((_) {
-        if (_disposed ||
-            detached ||
-            target.isDisposed ||
-            _redirectedTextTarget != null ||
-            _isCapsLocked ||
-            (_isShifted && !_isShiftAutomatic)) {
-          return;
-        }
-        setShift(
-          shouldCapitalizeAt(target.value, capitalization),
-          isAutomatic: true,
-        );
-      });
+      externalChanges = target.externalChanges.listen(
+        (_) => followCapitalization(),
+      );
+      addTargetWriteListener(target, followCapitalization);
     }
     return attachment;
   }

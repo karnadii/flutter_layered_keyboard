@@ -806,12 +806,12 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     // into, before this connection's target replaces it.
     _options = _focusedOptions();
     _updateLanguage();
-    _setClientTarget(
-      TextInputClientTarget.internal(
-        client: client,
-        configuration: _effectiveConfiguration(configuration),
-      ),
+    final target = TextInputClientTarget.internal(
+      client: client,
+      configuration: _effectiveConfiguration(configuration),
     );
+    addTargetWriteListener(target, _onTargetWrite);
+    _setClientTarget(target);
     _editor.composer.reset();
     _whenIdle(() {
       if (!identical(_client, client)) return;
@@ -886,7 +886,16 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     // While a key is applied, capitalization is the editor's job.
     if (_applying || value == _lastValue) return;
     _lastValue = value;
-    _whenIdle(_syncCapitalization);
+    _whenIdle(_followCapitalization);
+  }
+
+  /// Follows what the keyboard's own target wrote outside a key, such as a
+  /// paste that was read late or a picked suggestion. Flutter doesn't report
+  /// it back.
+  void _onTargetWrite() {
+    if (_applying) return;
+    _lastValue = _client?.currentTextEditingValue;
+    _whenIdle(_followCapitalization);
   }
 
   void _setWanted(bool wanted) {
@@ -1151,12 +1160,22 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   /// attached in the meantime is the one counted.
   void _scheduleFieldPrivateSync() => _whenIdle(_syncFieldPrivate);
 
+  /// Sets automatic Shift after the text or the cursor changed. The user's own
+  /// Shift stays.
+  void _followCapitalization() {
+    if (controller.isShifted && !controller.isShiftAutomatic) return;
+    _syncCapitalization();
+  }
+
   void _syncCapitalization() {
-    final client = _client;
+    // With a hardware keyboard Flutter tells this input before the client.
+    final value = _client == null
+        ? null
+        : _lastValue ?? _client?.currentTextEditingValue;
     final configuration = _configuration;
-    if (client == null || configuration == null) return;
+    if (value == null || configuration == null) return;
     _editor.syncCapitalization(
-      client: client,
+      value: value,
       configuration: configuration,
       controller: controller,
     );

@@ -38,7 +38,8 @@ export 'src/icons/keyboard_icons.dart';
 export 'src/input/input_types.dart';
 export 'src/input/layered_keyboard_input.dart';
 export 'src/input/text_editing_controller_target.dart';
-export 'src/input/text_target.dart';
+export 'src/input/text_target.dart'
+    hide addTargetWriteListener, removeTargetWriteListener;
 export 'src/keymaps/date_time_keymap.dart';
 export 'src/keymaps/default_keymap_resolver.dart';
 export 'src/keymaps/digit_pad_keymap.dart';

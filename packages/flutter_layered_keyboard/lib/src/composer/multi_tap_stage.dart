@@ -136,6 +136,23 @@ final class MultiTapStage {
         target.value == pending.expectedValue;
   }
 
+  /// Takes over what a formatter of the field made of the pending letter, such
+  /// as a capital in a field for codes, so the next press still replaces it.
+  void followFormatter(TextTarget target) {
+    final pending = _pending;
+    if (pending == null || !identical(pending.target, target)) return;
+    final value = target.value;
+    if (isReformatted(pending.expectedValue, value)) {
+      pending.expectedValue = value;
+    }
+  }
+
+  /// Whether [value] is [written] with other characters in the same places.
+  static bool isReformatted(TextEditingValue written, TextEditingValue value) =>
+      value != written &&
+      value.text.length == written.text.length &&
+      value.selection == written.selection;
+
   /// Types the first character of [event]'s action into [target].
   ///
   /// The letter is composing text, at the end of the composing word when
@@ -202,23 +219,23 @@ final class MultiTapStage {
     final pending = _pending!;
     final index = (pending.index + 1) % pending.characters.length;
     final letter = _casedText(pending.characters[index], pending.isUpperCase);
-    final TextRange range;
-    if (pending.isObscured) {
+    final value = target.value;
+    final composing = value.composing;
+    // A formatter may have dropped the composing range.
+    final isComposing =
+        composing.isValid &&
+        composing.end == pending.range.end &&
+        composing.start <= pending.range.start;
+    if (pending.isObscured || !isComposing) {
       target.replaceRange(pending.range, letter);
-      range = TextRange(
-        start: pending.range.start,
-        end: pending.range.start + letter.length,
-      );
     } else {
-      final value = target.value;
-      final composing = value.composing;
       final prefix = value.text.substring(composing.start, pending.range.start);
       target.setComposing('$prefix$letter');
-      range = TextRange(
-        start: pending.range.start,
-        end: pending.range.start + letter.length,
-      );
     }
+    final range = TextRange(
+      start: pending.range.start,
+      end: pending.range.start + letter.length,
+    );
     pending
       ..index = index
       ..letter = letter

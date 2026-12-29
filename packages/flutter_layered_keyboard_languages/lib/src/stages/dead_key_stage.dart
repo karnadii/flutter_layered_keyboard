@@ -28,8 +28,8 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 ///
 /// The dead key stays in the composing range while it waits, so Backspace
 /// cancels it and the target's IME sees the range as usual. Like other
-/// script composers it runs in every visible field and is off in obscured
-/// ones.
+/// script composers it is off in password fields and in fields for addresses
+/// and numbers, where a dead key types itself.
 final class DeadKeyStage extends InputStage {
   /// Creates a dead-key stage from a composition table.
   ///

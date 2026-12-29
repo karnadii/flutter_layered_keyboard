@@ -56,6 +56,7 @@ import 'text_target_edits.dart';
 abstract base mixin class TextTarget {
   int _batchDepth = 0;
   TextEditingValue? _batchValue;
+  final List<VoidCallback> _writeListeners = [];
 
   /// Whether this target has been disposed and must ignore edits.
   bool get isDisposed;
@@ -98,7 +99,20 @@ abstract base mixin class TextTarget {
     if (_batchDepth > 0) {
       _batchValue = value;
     } else {
+      _write(value);
+    }
+  }
+
+  void _write(TextEditingValue value) {
+    if (_writeListeners.isEmpty) {
       writeValue(value);
+      return;
+    }
+    final before = readValue();
+    writeValue(value);
+    if (isDisposed || readValue() == before) return;
+    for (final listener in List.of(_writeListeners)) {
+      if (_writeListeners.contains(listener)) listener();
     }
   }
 
@@ -121,7 +135,8 @@ abstract base mixin class TextTarget {
     if (isDisposed) return;
     final pending = _batchValue;
     if (pending == null) return;
-    writeValue(pending);
+    _batchValue = null;
+    _write(pending);
     // The field may have formatted the value.
     _batchValue = readValue();
   }
@@ -252,10 +267,22 @@ abstract base mixin class TextTarget {
       final result = _batchValue!;
       _batchDepth = 0;
       _batchValue = null;
-      if (!isDisposed) writeValue(result);
+      if (!isDisposed) _write(result);
     }
   }
 }
+
+/// Calls [listener] each time [target] has written a changed value to its
+/// field, which [TextTarget.externalChanges] says nothing about.
+///
+/// Automatic Shift and the composer follow a paste, a picked suggestion and a
+/// field that formats what it gets this way. Only the package uses it.
+void addTargetWriteListener(TextTarget target, VoidCallback listener) =>
+    target._writeListeners.add(listener);
+
+/// Stops calling [listener] for the writes of [target].
+void removeTargetWriteListener(TextTarget target, VoidCallback listener) =>
+    target._writeListeners.remove(listener);
 
 /// What a [TextTarget] accepts, for choosing a layout, suggestions or
 /// corrections.

@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import '../input/text_target.dart';
 import '../models/keyboard_action.dart';
@@ -88,11 +89,52 @@ bool allowsWordWork(TextTargetHints hints) {
 /// Whether [hints] allow script composition stages (e.g. Hangul, dead keys,
 /// Telex).
 ///
-/// Script composition runs in visible fields — including names, addresses and
-/// fields with autocorrect off — and stays off in obscured or password fields.
-bool allowsScriptComposition(TextTargetHints hints) =>
-    !hints.isObscured &&
-    hints.inputType.index != TextInputType.visiblePassword.index;
+/// Script composition runs in fields for words, also for names, addresses, web
+/// searches and with autocorrect off. It stays off in password fields and in
+/// fields for e-mail addresses, URLs, numbers, phone numbers and dates: those
+/// show Latin letters and digits, and Telex or romaji would turn an address
+/// into something else.
+bool allowsScriptComposition(TextTargetHints hints) {
+  if (hints.isObscured) return false;
+  final index = hints.inputType.index;
+  return index != TextInputType.visiblePassword.index &&
+      index != TextInputType.emailAddress.index &&
+      index != TextInputType.twitter.index &&
+      index != TextInputType.url.index &&
+      index != TextInputType.number.index &&
+      index != TextInputType.phone.index &&
+      index != TextInputType.datetime.index;
+}
+
+/// How much of [text] one Backspace takes back at its end, in UTF-16 code
+/// units.
+///
+/// That is the last sign the user typed. In scripts such as Thai, Hindi and
+/// Javanese a syllable is one grapheme cluster but several keys, so only its
+/// last vowel sign, tone mark or joined letter goes. An emoji, a flag, a
+/// Hangul syllable and a letter with a separate accent go whole.
+int backspaceLength(String text) {
+  if (text.isEmpty) return 0;
+  final cluster = text.characters.last;
+  final runes = cluster.runes.toList();
+  if (runes.length < 2 || !_sign.hasMatch(String.fromCharCode(runes.first))) {
+    return cluster.length;
+  }
+  final last = String.fromCharCode(runes.last);
+  final isOneSign = _partOfLetter.hasMatch(last);
+  return isOneSign ? cluster.length : last.length;
+}
+
+/// Some Burmese vowel signs start a cluster of their own.
+final RegExp _sign = RegExp(r'^[\p{L}\p{M}]', unicode: true);
+
+/// What belongs to the letter it stands on, as far as the reader can tell: a
+/// Latin, Greek or Cyrillic accent, a variation selector and a Hangul part.
+final RegExp _partOfLetter = RegExp(
+  r'^[\u0300-\u036F\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20FF\uFE00-\uFE0F'
+  r'\u{E0100}-\u{E01EF}\u1100-\u11FF\uA960-\uA97F\uD7B0-\uD7FF]',
+  unicode: true,
+);
 
 /// Whether the next character typed into [value] should be a capital.
 bool shouldCapitalizeAt(
