@@ -6,6 +6,8 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 
 import '../controller/keyboard_runtime.dart';
 import '../models/key_combo.dart';
+import '../models/key_names.dart';
+import '../models/keyboard_layer.dart';
 import 'key_press_session.dart';
 
 /// Resolves key combos before the individual presses of their keys.
@@ -221,6 +223,32 @@ class ComboEngine {
 
   // The rules.
 
+  /// The slots of each combo's keys on [_slotsLayer], or null for a combo that
+  /// names a key that layer doesn't have.
+  final Map<KeyCombo, Set<String>?> _slots = Map.identity();
+  KeyboardLayer? _slotsLayer;
+
+  /// The slots of the keys of [combo] on the layer that is shown.
+  Set<String>? _slotsOf(KeyCombo combo) {
+    final layer = _runtime.currentLayer;
+    if (!identical(layer, _slotsLayer)) {
+      _slotsLayer = layer;
+      _slots.clear();
+    }
+    return _slots.putIfAbsent(combo, () {
+      final slots = <String>{};
+      for (final name in combo.keyIds) {
+        final slot = slotOfKeyNamed(name, layer.bindings);
+        // Two names of one key are no combo.
+        if (slot == null || !slots.add(slot)) return null;
+      }
+      return slots;
+    });
+  }
+
+  bool _hasSlots(KeyCombo combo, Set<String> ids) =>
+      _slotsOf(combo)?.containsAll(ids) ?? false;
+
   Set<String> _bufferedIds() => {for (final press in _buffer) press.slotId};
 
   bool _isEligible(KeyCombo combo) {
@@ -243,7 +271,7 @@ class ComboEngine {
 
   bool _canStart(String slotId, Duration? priorIdle) {
     for (final combo in _runtime.keymap.combos) {
-      if (!combo.keyIds.contains(slotId)) continue;
+      if (!_hasSlots(combo, {slotId})) continue;
       if (!_isEligible(combo)) continue;
       if (!_priorIdleAllows(combo, priorIdle)) continue;
       return true;
@@ -253,7 +281,7 @@ class ComboEngine {
 
   bool _hasUsableComboContaining(Set<String> ids) {
     for (final combo in _timers.keys) {
-      if (!combo.keyIds.containsAll(ids)) continue;
+      if (!_hasSlots(combo, ids)) continue;
       if (_isUsable(combo)) return true;
     }
     return false;
@@ -263,7 +291,7 @@ class ComboEngine {
     final ids = _bufferedIds();
     for (final combo in _runtime.keymap.combos) {
       if (combo.keyIds.length != ids.length) continue;
-      if (!combo.keyIds.containsAll(ids)) continue;
+      if (!_hasSlots(combo, ids)) continue;
       if (_isUsable(combo)) return combo;
     }
     return null;
@@ -273,7 +301,7 @@ class ComboEngine {
     final ids = _bufferedIds();
     for (final combo in _timers.keys) {
       if (combo.keyIds.length <= ids.length) continue;
-      if (!combo.keyIds.containsAll(ids)) continue;
+      if (!_hasSlots(combo, ids)) continue;
       if (_isUsable(combo)) return true;
     }
     return false;
@@ -283,7 +311,7 @@ class ComboEngine {
 
   void _armTimers(String slotId) {
     for (final combo in _runtime.keymap.combos) {
-      if (!combo.keyIds.contains(slotId)) continue;
+      if (!_hasSlots(combo, {slotId})) continue;
       if (!_isUsable(combo)) continue;
       _timers[combo] = Timer(combo.timeout, () => _onTimeout(combo));
     }
@@ -292,7 +320,7 @@ class ComboEngine {
   void _pruneTimers() {
     final ids = _bufferedIds();
     _timers.removeWhere((combo, timer) {
-      if (combo.keyIds.containsAll(ids) && _isUsable(combo)) return false;
+      if (_hasSlots(combo, ids) && _isUsable(combo)) return false;
       timer.cancel();
       return true;
     });

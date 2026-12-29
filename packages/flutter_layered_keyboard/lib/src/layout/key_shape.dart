@@ -43,8 +43,8 @@ sealed class KeyShape {
   /// Each vertex runs from (0, 0) at the cell's top-left to (1, 1) at its
   /// bottom-right, in order, forming one simple (non-self-intersecting)
   /// polygon; concave shapes such as an L-shaped ISO Enter are welcome.
-  /// `KeyboardLayout.validate` checks the fractions, and resolving a layout
-  /// fails for a slot whose outline spacing would collapse the polygon.
+  /// `KeyboardLayout.validate` checks the fractions. In a cell too small for
+  /// the key spacing the polygon takes the spacing that fits.
   ///
   /// A polygon key's keycap is its whole cell: its painted outline is the
   /// polygon inset by half the key spacing on every edge (see

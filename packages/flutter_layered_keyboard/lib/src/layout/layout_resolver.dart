@@ -866,39 +866,39 @@ class _LayoutResolver {
   /// polygon spacing is that spacing too.
   double get _outlineInset => math.max(0.0, _metrics.keyGap.width) / 2;
 
-  void _placeKey(KeySlot slot, Rect hitBounds) {
+  /// Places the key of [slot] in [hitBounds].
+  ///
+  /// [outlineInset] is the spacing of a shape that is spaced along its outline,
+  /// when the caller knows what fits.
+  void _placeKey(KeySlot slot, Rect hitBounds, {double? outlineInset}) {
     final shape = slot.shape;
     final usesOutline = shape?.usesOutlineSpacing ?? false;
-    final inset = usesOutline ? _outlineInset : 0.0;
+    final double inset;
+    if (!usesOutline) {
+      inset = 0;
+    } else if (outlineInset != null) {
+      inset = outlineInset;
+    } else {
+      final points = switch (shape) {
+        PolygonKeyShape(:final vertices) => polygonPointsIn(
+          hitBounds,
+          vertices,
+        ),
+        RegularPolygonKeyShape() => shape.pointsIn(hitBounds),
+        _ => null,
+      };
+      inset = points == null
+          ? _outlineInset
+          : fittingInset(
+              _outlineInset,
+              (inset) => insetPolygonIsValid(points, inset),
+            );
+    }
     // An outline-spaced shape keeps its whole cell: the spacing moves each
     // edge of the outline inward instead of insetting the rectangle.
     final keycap = usesOutline
         ? hitBounds
         : _keycapInset(hitBounds).deflateRect(hitBounds);
-    if (usesOutline && inset > 0 && shape is PolygonKeyShape) {
-      final points = polygonPointsIn(hitBounds, shape.vertices);
-      if (!insetPolygonIsValid(points, inset)) {
-        throw ArgumentError.value(
-          slot.id,
-          'layout "${_layout.id}"',
-          'Key "${slot.id}": its polygon collapses at a key spacing of '
-              '${_metrics.keyGap.width} in a ${hitBounds.width} by '
-              '${hitBounds.height} cell',
-        );
-      }
-    }
-    if (usesOutline && inset > 0 && shape is RegularPolygonKeyShape) {
-      final points = shape.pointsIn(hitBounds);
-      if (!insetPolygonIsValid(points, inset)) {
-        throw ArgumentError.value(
-          slot.id,
-          'layout "${_layout.id}"',
-          'Key "${slot.id}": its polygon collapses at a key spacing of '
-              '${_metrics.keyGap.width} in a ${hitBounds.width} by '
-              '${hitBounds.height} cell',
-        );
-      }
-    }
     final Rect? shapeBounds = shape == null
         ? null
         : usesOutline
@@ -1044,7 +1044,24 @@ class _LayoutResolver {
         : shape.pathFor(fitted);
     final innerRadius = group.centerRadius * inscribedRadiusIn(shape, fitted);
     final sweep = 360 / group.sectorIds.length;
-    final inset = _outlineInset;
+    final centerId = group.centerId;
+    Path slicePath(int index, double inset) => sliceOutlinePath(
+      plateShape: shape,
+      rect: fitted,
+      startDegrees: group.startAngle + index * sweep,
+      sweepDegrees: sweep,
+      innerRadius: innerRadius,
+      inset: inset,
+      cornerRadius: _metrics.keyCornerRadius,
+    );
+    final inset = fittingInset(_outlineInset, (inset) {
+      if (centerId != null && innerRadius <= inset) return false;
+      for (var i = 0; i < group.sectorIds.length; i++) {
+        final bounds = slicePath(i, inset).getBounds();
+        if (bounds.width <= 0 || bounds.height <= 0) return false;
+      }
+      return true;
+    });
     final dividers = <(Offset, Offset)>[];
     for (var i = 0; i < group.sectorIds.length; i++) {
       final id = group.sectorIds[i];
@@ -1056,45 +1073,19 @@ class _LayoutResolver {
         sweepDegrees: sweep,
         innerRadius: innerRadius,
       );
-      if (points.length < 3) {
-        throw ArgumentError.value(
-          id,
-          'layout "${_layout.id}"',
-          'Key group "${group.id}" sector "$id" collapses: its slice has '
-              'no area in the fitted frame',
+      final bbox = points.length < 3 ? null : _polygonBounds(points);
+      if (bbox == null || bbox.width <= 0 || bbox.height <= 0) {
+        // The frame is too small for a slice with an area.
+        _placeKey(
+          KeySlot(id),
+          Rect.fromCenter(center: fitted.center, width: 0, height: 0),
         );
-      }
-      final bbox = _polygonBounds(points);
-      if (bbox.width <= 0 || bbox.height <= 0) {
-        throw ArgumentError.value(
-          id,
-          'layout "${_layout.id}"',
-          'Key group "${group.id}" sector "$id" collapses: its slice has '
-              'no area in the fitted frame',
-        );
+        _geometry[id] = _geometry[id]!.withGroupId(group.id);
+        continue;
       }
       // The slice is spaced along its outline like a polygon key: its
       // shape rebuilds the plate from the slice's box and insets the
       // intersected slice by half the key spacing on every edge.
-      final probe = sliceOutlinePath(
-        plateShape: shape,
-        rect: fitted,
-        startDegrees: start,
-        sweepDegrees: sweep,
-        innerRadius: innerRadius,
-        inset: inset,
-        cornerRadius: _metrics.keyCornerRadius,
-      );
-      final probeBounds = probe.getBounds();
-      if (probeBounds.width <= 0 || probeBounds.height <= 0) {
-        throw ArgumentError.value(
-          id,
-          'layout "${_layout.id}"',
-          'Key group "${group.id}" sector "$id" collapses at a key '
-              'spacing of ${_metrics.keyGap.width} in a ${fitted.width} '
-              'by ${fitted.height} frame',
-        );
-      }
       final plateFraction = Rect.fromLTWH(
         (bbox.left - fitted.left) / fitted.width,
         (bbox.top - fitted.top) / fitted.height,
@@ -1124,7 +1115,7 @@ class _LayoutResolver {
           cornerRadius: _metrics.keyCornerRadius,
         );
       });
-      _placeKey(KeySlot(id, shape: sliceShape), bbox);
+      _placeKey(KeySlot(id, shape: sliceShape), bbox, outlineInset: inset);
       _geometry[id] = _geometry[id]!.withGroupId(group.id);
       final outer = outlinePointAlongRay(shape, fitted, start);
       if (outer != null) {
@@ -1139,24 +1130,7 @@ class _LayoutResolver {
         }
       }
     }
-    final centerId = group.centerId;
     if (centerId != null) {
-      if (innerRadius <= 0) {
-        throw ArgumentError.value(
-          centerId,
-          'layout "${_layout.id}"',
-          'Key group "${group.id}" centre member "$centerId" collapses: '
-              'its centre radius is zero',
-        );
-      }
-      if (innerRadius <= inset) {
-        throw ArgumentError.value(
-          centerId,
-          'layout "${_layout.id}"',
-          'Key group "${group.id}" centre member "$centerId" collapses '
-              'at a key spacing of ${_metrics.keyGap.width}',
-        );
-      }
       final side = innerRadius * 2;
       final bbox = Rect.fromCenter(
         center: fitted.center,
@@ -1177,7 +1151,7 @@ class _LayoutResolver {
             ),
         ], _metrics.keyCornerRadius);
       });
-      _placeKey(KeySlot(centerId, shape: discShape), bbox);
+      _placeKey(KeySlot(centerId, shape: discShape), bbox, outlineInset: inset);
       _geometry[centerId] = _geometry[centerId]!.withGroupId(group.id);
     }
     final angularMembers = [

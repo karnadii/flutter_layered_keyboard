@@ -172,6 +172,14 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   only the part before the cursor. It adds no space before a comma or where a
   space follows, and the cursor moves behind that space.
 
+- **A `KeyCombo` that names a key no layer has is rejected** when the keymap is
+  used. Such a combo never fired. A name is a slot id, a `fallThroughId` or the
+  character a key types, so `{'f', 'j'}` works on a `KeyboardLayer.rows` now.
+
+- **A `KeyGroupNode.partitioned` with a `centerId` needs a `centerRadius` above
+  0,** which `KeyboardLayout.validate` checks. It failed later, when the
+  keyboard was laid out.
+
 Added and fixed:
 
 - A finger that drifts while it stays on its key still types. It typed nothing
@@ -219,6 +227,9 @@ Added and fixed:
 - A joystick with `isSelfCentering: false` comes back at once after a push past
   its rim.
 - A rotary encoder presses no key after the app was paused.
+- A keyboard with polygon keys or a D-pad can be laid out at any size. A split
+  view that got narrow, or an opening animation from zero, threw. Keys too small
+  for the key spacing take what fits, like rectangular ones.
 - Setting `keymap` tells the listeners once, when layers, Shift and panels are
   all new. Some heard about it with the layers of the old one.
 - A key listener may dispose the controller. `tapBinding` and every setter do

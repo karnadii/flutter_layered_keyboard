@@ -13,6 +13,7 @@ import '../layout/layout_node.dart';
 import 'conditional_layer.dart';
 import 'key_binding.dart';
 import 'key_combo.dart';
+import 'key_names.dart';
 import 'keyboard_action.dart';
 import 'keyboard_layer.dart';
 import 'keyboard_sensor.dart';
@@ -665,6 +666,18 @@ final class Keymap {
     if (shifted != null) _validateBehaviorActions('combo', label, shifted);
     for (final alternate in combo.binding.alternates) {
       _validateBehaviorActions('combo', label, alternate.action);
+    }
+    for (final name in combo.keyIds) {
+      final isKey =
+          layers.any((layer) => slotOfKeyNamed(name, layer.bindings) != null) ||
+          layouts.any((layout) => layout.keyIds.contains(name));
+      if (isKey) continue;
+      throw ArgumentError.value(
+        name,
+        'Keymap "${this.name}"',
+        'KeyCombo "$label" names a key that no layer has. Name it by its slot '
+            'id, its fallThroughId or the character it types',
+      );
     }
   }
 

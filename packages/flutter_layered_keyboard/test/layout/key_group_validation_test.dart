@@ -432,6 +432,7 @@ void main() {
           id: 'p',
           sectorIds: ['a', 'b'],
           centerId: 'a',
+          centerRadius: 0.3,
         ),
         'Duplicate key id "a"',
       );
@@ -526,50 +527,35 @@ void main() {
       );
     });
 
-    test('a slice that collapses at the spacing is reported on resolve', () {
+    test('slices too small for the spacing take what fits', () {
       final layout = const KeyboardLayout(
         'test',
         KeyGroupNode.partitioned(
           id: 'p',
           sectorIds: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'],
+          centerId: 'i',
+          centerRadius: 0.2,
         ),
       );
-      expect(
-        () => resolveLayoutFully(
-          layout,
-          const LayoutMetrics(
-            width: 100,
-            unitHeight: 100,
-            keyGap: Size(60, 60),
-          ),
-        ),
-        throwsA(
-          isA<ArgumentError>().having(
-            (error) => error.message,
-            'message',
-            contains('collapses'),
-          ),
-        ),
+      final resolved = resolveLayoutFully(
+        layout,
+        const LayoutMetrics(width: 100, unitHeight: 100, keyGap: Size(60, 60)),
       );
+      expect(resolved.geometry, hasLength(9));
+      for (final key in resolved.geometry.values) {
+        expect(key.outlineInset, inExclusiveRange(0, 30));
+        expect(key.outlinePath.getBounds().isEmpty, isFalse);
+      }
     });
 
-    test('a centre member with no centre radius collapses on resolve', () {
-      final layout = const KeyboardLayout(
-        'test',
-        KeyGroupNode.partitioned(id: 'p', sectorIds: ['a', 'b'], centerId: 'c'),
-      );
-      expect(
-        () => resolveLayoutFully(
-          layout,
-          const LayoutMetrics(width: 100, unitHeight: 100),
+    test('a centre member needs a centre radius', () {
+      expectInvalid(
+        const KeyGroupNode.partitioned(
+          id: 'p',
+          sectorIds: ['a', 'b'],
+          centerId: 'c',
         ),
-        throwsA(
-          isA<ArgumentError>().having(
-            (error) => error.message,
-            'message',
-            contains('collapses'),
-          ),
-        ),
+        'needs a centre radius above 0',
       );
     });
   });
