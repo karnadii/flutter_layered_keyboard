@@ -114,7 +114,11 @@ void main() {
         FakeDeviceOutput(
           hasGamepad: true,
           auxiliaryAxes: {
-            AuxiliaryAxis.twist: (min: -1.0, max: 1.0, restingValue: 0.0),
+            AuxiliaryAxis.twist: const AuxiliaryAxisRange(
+              min: -1.0,
+              max: 1.0,
+              restingValue: 0.0,
+            ),
           },
         ),
       );

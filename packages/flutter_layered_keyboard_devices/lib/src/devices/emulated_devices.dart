@@ -5,13 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart'
     show
         AuxiliaryAxis,
+        AuxiliaryAxisRange,
         DeviceOutput,
         DPadDirection,
         GamepadAxis,
         GamepadButton,
-        TargetKeyboardLayout,
         KeyboardLeds,
-        MouseButton;
+        MouseButton,
+        TargetKeyboardLayout,
+        TouchpadContactDetails;
 
 import 'emulated_device_event.dart';
 import 'emulated_gamepad.dart';
@@ -403,14 +405,9 @@ class EmulatedDevices {
     }
   }
 
-  void _touchDown(
-    EmulatedInputSource source,
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) {
+  void _touchDown(EmulatedInputSource source, TouchpadContactDetails contact) {
+    final TouchpadContactDetails(:pointerId, :x, :y, :pressure, :radius) =
+        contact;
     final touchpad = _requireTouchpad();
     if (!x.isFinite || !y.isFinite) return;
     final existing = source._touchSlots[pointerId];
@@ -434,14 +431,9 @@ class EmulatedDevices {
     source._touchSlots[pointerId] = slot;
   }
 
-  void _touchMove(
-    EmulatedInputSource source,
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) {
+  void _touchMove(EmulatedInputSource source, TouchpadContactDetails contact) {
+    final TouchpadContactDetails(:pointerId, :x, :y, :pressure, :radius) =
+        contact;
     final touchpad = _requireTouchpad();
     if (!x.isFinite || !y.isFinite) return;
     final slot = source._touchSlots[pointerId];
@@ -745,12 +737,10 @@ final class EmulatedInputSource extends DeviceOutput {
   bool get hasTouchpad => _devices._touchpad != null;
 
   @override
-  ({double min, double max, double restingValue})? auxiliaryAxis(
-    AuxiliaryAxis axis,
-  ) {
+  AuxiliaryAxisRange? auxiliaryAxis(AuxiliaryAxis axis) {
     final config = _devices._gamepad?.config.auxiliaryAxes[axis];
     if (config == null) return null;
-    return (
+    return AuxiliaryAxisRange(
       min: config.min,
       max: config.max,
       restingValue: config.restingValue,
@@ -903,51 +893,25 @@ final class EmulatedInputSource extends DeviceOutput {
     _devices._releaseDPad(this, direction);
   }
 
-  /// Starts a touchpad contact for [pointerId].
+  /// Starts a touchpad contact.
   ///
-  /// [x] and [y] are normalised from 0 to 1 and clamped. A contact beyond the
-  /// touchpad's maximum is ignored. Calling it again for a pointer that is
-  /// already down moves it.
+  /// Its position is clamped to the touchpad. A contact beyond the touchpad's
+  /// maximum is ignored. Calling it again for a pointer that is already down
+  /// moves it.
   @override
-  void touchDown(
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) {
+  void touchDown(TouchpadContactDetails contact) {
     if (!_isActive) return;
-    _devices._touchDown(
-      this,
-      pointerId,
-      x: x,
-      y: y,
-      pressure: pressure,
-      radius: radius,
-    );
+    _devices._touchDown(this, contact);
   }
 
-  /// Moves the contact of [pointerId].
+  /// Moves a touchpad contact.
   ///
-  /// Omitted [pressure] and [radius] keep their previous value. An unknown
-  /// pointer does nothing.
+  /// A null pressure or radius keeps the previous value. An unknown pointer does
+  /// nothing.
   @override
-  void touchMove(
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) {
+  void touchMove(TouchpadContactDetails contact) {
     if (!_isActive) return;
-    _devices._touchMove(
-      this,
-      pointerId,
-      x: x,
-      y: y,
-      pressure: pressure,
-      radius: radius,
-    );
+    _devices._touchMove(this, contact);
   }
 
   /// Lifts the contact of [pointerId] with a lift frame.

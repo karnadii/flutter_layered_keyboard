@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const layout = TargetKeyboardLayout.us;
 
-  TargetKeyStroke? stroke(String character) => layout.strokeFor(character);
+  TargetKeyStroke? stroke(String character) =>
+      layout.strokesFor(character)?.single;
 
   test('types letters in either case with the right Shift', () {
     expect(stroke('a'), const TargetKeyStroke(PhysicalKeyboardKey.keyA));

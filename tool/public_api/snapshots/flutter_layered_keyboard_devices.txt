@@ -56,7 +56,7 @@ class EmulatedGamepadState
   final double rightTrigger
 
 final class EmulatedInputSource extends DeviceOutput
-  ({double max, double min, double restingValue})? auxiliaryAxis(AuxiliaryAxis axis)
+  AuxiliaryAxisRange? auxiliaryAxis(AuxiliaryAxis axis)
   TargetKeyboardLayout? get targetLayout
   ValueListenable<KeyboardLeds?> get keyboardLeds
   bool get hasGamepad
@@ -82,8 +82,8 @@ final class EmulatedInputSource extends DeviceOutput
   void setRightTrigger(double value)
   void setTouchpadButton(bool isPressed)
   void touchCancel(int pointerId)
-  void touchDown(int pointerId, {double? pressure, double? radius, required double x, required double y})
-  void touchMove(int pointerId, {double? pressure, double? radius, required double x, required double y})
+  void touchDown(TouchpadContactDetails contact)
+  void touchMove(TouchpadContactDetails contact)
   void touchUp(int pointerId)
 
 final class EmulatedKeyEvent extends EmulatedDeviceEvent

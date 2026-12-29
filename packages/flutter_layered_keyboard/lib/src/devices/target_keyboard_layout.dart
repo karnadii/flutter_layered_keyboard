@@ -1,12 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// The physical key, and whether Shift is down with it, that types one
-/// character on a host.
+/// One key press on a target: a physical key, and which modifiers are down
+/// with it.
 @immutable
 final class TargetKeyStroke {
-  /// Creates a stroke of [key], with Shift down when [isShifted].
-  const TargetKeyStroke(this.key, {this.isShifted = false});
+  /// Creates a stroke of [key], with Shift down when [isShifted] and AltGr
+  /// when [isAltGr].
+  const TargetKeyStroke(
+    this.key, {
+    this.isShifted = false,
+    this.isAltGr = false,
+  });
 
   /// The key to press.
   final PhysicalKeyboardKey key;
@@ -14,20 +19,24 @@ final class TargetKeyStroke {
   /// Whether Shift is held while [key] is pressed.
   final bool isShifted;
 
+  /// Whether AltGr, the right Alt key, is held while [key] is pressed.
+  final bool isAltGr;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is TargetKeyStroke &&
           other.key == key &&
-          other.isShifted == isShifted;
+          other.isShifted == isShifted &&
+          other.isAltGr == isAltGr;
 
   @override
-  int get hashCode => Object.hash(key, isShifted);
+  int get hashCode => Object.hash(key, isShifted, isAltGr);
 
   @override
   String toString() =>
       'TargetKeyStroke(${key.usbHidUsage.toRadixString(16)}'
-      '${isShifted ? ', shifted' : ''})';
+      '${isShifted ? ', shifted' : ''}${isAltGr ? ', AltGr' : ''})';
 }
 
 /// The keyboard layout a target is set to.
@@ -39,9 +48,29 @@ final class TargetKeyStroke {
 /// on the text output, since a guess would type the wrong text on any other
 /// layout.
 ///
-/// Implement it for another layout. A character that needs more than Shift,
-/// such as one behind AltGr, is one the layout cannot type yet.
-abstract interface class TargetKeyboardLayout {
+/// Extend it for another layout. A character may take several strokes, as one
+/// behind a dead key does:
+///
+/// ```dart
+/// final class GermanLayout extends TargetKeyboardLayout {
+///   const GermanLayout();
+///
+///   @override
+///   List<TargetKeyStroke>? strokesFor(String character) => switch (character) {
+///     '@' => const [TargetKeyStroke(PhysicalKeyboardKey.keyQ, isAltGr: true)],
+///     'ê' => const [
+///       TargetKeyStroke(PhysicalKeyboardKey.backquote),
+///       TargetKeyStroke(PhysicalKeyboardKey.keyE),
+///     ],
+///     // ...
+///     _ => null,
+///   };
+/// }
+/// ```
+abstract base class TargetKeyboardLayout {
+  /// Creates a layout.
+  const TargetKeyboardLayout();
+
   /// A target set to the US QWERTY layout.
   ///
   /// It types the printable ASCII characters, space, Enter for a line break and
@@ -49,12 +78,16 @@ abstract interface class TargetKeyboardLayout {
   /// it.
   static const TargetKeyboardLayout us = _UsTargetKeyboardLayout();
 
-  /// The stroke that types [character], one character, or null when no key of
-  /// this layout does.
-  TargetKeyStroke? strokeFor(String character);
+  /// The strokes that type [character] in order, or null when this layout
+  /// can't type it.
+  ///
+  /// [character] is what a reader calls one character, which may be a letter
+  /// with a combining accent. When the layout has no strokes for one made of
+  /// several code points, the keyboard asks for each of them.
+  List<TargetKeyStroke>? strokesFor(String character);
 }
 
-final class _UsTargetKeyboardLayout implements TargetKeyboardLayout {
+final class _UsTargetKeyboardLayout extends TargetKeyboardLayout {
   const _UsTargetKeyboardLayout();
 
   static const _letters = [
@@ -149,5 +182,8 @@ final class _UsTargetKeyboardLayout implements TargetKeyboardLayout {
   }
 
   @override
-  TargetKeyStroke? strokeFor(String character) => _strokes[character];
+  List<TargetKeyStroke>? strokesFor(String character) {
+    final stroke = _strokes[character];
+    return stroke == null ? null : [stroke];
+  }
 }

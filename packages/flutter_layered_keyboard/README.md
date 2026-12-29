@@ -287,7 +287,7 @@ See [`example/lib/extensions/`](https://github.com/karnadii/flutter_layered_keyb
 
 - Works inside your Flutter app only — not a system-wide OS keyboard.
 - Emulated device output stays inside the app; OS-level HID transports (Bluetooth/USB/network) are planned as separate packages.
-- Built-in `TargetKeyboardLayout.us` covers printable US QWERTY ASCII; other target layouts implement `TargetKeyboardLayout`.
+- Built-in `TargetKeyboardLayout.us` covers printable US QWERTY ASCII; for another target, extend `TargetKeyboardLayout`, which can also type through AltGr and dead keys.
 
 ## Roadmap & Examples
 

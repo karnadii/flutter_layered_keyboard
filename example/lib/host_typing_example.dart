@@ -335,7 +335,7 @@ class SimulatedHost extends ChangeNotifier {
       '\n',
       for (var code = 0x20; code < 0x7F; code++) String.fromCharCode(code),
     ])
-      TargetKeyboardLayout.us.strokeFor(character)!: character,
+      TargetKeyboardLayout.us.strokesFor(character)!.single: character,
   };
 
   /// What the computer shows.

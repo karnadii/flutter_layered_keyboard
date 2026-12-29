@@ -1,4 +1,4 @@
-import 'dart:math' show min;
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -396,7 +396,7 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
       popupRect: popupRect,
       topInset: environment.popupTopInset,
       itemCount: items.length,
-      sweepAngle: sensor.sweepAngle,
+      sweepAngle: sensor.sweepAngle * math.pi / 180,
       radius: sensor.radius * scale,
       itemSize: RadialMenuGeometry.itemSizeFor(scale),
     );
@@ -468,7 +468,7 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
       scope.scaleFactor,
     );
     final slotSize = widget.geometry.bounds.size;
-    final side = min(slotSize.width, slotSize.height) / 4;
+    final side = math.min(slotSize.width, slotSize.height) / 4;
     return Stack(
       children: [
         face,

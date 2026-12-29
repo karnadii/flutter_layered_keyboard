@@ -80,6 +80,26 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   returns a function, called as before. `KeyboardTheme`, `KeyboardLanguage` and
   others took `Object?` and threw a `TypeError` for a wrong type.
 
+- **Every angle a host sets is in degrees.** `RadialMenuSensor.sweepAngle` and
+  `DPadSensor.diagonalAngle` were in radians: write `180` for `math.pi` and
+  `30` for `math.pi / 6`. The sweep goes from 15 to 360 and the diagonal from 1
+  to 45, so an old value throws when the keymap is validated. What you read
+  while a finger moves, such as `TouchpadGestureEvent.rotation`, stays in
+  radians.
+
+- **`TargetKeyboardLayout` is a class to extend, and a character may take
+  several strokes.** `strokeFor` is now `strokesFor` and returns a list:
+  `[stroke]` for what you returned before, null for a character the layout can't
+  type. `TargetKeyStroke` has `isAltGr`, so a layout can type what is behind
+  AltGr or a dead key. On the US layout read `strokesFor(character)?.single`.
+
+- **`DeviceOutput.auxiliaryAxis` returns an `AuxiliaryAxisRange`** in place of a
+  record, with the same `min`, `max` and `restingValue`.
+
+- **`DeviceOutput.touchDown` and `touchMove` take a `TouchpadContactDetails`**
+  with the `pointerId`, `x`, `y`, `pressure` and `radius` they had as
+  parameters.
+
 ## 0.7.0-dev.1
 
 Breaking changes since 0.6.0-dev.1, with what to do about each:

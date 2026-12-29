@@ -199,7 +199,12 @@ void main() {
       expect(() => bareSource.setLeftStick(0, 0), throwsStateError);
       expect(() => bareSource.setLeftTrigger(0), throwsStateError);
       expect(() => bareSource.pressDPad(DPadDirection.up), throwsStateError);
-      expect(() => bareSource.touchDown(1, x: 0, y: 0), throwsStateError);
+      expect(
+        () => bareSource.touchDown(
+          const TouchpadContactDetails(pointerId: 1, x: 0, y: 0),
+        ),
+        throwsStateError,
+      );
       expect(() => bareSource.setTouchpadButton(true), throwsStateError);
 
       expect(bare.keyboard, isNotNull);
@@ -229,7 +234,9 @@ void main() {
       source.pressKey(PhysicalKeyboardKey.keyA);
       source.pressMouseButton(MouseButton.left);
       source.pressGamepadButton(GamepadButton.south);
-      source.touchDown(1, x: 0.5, y: 0.5);
+      source.touchDown(
+        const TouchpadContactDetails(pointerId: 1, x: 0.5, y: 0.5),
+      );
       events.clear();
 
       var disposedInListener = false;

@@ -247,8 +247,8 @@ Set<PhysicalKeyboardKey> _candidatesOf(
   }
   if (found.isEmpty) {
     for (final label in labels) {
-      final stroke = TargetKeyboardLayout.us.strokeFor(label);
-      if (stroke != null) found.add(stroke.key);
+      final strokes = TargetKeyboardLayout.us.strokesFor(label);
+      if (strokes != null) found.add(strokes.single.key);
     }
   }
   if (found.isEmpty && labels.isEmpty && isBlank && key.width >= 4) {

@@ -8,6 +8,87 @@ import 'target_keyboard_layout.dart';
 import 'keyboard_leds.dart';
 import 'mouse_button.dart';
 
+/// The range of an auxiliary axis of a [DeviceOutput].
+@immutable
+final class AuxiliaryAxisRange {
+  /// Creates a range from [min] to [max] that rests at [restingValue].
+  const AuxiliaryAxisRange({
+    required this.min,
+    required this.max,
+    required this.restingValue,
+  });
+
+  /// The lowest device value.
+  final double min;
+
+  /// The highest device value.
+  final double max;
+
+  /// The value the axis has while nothing holds it.
+  final double restingValue;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AuxiliaryAxisRange &&
+      other.min == min &&
+      other.max == max &&
+      other.restingValue == restingValue;
+
+  @override
+  int get hashCode => Object.hash(min, max, restingValue);
+
+  @override
+  String toString() =>
+      'AuxiliaryAxisRange($min to $max, restingValue: $restingValue)';
+}
+
+/// A finger on the touchpad of a [DeviceOutput].
+@immutable
+final class TouchpadContactDetails {
+  /// Creates the details of the contact of [pointerId] at [x] and [y].
+  const TouchpadContactDetails({
+    required this.pointerId,
+    required this.x,
+    required this.y,
+    this.pressure,
+    this.radius,
+  });
+
+  /// Names the contact until it lifts.
+  final int pointerId;
+
+  /// The position across the touchpad, from 0 at the left to 1.
+  final double x;
+
+  /// The position down the touchpad, from 0 at the top to 1.
+  final double y;
+
+  /// How hard the finger presses, from 0 to 1, or null when the digitizer
+  /// doesn't say.
+  final double? pressure;
+
+  /// The size of the contact, from 0 to 1, or null when the digitizer doesn't
+  /// say.
+  final double? radius;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TouchpadContactDetails &&
+      other.pointerId == pointerId &&
+      other.x == x &&
+      other.y == y &&
+      other.pressure == pressure &&
+      other.radius == radius;
+
+  @override
+  int get hashCode => Object.hash(pointerId, x, y, pressure, radius);
+
+  @override
+  String toString() =>
+      'TouchpadContactDetails($pointerId at $x, $y, pressure: $pressure, '
+      'radius: $radius)';
+}
+
 /// Where the keyboard's device actions and sensors send their output.
 ///
 /// A controller sends every device press, axis and touch here, and reads
@@ -20,6 +101,9 @@ import 'mouse_button.dart';
 /// sink for one kind of device — say, an RC car over a gamepad — overrides
 /// just the gamepad methods. A custom action whose `isDeviceAction` is
 /// true also arrives here, through [handleCustomAction].
+///
+/// A minor release may add methods, each with a default like these. An output
+/// that wraps another one and passes everything on has to pass those on too.
 abstract base class DeviceOutput {
   /// Creates a device output that drives nothing.
   const DeviceOutput();
@@ -49,14 +133,11 @@ abstract base class DeviceOutput {
   /// Whether this output has a touchpad.
   bool get hasTouchpad => false;
 
-  /// The range of [axis]: its lowest and highest device values and the
-  /// value it rests at, or null when this output has no such axis.
+  /// The range of [axis], or null when this output has no such axis.
   ///
   /// A sensor maps the value it holds onto the axis through the range, so a
   /// centred stick gives the resting value and a full lean an extreme.
-  ({double min, double max, double restingValue})? auxiliaryAxis(
-    AuxiliaryAxis axis,
-  ) => null;
+  AuxiliaryAxisRange? auxiliaryAxis(AuxiliaryAxis axis) => null;
 
   /// Presses [key].
   void pressKey(PhysicalKeyboardKey key) {}
@@ -114,28 +195,13 @@ abstract base class DeviceOutput {
   /// Releases one press of a D-pad cardinal.
   void releaseDPad(DPadDirection direction) {}
 
-  /// Starts a touchpad contact for [pointerId].
-  ///
-  /// [x] and [y] are normalised from 0 to 1. [pressure] and [radius] are
-  /// optional, as on a digitizer that reports them.
-  void touchDown(
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) {}
+  /// Starts a touchpad contact.
+  void touchDown(TouchpadContactDetails contact) {}
 
-  /// Moves the contact of [pointerId].
+  /// Moves a touchpad contact.
   ///
-  /// Omitted [pressure] and [radius] keep their previous value.
-  void touchMove(
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) {}
+  /// A null pressure or radius keeps the previous value.
+  void touchMove(TouchpadContactDetails contact) {}
 
   /// Lifts the contact of [pointerId].
   void touchUp(int pointerId) {}

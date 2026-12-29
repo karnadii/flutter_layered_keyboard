@@ -33,7 +33,7 @@ class _Host {
     final isShifted = _held.contains(PhysicalKeyboardKey.shiftLeft);
     for (var code = 0x20; code < 0x7F; code++) {
       final character = String.fromCharCode(code);
-      if (TargetKeyboardLayout.us.strokeFor(character) !=
+      if (TargetKeyboardLayout.us.strokesFor(character)?.single !=
           TargetKeyStroke(key, isShifted: isShifted)) {
         continue;
       }

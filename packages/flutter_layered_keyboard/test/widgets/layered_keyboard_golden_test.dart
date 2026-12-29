@@ -1072,7 +1072,11 @@ void main() {
       hasHorizontalWheel: true,
       hasGamepad: true,
       auxiliaryAxes: {
-        AuxiliaryAxis.throttle: (min: 0.0, max: 1.0, restingValue: 0.0),
+        AuxiliaryAxis.throttle: const AuxiliaryAxisRange(
+          min: 0.0,
+          max: 1.0,
+          restingValue: 0.0,
+        ),
       },
     );
     addTearDown(devices.dispose);
