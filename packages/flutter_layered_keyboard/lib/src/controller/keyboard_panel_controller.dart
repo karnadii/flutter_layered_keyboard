@@ -171,10 +171,6 @@ final class KeyboardPanelController extends ChangeNotifier {
   @internal
   bool popSilent() => _pop();
 
-  /// Replaces the top panel without telling listeners.
-  @internal
-  bool replaceTopSilent(String panelId) => _replaceTop(panelId);
-
   /// Clears the stack without telling listeners.
   @internal
   bool clearSilent() => _clear();

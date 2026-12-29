@@ -58,11 +58,13 @@ final class LayeredKeyboardController extends ChangeNotifier {
     KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
     KeyboardClock? clock,
   }) {
-    _panels = KeyboardPanelController.internal(onChanged: notifyListeners);
+    _panels = KeyboardPanelController.internal(
+      onChanged: () => _runtime.notifyPanelsChanged(),
+    );
     _runtime = KeyboardRuntime(
       this,
       panels: _panels,
-      notify: notifyListeners,
+      notifyListeners: notifyListeners,
       keymap: keymap,
       deviceOutput: deviceOutput,
       output: output,

@@ -140,6 +140,15 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   lift.** It gave a small letter, and its lift counted as a tap that turned
   Shift on. Caps Lock that was on before stays on.
 
+- **A listener that throws no longer throws out of the key press.** The error
+  goes to `FlutterError.onError`, as with a `ChangeNotifier`, and the other
+  listeners and the key carry on. A test that expects it reads
+  `tester.takeException()`.
+
+- **Setting `keymap` while a key with a `ModMorphBehavior` is held turns Shift
+  and modifiers off,** as it does for any other key. The behavior turned them
+  on again.
+
 Added and fixed:
 
 - A finger that drifts while it stays on its key still types. It typed nothing
@@ -153,6 +162,17 @@ Added and fixed:
   held.
 - A modifier held with a hold-tap key stays on for every key pressed under it,
   not only for the first.
+- A field with `TextCapitalization.characters` gets capitals only. Every second
+  letter was a small one. A listener that calls `setShift(true)` during a tap
+  gets it for the next key too.
+- `attachTarget` sets automatic Shift also when the app clears or fills the
+  field and when the cursor moves.
+- `controller.panels` tells its listeners about panels that a key opens or
+  closes.
+- Setting `keymap` tells the listeners once, when layers, Shift and panels are
+  all new. Some heard about it with the layers of the old one.
+- A key listener may dispose the controller. `tapBinding` and every setter do
+  nothing after that, and `dispose` no longer notifies while it runs.
 - `KeyboardFeedbackEvent.isModifierKey` says whether the key is a Shift, Caps
   Lock, modifier or layer key, for a feedback that answers those differently.
 - `KeyboardHapticFeedback` answers a one-shot modifier with `modifierPress`, as
