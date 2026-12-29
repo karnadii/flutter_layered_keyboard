@@ -231,8 +231,8 @@ class _TypingExampleState extends State<TypingExample>
   bool _useVibrationPackage = false;
   KeyboardVibrationMode _vibrationMode = KeyboardVibrationMode.followSystem;
   double _vibrationStrength = 0.5;
-  late final Future<VibrationCapabilities> _capabilities =
-      VibrationCapabilities.load();
+  late final Future<KeyboardVibrationCapabilities> _capabilities =
+      KeyboardVibrationCapabilities.load();
 
   /// The feedback the switches ask for: the core's system haptics, or
   /// the companion package's pulses with their own mode and strength.
@@ -688,7 +688,7 @@ class _TypingExampleState extends State<TypingExample>
                     'intensity on iOS.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  FutureBuilder<VibrationCapabilities>(
+                  FutureBuilder<KeyboardVibrationCapabilities>(
                     future: _capabilities,
                     builder: (context, snapshot) {
                       final capabilities = snapshot.data;

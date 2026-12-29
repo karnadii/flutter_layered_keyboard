@@ -108,6 +108,31 @@ void main() {
       );
     });
 
+    test('a one-shot modifier is a modifier key', () {
+      KeyboardFeedbackEvent press(KeyboardAction action) =>
+          KeyboardFeedbackEvent(
+            KeyboardFeedbackType.press,
+            key: KeyBinding(action: action),
+          );
+      const haptics = KeyboardHapticFeedback();
+      for (final action in const [
+        KeyboardAction.shift(),
+        KeyboardAction.capsLock(),
+        KeyboardAction.modifier(ModifierType.ctrl),
+        KeyboardAction.oneShotModifier(ModifierType.ctrl),
+        KeyboardAction.layerTo('a'),
+        KeyboardAction.layerSticky('a'),
+      ]) {
+        expect(press(action).isModifierKey, isTrue, reason: '$action');
+        expect(haptics.hapticFor(press(action)), haptics.modifierPress);
+      }
+      expect(press(const KeyboardAction.character('a')).isModifierKey, isFalse);
+      expect(
+        const KeyboardFeedbackEvent(KeyboardFeedbackType.press).isModifierKey,
+        isFalse,
+      );
+    });
+
     test('the key pulse is medium on Android and light on iOS', () async {
       Future<List<String>> keyCallsOn(TargetPlatform platform) {
         debugDefaultTargetPlatformOverride = platform;

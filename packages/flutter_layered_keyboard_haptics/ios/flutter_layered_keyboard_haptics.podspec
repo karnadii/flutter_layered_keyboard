@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'flutter_layered_keyboard_haptics'
-  s.version          = '0.1.0-dev.3'
+  s.version          = '0.2.0-dev.1'
   s.summary          = 'Haptic pulses for flutter_layered_keyboard with their own switch and strength.'
   s.description      = <<-DESC
 Haptic pulses for flutter_layered_keyboard with their own switch and
@@ -12,7 +12,7 @@ strength, on Android and iOS.
   s.source           = { :path => '.' }
   s.source_files = 'flutter_layered_keyboard_haptics/Sources/flutter_layered_keyboard_haptics/**/*'
   s.dependency 'Flutter'
-  s.platform = :ios, '15.0'
+  s.platform = :ios, '13.0'
 
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }
   s.swift_version = '5.0'

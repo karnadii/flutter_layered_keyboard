@@ -1,17 +1,6 @@
-# flutter_layered_keyboard_haptics_example
+# Haptics example
 
-Demonstrates how to use the flutter_layered_keyboard_haptics plugin.
+Pick a mode, slide the strength, read what the phone can do, and type.
 
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+To feel what the modes do, turn off touch vibration in the phone's sound
+settings and compare **Follow system** with **Always**.

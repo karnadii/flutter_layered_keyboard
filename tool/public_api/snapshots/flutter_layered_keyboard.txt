@@ -926,6 +926,7 @@ abstract interface class KeyboardFeedback
 
 final class KeyboardFeedbackEvent
   KeyboardFeedbackEvent Function({int count, bool isObscured, KeyBinding? key, KeyboardSensor? sensor, String? sensorId, KeyboardFeedbackType type}) get copyWith
+  bool get isModifierKey
   const new(KeyboardFeedbackType type, {KeyBinding? key, KeyboardSensor? sensor, String? sensorId, bool isObscured = false, int count = 1})
   final KeyBinding? key
   final KeyboardFeedbackType type

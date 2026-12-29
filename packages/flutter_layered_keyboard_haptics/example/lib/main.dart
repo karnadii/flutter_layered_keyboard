@@ -17,16 +17,16 @@ class ExampleApp extends StatefulWidget {
 class _ExampleAppState extends State<ExampleApp> {
   KeyboardVibrationMode _mode = KeyboardVibrationMode.followSystem;
   double _strength = 0.5;
-  late Future<VibrationCapabilities> _capabilities;
+  late Future<KeyboardVibrationCapabilities> _capabilities;
 
   @override
   void initState() {
     super.initState();
-    _capabilities = VibrationCapabilities.load();
+    _capabilities = KeyboardVibrationCapabilities.load();
   }
 
   void _reloadCapabilities() {
-    setState(() => _capabilities = VibrationCapabilities.load());
+    setState(() => _capabilities = KeyboardVibrationCapabilities.load());
   }
 
   @override
@@ -101,7 +101,7 @@ class _ExampleAppState extends State<ExampleApp> {
                 ),
               ],
             ),
-            FutureBuilder<VibrationCapabilities>(
+            FutureBuilder<KeyboardVibrationCapabilities>(
               future: _capabilities,
               builder: (context, snapshot) {
                 final capabilities = snapshot.data;

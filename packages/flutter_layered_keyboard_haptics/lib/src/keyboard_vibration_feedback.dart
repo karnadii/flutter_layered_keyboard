@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// How [KeyboardVibrationFeedback] decides whether a pulse is played.
+///
+/// A minor release may add values: end a `switch` with a default case.
 enum KeyboardVibrationMode {
   /// As the phone's touch vibration setting says. The default.
   followSystem,
@@ -58,7 +60,7 @@ class _Pulse {
 /// a motor cannot play the detents of a fast turn one by one. Other
 /// platforms, and a missing plugin, answer nothing and never throw.
 @immutable
-class KeyboardVibrationFeedback implements KeyboardFeedback {
+final class KeyboardVibrationFeedback implements KeyboardFeedback {
   /// Creates vibration feedback for [mode] at [strength].
   const KeyboardVibrationFeedback({
     this.mode = KeyboardVibrationMode.followSystem,
@@ -114,7 +116,7 @@ class KeyboardVibrationFeedback implements KeyboardFeedback {
     final key = event.key;
     return switch (event.type) {
       KeyboardFeedbackType.press =>
-        key != null && _isModifier(key) ? _strongPulse : _keyPulse,
+        event.isModifierKey ? _strongPulse : _keyPulse,
       KeyboardFeedbackType.longPress => _strongPulse,
       KeyboardFeedbackType.alternateHover => _tickPulse,
       KeyboardFeedbackType.cursorMove => _tickPulse,
@@ -130,26 +132,17 @@ class KeyboardVibrationFeedback implements KeyboardFeedback {
     };
   }
 
-  static bool _isModifier(KeyBinding key) => switch (key.action) {
-    ShiftAction() ||
-    CapsLockAction() ||
-    ModifierAction() ||
-    OneShotModifierAction() ||
-    LayerToAction() ||
-    LayerMomentaryAction() ||
-    LayerToggleAction() ||
-    LayerStickyAction() => true,
-    _ => false,
-  };
-
   @override
   void perform(KeyboardFeedbackEvent event) {
-    if (mode == KeyboardVibrationMode.off || strength == 0) return;
+    // Not a number is silent too: the assert is off in a released app.
+    if (mode == KeyboardVibrationMode.off || !(strength > 0)) return;
     final pulse = _pulseFor(event);
     if (pulse == null) return;
     if (event.type == KeyboardFeedbackType.detent && _isTooSoon()) return;
-    if (defaultTargetPlatform != TargetPlatform.android &&
-        defaultTargetPlatform != TargetPlatform.iOS) {
+    // A phone's browser says android or iOS as well, but has no plugin.
+    if (kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS) {
       return;
     }
     final int amplitude = (pulse.amplitude * strength * 255).round().clamp(
@@ -188,9 +181,9 @@ class KeyboardVibrationFeedback implements KeyboardFeedback {
 
 /// What this phone can do. For a settings page.
 @immutable
-class VibrationCapabilities {
+final class KeyboardVibrationCapabilities {
   /// Creates capabilities as [load] read them.
-  const VibrationCapabilities({
+  const KeyboardVibrationCapabilities({
     required this.hasVibrator,
     required this.hasAmplitudeControl,
     this.isTouchVibrationEnabled,
@@ -208,14 +201,15 @@ class VibrationCapabilities {
   /// Whether the phone's touch vibration is on.
   ///
   /// Null where the platform does not say: on iOS, and on Android when the
-  /// setting cannot be read.
+  /// setting cannot be read. Newer Android versions have more switches than this
+  /// one, so a phone can stay silent although it says true.
   final bool? isTouchVibrationEnabled;
 
   /// Reads what this phone can do.
   ///
   /// A phone without the plugin, or a platform the plugin does not serve,
   /// reports no vibrator and no setting.
-  static Future<VibrationCapabilities> load() async {
+  static Future<KeyboardVibrationCapabilities> load() async {
     Map<Object?, Object?>? result;
     try {
       result = await _channel.invokeMapMethod<Object?, Object?>(
@@ -223,13 +217,13 @@ class VibrationCapabilities {
       );
     } catch (_) {
       // No plugin answers: nothing vibrates, and no setting is known.
-      return const VibrationCapabilities(
+      return const KeyboardVibrationCapabilities(
         hasVibrator: false,
         hasAmplitudeControl: false,
       );
     }
     final touch = result?['isTouchVibrationEnabled'];
-    return VibrationCapabilities(
+    return KeyboardVibrationCapabilities(
       hasVibrator: result?['hasVibrator'] == true,
       hasAmplitudeControl: result?['hasAmplitudeControl'] == true,
       isTouchVibrationEnabled: touch is bool ? touch : null,
@@ -239,7 +233,7 @@ class VibrationCapabilities {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is VibrationCapabilities &&
+      other is KeyboardVibrationCapabilities &&
           other.hasVibrator == hasVibrator &&
           other.hasAmplitudeControl == hasAmplitudeControl &&
           other.isTouchVibrationEnabled == isTouchVibrationEnabled;
@@ -250,7 +244,7 @@ class VibrationCapabilities {
 
   @override
   String toString() =>
-      'VibrationCapabilities(hasVibrator: $hasVibrator, '
+      'KeyboardVibrationCapabilities(hasVibrator: $hasVibrator, '
       'hasAmplitudeControl: $hasAmplitudeControl, '
       'isTouchVibrationEnabled: $isTouchVibrationEnabled)';
 }
