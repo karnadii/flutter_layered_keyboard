@@ -136,6 +136,14 @@ final class TouchpadEngine extends SensorEngine {
   Offset _scrollTravel = Offset.zero;
   Offset _scrollVelocity = Offset.zero;
   Duration _lastScrollTime = Duration.zero;
+
+  /// The scroll travel reported with the time stamp [_lastScrollTime], and how
+  /// long after the one before that was.
+  Offset _frameTravel = Offset.zero;
+  Duration _frameElapsed = Duration.zero;
+
+  /// How long after the last move a lift still throws the page on.
+  static const Duration _coastWindow = Duration(milliseconds: 50);
   bool _hasScrollStarted = false;
 
   Axis? _edgeAxis;
@@ -667,14 +675,20 @@ final class TouchpadEngine extends SensorEngine {
 
   void _scrollBy(Offset meanDelta, Duration timeStamp) {
     if (meanDelta == Offset.zero) return;
-    final now = timeStamp;
-    final elapsed = now - _lastScrollTime;
-    if (elapsed > Duration.zero &&
-        elapsed < const Duration(milliseconds: 100)) {
-      _scrollVelocity =
-          meanDelta / (elapsed.inMicroseconds / Duration.microsecondsPerSecond);
+    if (timeStamp == _lastScrollTime) {
+      // Another finger of the same frame, which has its own part of the travel.
+      _frameTravel += meanDelta;
+    } else {
+      _frameTravel = meanDelta;
+      _frameElapsed = timeStamp - _lastScrollTime;
+      _lastScrollTime = timeStamp;
     }
-    _lastScrollTime = now;
+    if (_frameElapsed > Duration.zero &&
+        _frameElapsed < const Duration(milliseconds: 100)) {
+      _scrollVelocity =
+          _frameTravel /
+          (_frameElapsed.inMicroseconds / Duration.microsecondsPerSecond);
+    }
 
     _scrollTravel += meanDelta;
     var delta = meanDelta;
@@ -832,6 +846,7 @@ final class TouchpadEngine extends SensorEngine {
       if (!isCancelled &&
           _scrolling.enableCoasting &&
           _hasScrollStarted &&
+          timeStamp - _lastScrollTime <= _coastWindow &&
           _scrollVelocity.distance > _coastMinSpeed) {
         _startCoasting();
       }

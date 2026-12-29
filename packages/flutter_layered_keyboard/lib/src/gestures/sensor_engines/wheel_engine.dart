@@ -6,15 +6,15 @@ import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
 import 'sensor_contact.dart';
 import 'sensor_engine.dart';
+import 'steered_sensor_engine.dart';
 import 'step_output.dart';
 
 /// Finger travel that turns into wheel detents, scrolling or tapping actions.
-final class WheelEngine extends SensorEngine {
+final class WheelEngine extends SteeredSensorEngine {
   /// Creates a wheel engine for the sensor of [context].
   WheelEngine({required super.context});
 
   WheelDetents? _detents;
-  int? _primaryPointer;
 
   /// The turn of the wheel in detents, which a later touch carries on from.
   double _travel = 0;
@@ -26,14 +26,12 @@ final class WheelEngine extends SensorEngine {
   bool canSwitch(SensorBinding? from, SensorBinding? to) => true;
 
   @override
-  void onSequenceStart(SensorContact contact) {
-    _primaryPointer = contact.pointer;
+  void onSteerStart(SensorContact contact) {
     _detents = WheelDetents(detentPixels: _sensor.detentPixels);
   }
 
   @override
-  void onPointerMove(SensorContact contact, SensorContact previous) {
-    if (contact.pointer != _primaryPointer) return;
+  void onSteer(SensorContact contact, SensorContact previous) {
     final detents = _detents;
     if (detents == null) return;
     // Unscaled logical pixels: a detent is the same finger travel at any
@@ -83,11 +81,19 @@ final class WheelEngine extends SensorEngine {
   }
 
   @override
+  void onSteerEnd(SensorContact contact, {required bool isCancelled}) =>
+      _letGo();
+
+  @override
   void onSequenceEnd() {
+    super.onSequenceEnd();
+    _letGo();
+  }
+
+  void _letGo() {
     // A wheel rests in a detent, never between two.
     _travel = _travel.roundToDouble();
     _detents = null;
-    _primaryPointer = null;
   }
 
   @override

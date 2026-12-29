@@ -16,6 +16,7 @@ import 'direction_output.dart';
 import 'motion_ticker.dart';
 import 'sensor_contact.dart';
 import 'sensor_engine.dart';
+import 'steered_sensor_engine.dart';
 
 /// A small stick that moves the pointer, scrolls or runs directions while held.
 ///
@@ -26,7 +27,7 @@ import 'sensor_engine.dart';
 ///
 /// It releases everything it holds on lift, cancel, a forced end, disposal and
 /// an app pause.
-final class PointingStickEngine extends SensorEngine {
+final class PointingStickEngine extends SteeredSensorEngine {
   /// Creates a pointing stick engine for the sensor of [context].
   PointingStickEngine({required super.context});
 
@@ -45,7 +46,6 @@ final class PointingStickEngine extends SensorEngine {
   /// motion: a turned stick's up is its own up.
   Offset? _downLocalPosition;
   Offset? _pointerLocalPosition;
-  int? _primaryPointer;
   Duration _downTime = Duration.zero;
   Duration _lastTimeStamp = Duration.zero;
 
@@ -87,8 +87,7 @@ final class PointingStickEngine extends SensorEngine {
       _isMoving && _sensor.middleButton == MiddleButtonScrolling.onDevice;
 
   @override
-  void onSequenceStart(SensorContact contact) {
-    _primaryPointer = contact.pointer;
+  void onSteerStart(SensorContact contact) {
     _downPosition = contact.globalPosition;
     _pointerPosition = contact.globalPosition;
     _downLocalPosition = contact.localPosition;
@@ -102,8 +101,7 @@ final class PointingStickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerMove(SensorContact contact, SensorContact previous) {
-    if (contact.pointer != _primaryPointer) return;
+  void onSteer(SensorContact contact, SensorContact previous) {
     final down = _downLocalPosition;
     if (down == null) return;
     _pointerPosition = contact.globalPosition;
@@ -138,33 +136,39 @@ final class PointingStickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(SensorContact contact, {required bool isLast}) {
-    if (!isLast) return;
-    _lastTimeStamp = contact.timeStamp;
-    // A flick can be over before any move is reported, so the lift is the only
-    // sign of it.
-    if (binding is DirectionBinding && !_hasLeftRest) {
-      onPointerMove(contact, contact);
+  void onSteerEnd(SensorContact contact, {required bool isCancelled}) {
+    if (!isCancelled) {
+      _lastTimeStamp = contact.timeStamp;
+      // A flick can be over before any move is reported, so the lift is the
+      // only sign of it.
+      if (binding is DirectionBinding && !_hasLeftRest) {
+        onSteer(contact, contact);
+      }
+      if (!_hasLeftRest &&
+          !_isMiddleHeld &&
+          maxPointers == 1 &&
+          _lastTimeStamp - _downTime <= _pressWindow) {
+        tapPressKey();
+      }
     }
-    if (!_hasLeftRest &&
-        !_isMiddleHeld &&
-        maxPointers == 1 &&
-        _lastTimeStamp - _downTime <= _pressWindow) {
-      tapPressKey();
-    }
+    _letGo();
   }
 
-  @override
-  void onSequenceEnd() {
+  void _letGo() {
     _output.stop();
     _ticker.stop();
-    _primaryPointer = null;
     _downPosition = null;
     _pointerPosition = null;
     _downLocalPosition = null;
     _pointerLocalPosition = null;
     _hasLeftRest = false;
     _releaseDim();
+  }
+
+  @override
+  void onSequenceEnd() {
+    super.onSequenceEnd();
+    _letGo();
     // Contacts are still held when the keyboard goes away: nothing may stay
     // held.
     if (hasContacts) _releaseMouse();

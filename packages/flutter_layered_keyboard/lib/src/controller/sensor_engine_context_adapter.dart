@@ -67,6 +67,11 @@ final class _SensorEngineContext extends SensorEngineInternals {
 
   @override
   void pressKey(String keyId) {
+    // The key before goes up in any case, also when nothing takes its place.
+    if (_pressedKeyId != null) {
+      _pressedKeyId = null;
+      _keyPress.cancel();
+    }
     final key = keyBindingOf(keyId);
     if (key == null) return;
     _pressedKeyId = keyId;
@@ -75,7 +80,7 @@ final class _SensorEngineContext extends SensorEngineInternals {
 
   @override
   void releaseKey(String keyId) {
-    if (_pressedKeyId != null && _pressedKeyId != keyId) return;
+    if (_pressedKeyId != keyId) return;
     _pressedKeyId = null;
     _keyPress.up(_activeFeedback);
   }

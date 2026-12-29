@@ -7,9 +7,10 @@ import '../sensor_direction.dart';
 import 'direction_output.dart';
 import 'sensor_contact.dart';
 import 'sensor_engine.dart';
+import 'steered_sensor_engine.dart';
 
 /// Sectors with an optional centre button.
-final class DPadEngine extends SensorEngine {
+final class DPadEngine extends SteeredSensorEngine {
   /// Creates a D-pad engine for the sensor of [context].
   DPadEngine({required super.context});
 
@@ -19,7 +20,6 @@ final class DPadEngine extends SensorEngine {
   );
   Set<SensorDirection> _directions = const {};
   bool _isInCenter = false;
-  int? _primaryPointer;
 
   DPadSensor get _sensor => sensor as DPadSensor;
 
@@ -28,18 +28,15 @@ final class DPadEngine extends SensorEngine {
   bool canSwitch(SensorBinding? from, SensorBinding? to) => true;
 
   @override
-  void onSequenceStart(SensorContact contact) {
-    _primaryPointer = contact.pointer;
+  void onSteerStart(SensorContact contact) {
     _update(contact);
     final key = pressKeyBinding;
     if (_isInCenter && key != null) press.down(key, feedback);
   }
 
   @override
-  void onPointerMove(SensorContact contact, SensorContact previous) {
-    if (contact.pointer != _primaryPointer) return;
-    _update(contact);
-  }
+  void onSteer(SensorContact contact, SensorContact previous) =>
+      _update(contact);
 
   void _update(SensorContact contact) {
     final sensor = _sensor;
@@ -73,22 +70,28 @@ final class DPadEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(SensorContact contact, {required bool isLast}) {
-    if (!isLast) return;
-    if (press.isDown) {
-      press.up(feedback);
-    } else if (_isInCenter) {
-      tapPressKey();
+  void onSteerEnd(SensorContact contact, {required bool isCancelled}) {
+    if (!isCancelled) {
+      if (press.isDown) {
+        press.up(feedback);
+      } else if (_isInCenter) {
+        tapPressKey();
+      }
     }
+    _letGo();
   }
 
-  @override
-  void onSequenceEnd() {
+  void _letGo() {
     press.cancel();
     _output.stop();
     _directions = const {};
     _isInCenter = false;
-    _primaryPointer = null;
+  }
+
+  @override
+  void onSequenceEnd() {
+    super.onSequenceEnd();
+    _letGo();
   }
 
   @override
@@ -100,10 +103,8 @@ final class DPadEngine extends SensorEngine {
   @override
   void releaseAll() {
     super.releaseAll();
-    _output.stop();
-    _directions = const {};
-    _isInCenter = false;
-    _primaryPointer = null;
+    _letGo();
+    stopSteering();
   }
 
   @override

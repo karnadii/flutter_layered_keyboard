@@ -205,6 +205,20 @@ Added and fixed:
   asked, and `TextTargetHints.isLearningAllowed` is false in every private
   field, also where the field's options or the user's switch say so.
 - Nothing is suggested while a part of the text is selected.
+- A stick, a trigger, a D-pad and every other control that one finger moves let
+  go when that finger lifts, also while a palm or another finger rests on them.
+  They stayed pushed until all fingers were gone. The next finger that lands
+  takes over.
+- Undo, Redo, Select all, Cut, Copy and Paste press the key that has the letter
+  on the output's `targetLayout`. Undo arrived as Redo on a German target, and
+  Select all as Quit on a French one.
+- A touchpad that coasts starts at the speed of the fingers, not at half of it,
+  and stays still when they rested before the lift.
+- `SensorEngineContext.pressKey` releases the key before it also when the new one
+  is not bound on this layer.
+- A joystick with `isSelfCentering: false` comes back at once after a push past
+  its rim.
+- A rotary encoder presses no key after the app was paused.
 - Setting `keymap` tells the listeners once, when layers, Shift and panels are
   all new. Some heard about it with the layers of the old one.
 - A key listener may dispose the controller. `tapBinding` and every setter do

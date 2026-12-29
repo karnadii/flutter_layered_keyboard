@@ -10,13 +10,14 @@ import '../../models/sensor_binding.dart';
 import 'knob_motion.dart';
 import 'sensor_contact.dart';
 import 'sensor_engine.dart';
+import 'steered_sensor_engine.dart';
 import 'step_output.dart';
 
 /// An endless knob that clicks in detents and can be pressed.
 ///
 /// A finger that rests on it presses its key and holds it, and can then turn
 /// the knob with the key down.
-final class RotaryEncoderEngine extends SensorEngine {
+final class RotaryEncoderEngine extends SteeredSensorEngine {
   /// Creates an encoder engine for the sensor of [context].
   RotaryEncoderEngine({required super.context});
 
@@ -25,7 +26,6 @@ final class RotaryEncoderEngine extends SensorEngine {
 
   KnobTurn? _turn;
   WheelDetents? _detents;
-  int? _primaryPointer;
   bool _hasTurned = false;
   Timer? _restTimer;
   Offset _downPosition = Offset.zero;
@@ -40,8 +40,7 @@ final class RotaryEncoderEngine extends SensorEngine {
   bool canSwitch(SensorBinding? from, SensorBinding? to) => true;
 
   @override
-  void onSequenceStart(SensorContact contact) {
-    _primaryPointer = contact.pointer;
+  void onSteerStart(SensorContact contact) {
     _downPosition = contact.localPosition;
     _hasTurned = false;
     _turn = startKnobTurn(contact, _sensor.motion);
@@ -65,15 +64,16 @@ final class RotaryEncoderEngine extends SensorEngine {
   }
 
   @override
-  void onPointerDown(SensorContact contact) => _stopResting();
+  void onPointerDown(SensorContact contact) {
+    _stopResting();
+    super.onPointerDown(contact);
+  }
 
   @override
-  void onPointerMove(SensorContact contact, SensorContact previous) {
+  void onSteer(SensorContact contact, SensorContact previous) {
     final turn = _turn;
     final detents = _detents;
-    if (contact.pointer != _primaryPointer || turn == null || detents == null) {
-      return;
-    }
+    if (turn == null || detents == null) return;
     if ((contact.localPosition - _downPosition).distance > _restSlop) {
       _stopResting();
     }
@@ -101,14 +101,25 @@ final class RotaryEncoderEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(SensorContact contact, {required bool isLast}) {
-    if (!isLast) return;
-    if (press.isDown) {
-      // A key that was held to turn the knob did its work already.
-      press.up(feedback, isTap: !_hasTurned);
-    } else if (!_hasTurned && !hasMoved && maxPointers == 1) {
-      tapPressKey();
+  void onSteerEnd(SensorContact contact, {required bool isCancelled}) {
+    if (!isCancelled) {
+      if (press.isDown) {
+        // A key that was held to turn the knob did its work already.
+        press.up(feedback, isTap: !_hasTurned);
+      } else if (!_hasTurned && !hasMoved && maxPointers == 1) {
+        tapPressKey();
+      }
     }
+    _letGo();
+  }
+
+  void _letGo() {
+    _stopResting();
+    press.cancel();
+    // An encoder rests in a detent, never between two.
+    _travel = _travel.roundToDouble();
+    _turn = null;
+    _detents = null;
   }
 
   /// Turns one detent clockwise for a screen reader.
@@ -127,13 +138,14 @@ final class RotaryEncoderEngine extends SensorEngine {
 
   @override
   void onSequenceEnd() {
+    super.onSequenceEnd();
+    _letGo();
+  }
+
+  @override
+  void releaseAll() {
+    super.releaseAll();
     _stopResting();
-    press.cancel();
-    // An encoder rests in a detent, never between two.
-    _travel = _travel.roundToDouble();
-    _turn = null;
-    _detents = null;
-    _primaryPointer = null;
   }
 
   @override
