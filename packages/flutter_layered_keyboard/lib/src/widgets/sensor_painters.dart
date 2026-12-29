@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:meta/meta.dart' show experimental;
 
 import '../gestures/sensor_direction.dart';
 import '../layout/key_cutout.dart';
@@ -11,6 +12,7 @@ import '../models/touchpad_options.dart';
 import '../theme/keyboard_theme.dart';
 
 /// The colours of a [KeyboardSensorTheme] with none of them missing.
+@experimental
 @immutable
 final class SensorPalette {
   /// Takes the colours of [theme], as resolved by
@@ -216,6 +218,7 @@ void _paintLabel(
 }
 
 /// The outline of a sensor, through its [shape] or the theme's [borderRadius].
+@experimental
 @immutable
 final class SensorOutline {
   /// Creates the outline of one sensor.

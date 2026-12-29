@@ -11,6 +11,9 @@ Breaking changes since 0.1.0-dev.2, with what to do about each:
 - **`EmulatedInputSource.auxiliaryAxis` returns an `AuxiliaryAxisRange`** in
   place of a record, with the same fields.
 
+The device types this package takes from the core are marked `@experimental`
+there, so the analyzer warns where you use them. See the core's changelog.
+
 ## 0.1.0-dev.2
 
 Targets `flutter_layered_keyboard` `^0.7.0-dev.1`. No API or behavior changes

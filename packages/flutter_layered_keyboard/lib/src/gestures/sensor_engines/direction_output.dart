@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart' show experimental;
 
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
@@ -37,6 +38,7 @@ class _DirectionKey {
 ///
 /// A direction that is held keeps the key it pressed when the layer changes.
 /// The next direction takes its key from the new layer.
+@experimental
 final class DirectionOutput {
   /// Creates an output that repeats with [defaultRepeat] when a binding leaves
   /// it open.

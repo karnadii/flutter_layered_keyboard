@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show internal;
+import 'package:meta/meta.dart' show experimental;
 
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
@@ -13,6 +14,7 @@ import 'sensor_engine_context.dart';
 /// It goes through the controller like a key on the keyboard, so a hold-tap, a
 /// layer key and a device key all work. The key that went down is the one that
 /// comes up, also when the layer changed in between.
+@experimental
 final class SensorKeyPress {
   /// Creates a switch that presses keys through [internals].
   ///
@@ -34,6 +36,7 @@ final class SensorKeyPress {
 
   /// Called when this switch goes down, so the host can interrupt other
   /// switches' undecided hold-taps first.
+  @internal
   void Function()? onDown;
 
   /// Whether a key is down.

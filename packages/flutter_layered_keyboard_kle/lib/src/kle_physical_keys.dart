@@ -1,3 +1,6 @@
+// The core's device types are marked experimental, and this package follows them.
+// ignore_for_file: experimental_member_use
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';

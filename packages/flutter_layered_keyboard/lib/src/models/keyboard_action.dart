@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show IconData;
+import 'package:meta/meta.dart' show experimental;
 
 import '../behaviors/key_behavior.dart';
 import '../devices/gamepad_button.dart';
@@ -252,6 +253,7 @@ sealed class KeyboardAction {
   /// [key] is a HID usage, such as [PhysicalKeyboardKey.keyA] or one of the
   /// [ConsumerKeys] and [SystemKeys] aliases. The controller validates it
   /// like any key.
+  @experimental
   const factory KeyboardAction.deviceKey(PhysicalKeyboardKey key) =
       DeviceKeyAction._;
 
@@ -260,30 +262,35 @@ sealed class KeyboardAction {
   /// They go down in list order and up in reverse order, so `[Ctrl, C]` is
   /// held as Ctrl+C. A tap holds them for the controller's
   /// `minimumTapDuration`.
+  @experimental
   const factory KeyboardAction.deviceKeyChord(List<PhysicalKeyboardKey> keys) =
       DeviceKeyChordAction._;
 
   /// Presses a mouse button while the action is held.
   ///
   /// Needs a mouse in the controller's [DeviceOutput].
+  @experimental
   const factory KeyboardAction.mouseButton(MouseButton button) =
       MouseButtonAction._;
 
   /// Presses a gamepad button while the action is held.
   ///
   /// Needs a gamepad in the controller's [DeviceOutput].
+  @experimental
   const factory KeyboardAction.gamepadButton(GamepadButton button) =
       GamepadButtonAction._;
 
   /// Presses a D-pad direction while the action is held, feeding the hat.
   ///
   /// Needs a gamepad in the controller's [DeviceOutput].
+  @experimental
   const factory KeyboardAction.gamepadDPad(DPadDirection direction) =
       GamepadDPadAction._;
 
   /// Clicks the touchpad button while the action is held.
   ///
   /// With no touchpad but a mouse, it presses the left mouse button instead.
+  @experimental
   const factory KeyboardAction.touchpadClick() = TouchpadClickAction._;
 
   // Actions without fields are equal by type, so that a non-const instance
@@ -1010,6 +1017,7 @@ final class MacroSequenceAction extends KeyboardAction {
 }
 
 /// Presses a physical key while held.
+@experimental
 @immutable
 final class DeviceKeyAction extends KeyboardAction {
   const DeviceKeyAction._(this.key);
@@ -1026,6 +1034,7 @@ final class DeviceKeyAction extends KeyboardAction {
 }
 
 /// Presses several keys together while held.
+@experimental
 @immutable
 final class DeviceKeyChordAction extends KeyboardAction {
   const DeviceKeyChordAction._(this.keys);
@@ -1044,6 +1053,7 @@ final class DeviceKeyChordAction extends KeyboardAction {
 }
 
 /// Presses a mouse button while held.
+@experimental
 @immutable
 final class MouseButtonAction extends KeyboardAction {
   const MouseButtonAction._(this.button);
@@ -1061,6 +1071,7 @@ final class MouseButtonAction extends KeyboardAction {
 }
 
 /// Presses a gamepad button while held.
+@experimental
 @immutable
 final class GamepadButtonAction extends KeyboardAction {
   const GamepadButtonAction._(this.button);
@@ -1078,6 +1089,7 @@ final class GamepadButtonAction extends KeyboardAction {
 }
 
 /// Presses a D-pad direction while held.
+@experimental
 @immutable
 final class GamepadDPadAction extends KeyboardAction {
   const GamepadDPadAction._(this.direction);
@@ -1095,6 +1107,7 @@ final class GamepadDPadAction extends KeyboardAction {
 }
 
 /// Clicks the touchpad button while held, or the left mouse button.
+@experimental
 @immutable
 final class TouchpadClickAction extends KeyboardAction {
   const TouchpadClickAction._();

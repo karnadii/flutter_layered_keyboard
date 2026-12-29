@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:meta/meta.dart' show experimental;
+
 import 'sensor_engine_context.dart';
 
 /// Calls back at a steady pace while a stick leans, so that a held lean keeps
 /// moving the pointer or the wheel.
+@experimental
 final class MotionTicker {
   /// Creates a ticker reading [context]'s clock, calling [onTick] every
   /// interval.

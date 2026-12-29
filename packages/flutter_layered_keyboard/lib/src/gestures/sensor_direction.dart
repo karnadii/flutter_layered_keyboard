@@ -1,5 +1,7 @@
 import 'dart:ui' show Offset;
 
+import 'package:meta/meta.dart' show experimental;
+
 import '../devices/engines/hat_switch_composer.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
@@ -10,6 +12,7 @@ import '../models/keyboard_action.dart';
 /// that points the same way.
 ///
 /// Closed: a `switch` over every value needs no default case.
+@experimental
 enum SensorDirection {
   /// Towards the top of the sensor.
   up,

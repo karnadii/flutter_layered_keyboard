@@ -59,9 +59,9 @@ flutter pub add flutter_layered_keyboard:^0.7.0-dev.1
 ```
 
 Requires **Flutter >=3.44.0** (Dart `^3.12.0`). Rounded Material Symbols bundle
-automatically via `material_symbols_icons` (`Symbols` is re-exported for
-outlined/sharp styles, and `KeyboardIconResolver` lets you remap icons at render
-time).
+automatically via `material_symbols_icons`. `KeyboardIcons.inStyle` gives them in
+the outlined or sharp style, and `iconResolver` remaps icons at render time. Add
+`material_symbols_icons` to your own app to use its other glyphs.
 
 ## Quick start
 
@@ -266,6 +266,13 @@ on. A minor release keeps your code compiling when you follow them:
   `auto:<row>:<column>` ids of their keys. Build your own rows when you depend
   on a key's id. The layer names stay.
 - **`@internal` members are not API**, even where your editor shows them.
+- **What is marked `@experimental` may change in a minor release**, and the
+  analyzer warns where you use it: everything in `sensor_kit.dart`,
+  `CustomSensor`, `DeviceOutput` and the names that go with it (device actions,
+  mouse and gamepad buttons, target layouts, `KeyboardOutput`), and the
+  touchpad's options. Few apps have used them yet, so your experience can still
+  change them. To accept that, put
+  `// ignore_for_file: experimental_member_use` in the file.
 
 ## Extending the keyboard
 
@@ -277,9 +284,9 @@ Every extensible family has a single public escape hatch:
 - **Custom editors**: mix in `TextTarget`, and give it to `attachTarget`.
 - **Custom suggestions**: mix in `SuggestionProvider`.
 - **Custom key shapes**: use `CustomKeyShape`.
-- **Custom sensors**: import `package:flutter_layered_keyboard/sensor_kit.dart` and implement `CustomSensor`, `CustomSensorBinding`, `CustomSensorEvent`, and `SensorEngine`.
+- **Custom sensors** (experimental): import `package:flutter_layered_keyboard/sensor_kit.dart`, extend `SensorEngine`, and give it to a `CustomSensor`.
 - **Custom panels**: import `package:flutter_layered_keyboard/panel_kit.dart`.
-- **Custom device sinks**: extend `DeviceOutput`.
+- **Custom device sinks** (experimental): extend `DeviceOutput`.
 
 See [`example/lib/extensions/`](https://github.com/karnadii/flutter_layered_keyboard/tree/main/example/lib/extensions) for worked examples using only public imports.
 

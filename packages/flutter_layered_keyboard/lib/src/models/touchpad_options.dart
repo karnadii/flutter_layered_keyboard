@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart' show experimental;
 
 import '../devices/mouse_button.dart';
 import '../devices/engines/pointer_acceleration.dart';
@@ -10,6 +11,7 @@ import 'keyboard_action.dart';
 /// It is off by default: a host already accelerates a real pointer. When it is
 /// on, the gain stays 1 up to [threshold] and then rises linearly to [maxGain]
 /// at twice the threshold.
+@experimental
 @immutable
 final class PointerAcceleration {
   /// Creates a pointer acceleration.
@@ -54,6 +56,7 @@ final class PointerAcceleration {
 /// The mouse buttons of one, two and three finger taps.
 ///
 /// A null button disables that tap.
+@experimental
 @immutable
 final class TouchpadTapButtons {
   /// Creates tap buttons.
@@ -111,6 +114,7 @@ final class TouchpadTapButtons {
 ///
 /// It is shared by two-finger scrolling, edge scrolling and a touchpad that
 /// scrolls with one finger.
+@experimental
 @immutable
 final class TouchpadScrolling {
   /// Creates scroll settings.
@@ -157,6 +161,7 @@ final class TouchpadScrolling {
 }
 
 /// One-finger scrolling along the edges of a touchpad.
+@experimental
 @immutable
 final class EdgeScrolling {
   /// Creates edge scrolling with strips of [width] of the sensor.
@@ -195,6 +200,7 @@ final class EdgeScrolling {
 ///
 /// A finger resting in it turns a [KeyboardAction.touchpadClick] into a right
 /// click, and its motion is suppressed.
+@experimental
 @immutable
 final class ClickpadZone {
   /// Creates a zone of [width] and [height] fractions of the sensor.
@@ -248,6 +254,7 @@ final class ClickpadZone {
 /// whole touchpad sensor with a `CustomSensor` instead.
 ///
 /// A minor release may add subtypes: end a `switch` with a default case.
+@experimental
 @immutable
 sealed class TouchpadZoom {
   /// Creates a zoom.
@@ -288,6 +295,7 @@ abstract final class UnlistedTouchpadZoom extends TouchpadZoom {
 }
 
 /// A [TouchpadZoom] that does nothing.
+@experimental
 final class NoTouchpadZoom extends TouchpadZoom {
   /// Creates a zoom that does nothing.
   const NoTouchpadZoom();
@@ -303,6 +311,7 @@ final class NoTouchpadZoom extends TouchpadZoom {
 }
 
 /// A [TouchpadZoom] that turns the wheel with Control held.
+@experimental
 final class ControlWheelTouchpadZoom extends TouchpadZoom {
   /// Creates a wheel zoom.
   const ControlWheelTouchpadZoom({this.detentsPerDoubling = 7});
@@ -336,6 +345,7 @@ final class ControlWheelTouchpadZoom extends TouchpadZoom {
 }
 
 /// A [TouchpadZoom] that runs an action per step.
+@experimental
 final class ActionsTouchpadZoom extends TouchpadZoom {
   /// Creates an action zoom.
   const ActionsTouchpadZoom({
@@ -384,6 +394,7 @@ final class ActionsTouchpadZoom extends TouchpadZoom {
 /// What one finger on a touchpad does.
 ///
 /// A minor release may add values: end a `switch` with a default case.
+@experimental
 enum TouchpadMotion {
   /// Moves the mouse pointer. Two fingers scroll.
   pointer,

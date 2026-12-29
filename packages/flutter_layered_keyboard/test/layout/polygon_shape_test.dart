@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/layout/key_geometry.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -7,7 +7,6 @@ import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 import '../copy_with.dart';
 import '../behaviors/tap_dance_behavior.dart';
 import '../devices/emulated_key.dart';
-import '../icons/keyboard_icons.dart';
 import '../layout/floating_sensor.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_node.dart';
@@ -840,39 +839,6 @@ final class Keymap {
     final result = copyWith(layers: [...layers, layer]);
     result.validate();
     return result;
-  }
-
-  /// A copy with every key icon redrawn from [fontFamily].
-  ///
-  /// Each binding's icon (and active icon) keeps its glyph and takes the
-  /// new family, as [KeyboardIcons.inFontFamily] does: pass
-  /// `'MaterialSymbolsOutlined'` or `'MaterialSymbolsSharp'` to restyle
-  /// the built-in keymaps' rounded glyphs. Sensor icons are not keys
-  /// and keep their own families.
-  Keymap withIconFontFamily(String fontFamily) {
-    KeyBinding remap(KeyBinding binding) {
-      if (binding.icon == null && binding.activeIcon == null) return binding;
-      return binding.copyWith(
-        icon: binding.icon == null
-            ? null
-            : KeyboardIcons.inFontFamily(binding.icon!, fontFamily),
-        activeIcon: binding.activeIcon == null
-            ? null
-            : KeyboardIcons.inFontFamily(binding.activeIcon!, fontFamily),
-      );
-    }
-
-    return copyWith(
-      layers: [
-        for (final layer in layers)
-          layer.copyWith(
-            bindings: {
-              for (final binding in layer.bindings.entries)
-                binding.key: remap(binding.value),
-            },
-          ),
-      ],
-    );
   }
 
   /// A copy without the layer named [layerName].

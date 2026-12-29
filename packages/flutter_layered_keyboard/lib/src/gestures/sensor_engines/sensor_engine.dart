@@ -5,6 +5,7 @@ import 'dart:ui' show Rect;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/painting.dart' show Axis;
+import 'package:meta/meta.dart' show experimental;
 
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
@@ -21,6 +22,7 @@ import 'sensor_key_press.dart';
 /// An engine exposes the state of its sensor kind through
 /// [SensorEngine.visuals]. Fields that a kind does not use keep their
 /// defaults.
+@experimental
 @immutable
 final class SensorPressVisuals {
   /// Creates an empty visual state.
@@ -128,6 +130,7 @@ final class SensorPressVisuals {
 ///
 /// They are captured at pointer-down and stay with the sequence across layer
 /// changes.
+@experimental
 @immutable
 final class SensorEnvironment {
   /// Creates an environment with the keyboard's defaults.
@@ -182,6 +185,7 @@ final class SensorEnvironment {
 /// [SensorEngineContext.pressKey] and [SensorEngineContext.releaseKey]. A
 /// custom engine that only uses the facade works through any context that
 /// implements it.
+@experimental
 abstract base class SensorEngine extends ChangeNotifier {
   /// Creates an engine working through [context], of the sensor the
   /// keymap names `context.sensorId`.
@@ -279,6 +283,7 @@ abstract base class SensorEngine extends ChangeNotifier {
   /// Shows what the sensor does now, if the layers changed it.
   ///
   /// The host calls it after every controller change.
+  @internal
   void syncLayers() {
     final shown = (binding, pressKeyBinding);
     if (shown == _shown) return;
@@ -330,6 +335,7 @@ abstract base class SensorEngine extends ChangeNotifier {
   bool _hasMoved = false;
 
   /// Called by the host after the last contact left.
+  @internal
   VoidCallback? onSequenceEnded;
 
   /// The contacts held now, by pointer.
@@ -464,6 +470,7 @@ abstract base class SensorEngine extends ChangeNotifier {
   ///
   /// A kind only releases what a widget shows, such as a dim or a repeat
   /// timer. The sequence continues and [attach] resumes it.
+  @internal
   void detach() {
     if (_isDisposed || !_isSequenceActive) return;
     _hasDetached = true;
@@ -476,6 +483,7 @@ abstract base class SensorEngine extends ChangeNotifier {
   ///
   /// A surface that comes back continues the same sequence, so a tap is still
   /// a tap when the finger never moved.
+  @internal
   void attach() {
     if (_isDisposed || !_isSequenceActive) return;
     _hasDetached = false;

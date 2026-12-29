@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart' show experimental;
 
 /// The LED state a host reports for a keyboard.
 ///
 /// A host sends it in response to output reports, so it describes the host's
 /// view of Num Lock, Caps Lock and the other lock keys, not the keyboard's own.
+@experimental
 @immutable
 final class KeyboardLeds {
   /// Creates an LED state. Every LED is off by default.

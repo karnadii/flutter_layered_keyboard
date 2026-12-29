@@ -1,6 +1,6 @@
 // The engines are pure Dart: they may import only dart:core, dart:math,
-// dart:async and package:collection, and never Flutter. The test
-// test/devices/engine_boundary_test.dart enforces the imports.
+// dart:async, package:collection and package:meta, and never Flutter. The
+// test test/devices/engine_boundary_test.dart enforces the imports.
 
 /// The direction a multi-finger swipe went.
 ///

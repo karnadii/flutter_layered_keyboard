@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/widgets.dart' show Axis, BuildContext, IconData, Widget;
+import 'package:meta/meta.dart' show experimental;
 
 import '../devices/device_output.dart';
 import '../devices/engines/hat_switch_composer.dart';
@@ -1030,6 +1031,9 @@ final class RadialMenuSensor extends KeyboardSensor {
 /// Gesture routing, the cutouts around a floating one, D-pad focus (when
 /// [enableFocus] is set) and screen-reader semantics work as they do for
 /// built-in sensors.
+///
+/// It is experimental, as `sensor_kit.dart` is: a minor release may change it.
+@experimental
 final class CustomSensor extends KeyboardSensor {
   /// Creates a custom sensor.
   const CustomSensor({

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/input/text_input_client_target.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_text_target.dart';

@@ -3,12 +3,14 @@ import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:meta/meta.dart' show experimental;
 
 /// One pointer event as a sensor engine sees it.
 ///
 /// The session builds it from the raw pointer event and the sensor's bounds
 /// captured at pointer-down, so an engine keeps the full contact data after
 /// the widget that started it is gone.
+@experimental
 @immutable
 final class SensorContact {
   /// Creates a contact for [pointer].

@@ -2,7 +2,8 @@ library package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.
 
 class AppearancePanel extends StatefulWidget
   State<AppearancePanel> createState()
-  const new({Key? key, List<KeyboardEmojiFontOption> emojiFontOptions = const [KeyboardEmojiFontOption.system()], List<KeyboardFontOption> fontOptions = const [KeyboardFontOption.system()], List<KeyboardIconPack> iconPacks = KeyboardIconPack.builtIns, List<KeyboardThemeOption> themeOptions = KeyboardThemeOption.builtIns, String? selectedEmojiFontFamily, String? selectedFontFamily, String? selectedIconFontFamily, required KeyboardPanelContext panelContext, required void Function(KeyboardTheme) onThemeSelected, void Function(KeyboardEmojiFontOption)? onEmojiFontSelected, void Function(KeyboardFontOption)? onFontSelected, void Function(KeyboardIconPack)? onIconPackSelected})
+  const new({Key? key, KeyboardIconPack? selectedIconPack, List<KeyboardEmojiFontOption> emojiFontOptions = const [KeyboardEmojiFontOption.system()], List<KeyboardFontOption> fontOptions = const [KeyboardFontOption.system()], List<KeyboardIconPack> iconPacks = KeyboardIconPack.builtIns, List<KeyboardThemeOption> themeOptions = KeyboardThemeOption.builtIns, String? selectedEmojiFontFamily, String? selectedFontFamily, required KeyboardPanelContext panelContext, required void Function(KeyboardTheme) onThemeSelected, void Function(KeyboardEmojiFontOption)? onEmojiFontSelected, void Function(KeyboardFontOption)? onFontSelected, void Function(KeyboardIconPack)? onIconPackSelected})
+  final KeyboardIconPack? selectedIconPack
   final KeyboardPanelContext panelContext
   final List<KeyboardEmojiFontOption> emojiFontOptions
   final List<KeyboardFontOption> fontOptions
@@ -10,12 +11,11 @@ class AppearancePanel extends StatefulWidget
   final List<KeyboardThemeOption> themeOptions
   final String? selectedEmojiFontFamily
   final String? selectedFontFamily
-  final String? selectedIconFontFamily
   final void Function(KeyboardEmojiFontOption)? onEmojiFontSelected
   final void Function(KeyboardFontOption)? onFontSelected
   final void Function(KeyboardIconPack)? onIconPackSelected
   final void Function(KeyboardTheme) onThemeSelected
-  static Map<String, KeyboardPanel> panels({List<KeyboardEmojiFontOption> emojiFontOptions = const [KeyboardEmojiFontOption.system()], List<KeyboardFontOption> fontOptions = const [KeyboardFontOption.system()], List<KeyboardIconPack> iconPacks = KeyboardIconPack.builtIns, List<KeyboardThemeOption> themeOptions = KeyboardThemeOption.builtIns, String? selectedEmojiFontFamily, String? selectedFontFamily, String? selectedIconFontFamily, required void Function(KeyboardTheme) onThemeSelected, void Function(KeyboardEmojiFontOption)? onEmojiFontSelected, void Function(KeyboardFontOption)? onFontSelected, void Function(KeyboardIconPack)? onIconPackSelected})
+  static Map<String, KeyboardPanel> panels({KeyboardIconPack? selectedIconPack, List<KeyboardEmojiFontOption> emojiFontOptions = const [KeyboardEmojiFontOption.system()], List<KeyboardFontOption> fontOptions = const [KeyboardFontOption.system()], List<KeyboardIconPack> iconPacks = KeyboardIconPack.builtIns, List<KeyboardThemeOption> themeOptions = KeyboardThemeOption.builtIns, String? selectedEmojiFontFamily, String? selectedFontFamily, required void Function(KeyboardTheme) onThemeSelected, void Function(KeyboardEmojiFontOption)? onEmojiFontSelected, void Function(KeyboardFontOption)? onFontSelected, void Function(KeyboardIconPack)? onIconPackSelected})
   static const int choicesPerPage
 
 class ClipboardEntry
@@ -127,10 +127,10 @@ class KeyboardFontOption
 
 class KeyboardIconPack
   IconData Function(IconData) get resolveIcon
-  const new(String name, String fontFamily, List<IconData> sampleIcons, {IconData Function(IconData)? resolver})
+  const new(String name, List<IconData> sampleIcons, {IconData Function(IconData)? resolver, KeyboardIconStyle style = KeyboardIconStyle.rounded})
   final IconData Function(IconData)? resolver
+  final KeyboardIconStyle style
   final List<IconData> sampleIcons
-  final String fontFamily
   final String name
   static const List<KeyboardIconPack> builtIns
 

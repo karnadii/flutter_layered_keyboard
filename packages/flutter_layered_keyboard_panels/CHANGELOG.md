@@ -2,6 +2,20 @@
 
 Targets `flutter_layered_keyboard` `^0.8.0-dev.1`.
 
+Breaking changes since 0.1.0-dev.2, with what to do about each:
+
+- **`KeyboardIconPack` takes a `style` in place of a font family:**
+  `KeyboardIconPack('Outlined', samples, style: KeyboardIconStyle.outlined)`. A
+  pack with glyphs of its own gives only a `resolver`. The family did nothing
+  for those.
+
+- **`AppearancePanel`'s `selectedIconFontFamily` is now `selectedIconPack`:**
+  pass the pack that `onIconPackSelected` gave you. Two packs from one font are
+  told apart now.
+
+- To show a picked pack, pass its `resolveIcon` as the keyboard's
+  `iconResolver`. `Keymap.withIconFontFamily` is gone from the core.
+
 ## 0.1.0-dev.2
 
 Targets `flutter_layered_keyboard` `^0.7.0-dev.1`.

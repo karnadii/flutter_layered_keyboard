@@ -1,3 +1,5 @@
+import 'package:meta/meta.dart' show experimental;
+
 /// Where text-capable key actions go.
 ///
 /// Explicit device actions, such as `KeyboardAction.deviceKey` or
@@ -6,6 +8,7 @@
 /// arrows, Shift, modifiers and the rest of the fixed table.
 ///
 /// A minor release may add values: end a `switch` with a default case.
+@experimental
 enum KeyboardOutput {
   /// To the text path: `onKeyEvent` and `attachTarget`, as without devices.
   textInput,

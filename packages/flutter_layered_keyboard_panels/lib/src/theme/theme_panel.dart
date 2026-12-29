@@ -92,26 +92,25 @@ class KeyboardEmojiFontOption {
   int get hashCode => Object.hash(name, fontFamily);
 }
 
-/// One choice in the appearance panel's Icons tab: a set of key glyphs
-/// drawn from one [fontFamily], or mapped by a [resolver] when the
-/// pack's glyphs differ per key from the keyboard's own.
+/// One choice in the appearance panel's Icons tab: the keyboard's glyphs in
+/// one [style], or mapped by a [resolver] to glyphs of its own.
 @immutable
 class KeyboardIconPack {
-  /// Creates an icon pack from a [name], its [fontFamily] and the
-  /// [sampleIcons] its preview shows, with an optional [resolver]
-  /// for packs whose glyphs are not their font's twins of the
-  /// keyboard's.
+  /// Creates an icon pack from a [name] and the [sampleIcons] its preview
+  /// shows.
+  ///
+  /// Give a [style] for the keyboard's own glyphs in that style, or a
+  /// [resolver] for a pack with glyphs of its own.
   const KeyboardIconPack(
     this.name,
-    this.fontFamily,
     this.sampleIcons, {
+    this.style = KeyboardIconStyle.rounded,
     this.resolver,
   });
 
-  /// The Material Symbols styles: the keyboard's rounded glyphs and
-  /// their outlined and sharp twins, which share their codepoints.
+  /// The keyboard's glyphs in each of their styles.
   static const List<KeyboardIconPack> builtIns = [
-    KeyboardIconPack('Rounded', 'MaterialSymbolsRounded', [
+    KeyboardIconPack('Rounded', [
       IconData(
         0xe5d8,
         fontFamily: 'MaterialSymbolsRounded',
@@ -121,11 +120,13 @@ class KeyboardIconPack {
         0xe14a,
         fontFamily: 'MaterialSymbolsRounded',
         fontPackage: 'material_symbols_icons',
+        matchTextDirection: true,
       ),
       IconData(
         0xe31b,
         fontFamily: 'MaterialSymbolsRounded',
         fontPackage: 'material_symbols_icons',
+        matchTextDirection: true,
       ),
       IconData(
         0xea07,
@@ -141,9 +142,10 @@ class KeyboardIconPack {
         0xe85d,
         fontFamily: 'MaterialSymbolsRounded',
         fontPackage: 'material_symbols_icons',
+        matchTextDirection: true,
       ),
     ]),
-    KeyboardIconPack('Outlined', 'MaterialSymbolsOutlined', [
+    KeyboardIconPack('Outlined', [
       IconData(
         0xe5d8,
         fontFamily: 'MaterialSymbolsOutlined',
@@ -153,11 +155,13 @@ class KeyboardIconPack {
         0xe14a,
         fontFamily: 'MaterialSymbolsOutlined',
         fontPackage: 'material_symbols_icons',
+        matchTextDirection: true,
       ),
       IconData(
         0xe31b,
         fontFamily: 'MaterialSymbolsOutlined',
         fontPackage: 'material_symbols_icons',
+        matchTextDirection: true,
       ),
       IconData(
         0xea07,
@@ -173,9 +177,10 @@ class KeyboardIconPack {
         0xe85d,
         fontFamily: 'MaterialSymbolsOutlined',
         fontPackage: 'material_symbols_icons',
+        matchTextDirection: true,
       ),
-    ]),
-    KeyboardIconPack('Sharp', 'MaterialSymbolsSharp', [
+    ], style: KeyboardIconStyle.outlined),
+    KeyboardIconPack('Sharp', [
       IconData(
         0xe5d8,
         fontFamily: 'MaterialSymbolsSharp',
@@ -185,11 +190,13 @@ class KeyboardIconPack {
         0xe14a,
         fontFamily: 'MaterialSymbolsSharp',
         fontPackage: 'material_symbols_icons',
+        matchTextDirection: true,
       ),
       IconData(
         0xe31b,
         fontFamily: 'MaterialSymbolsSharp',
         fontPackage: 'material_symbols_icons',
+        matchTextDirection: true,
       ),
       IconData(
         0xea07,
@@ -205,45 +212,43 @@ class KeyboardIconPack {
         0xe85d,
         fontFamily: 'MaterialSymbolsSharp',
         fontPackage: 'material_symbols_icons',
+        matchTextDirection: true,
       ),
-    ]),
+    ], style: KeyboardIconStyle.sharp),
   ];
 
   /// What the pack is called, shown on its preview.
   final String name;
 
-  /// The font family the pack's glyphs are drawn from.
-  final String fontFamily;
-
   /// Glyphs the pack's preview shows.
   final List<IconData> sampleIcons;
 
-  /// How this pack maps a keyboard glyph to its own, or null to use
-  /// the font-family twins of [KeyboardIcons] (see [resolveIcon]).
+  /// The style the keyboard's glyphs take when there is no [resolver].
+  final KeyboardIconStyle style;
+
+  /// How this pack maps a keyboard glyph to its own, or null to show the
+  /// keyboard's glyphs in [style].
   ///
-  /// A pack drawn from another icon font, or one that replaces
-  /// individual glyphs, carries its mapping here: the keyboard asks
-  /// it for every key icon it draws, so the same key can show a
-  /// different glyph — another codepoint, another font — per pack.
+  /// The keyboard asks it for every key icon it draws, so a pack can use
+  /// another font, another codepoint or both.
   final KeyboardIconResolver? resolver;
 
-  /// The resolver to draw keys with for this pack: [resolver] when
-  /// the pack carries one, else this pack's font-family twins.
+  /// The resolver to draw keys with for this pack.
   ///
-  /// Pass it as the keyboard's `iconResolver` when the pack is
-  /// picked; switching packs then needs no keymap rebuild.
+  /// Pass it as the keyboard's `iconResolver` when the pack is picked.
   KeyboardIconResolver get resolveIcon =>
-      resolver ?? (icon) => KeyboardIcons.inFontFamily(icon, fontFamily);
+      resolver ?? (icon) => KeyboardIcons.inStyle(icon, style);
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is KeyboardIconPack &&
           other.name == name &&
-          other.fontFamily == fontFamily;
+          other.style == style &&
+          other.resolver == resolver;
 
   @override
-  int get hashCode => Object.hash(name, fontFamily);
+  int get hashCode => Object.hash(name, style, resolver);
 }
 
 /// The appearance panel: themes, icons, emoji and fonts in one place,
@@ -257,10 +262,8 @@ class KeyboardIconPack {
 /// emoji font, a pangram for a font) and tapping it calls the matching
 /// callback given to [panels] and leaves the panel open, so the change
 /// can be seen on the keyboard around the panel. Closing the panel
-/// returns to the keyboard. An icon pack applied by swapping the
-/// controller's keymap closes the panel instead, as every keymap swap
-/// does, showing the restyled keys at once. A tab whose callback the
-/// host did not give is shown dimmed and disabled.
+/// returns to the keyboard. A tab whose callback the host did not give is
+/// shown dimmed and disabled.
 ///
 /// Register it like the other panels, and open it from a key or toolbar
 /// item with `KeyboardAction.openPanel(KeyboardPanelIds.appearance)`
@@ -293,8 +296,8 @@ class KeyboardIconPack {
 /// The options default to the built-in themes and icon packs and the
 /// system fonts. Pass your own to offer themes derived from the app's
 /// colors or a seed, fonts the app bundles, and emoji fonts by family
-/// name. Applying an icon pack restyles the keymaps the host builds
-/// (see `Keymap.withIconFontFamily`); applying a font merges
+/// name. To apply an icon pack, pass its `resolveIcon` as the keyboard's
+/// `iconResolver`; applying a font merges
 /// its style into the theme's key text style; applying an emoji font
 /// sets the emoji panel's `emojiFontFamily`.
 class AppearancePanel extends StatefulWidget {
@@ -306,7 +309,7 @@ class AppearancePanel extends StatefulWidget {
     this.themeOptions = KeyboardThemeOption.builtIns,
     this.iconPacks = KeyboardIconPack.builtIns,
     this.onIconPackSelected,
-    this.selectedIconFontFamily,
+    this.selectedIconPack,
     this.fontOptions = const [KeyboardFontOption.system()],
     this.onFontSelected,
     this.selectedFontFamily,
@@ -321,7 +324,7 @@ class AppearancePanel extends StatefulWidget {
     List<KeyboardThemeOption> themeOptions = KeyboardThemeOption.builtIns,
     List<KeyboardIconPack> iconPacks = KeyboardIconPack.builtIns,
     ValueChanged<KeyboardIconPack>? onIconPackSelected,
-    String? selectedIconFontFamily,
+    KeyboardIconPack? selectedIconPack,
     List<KeyboardFontOption> fontOptions = const [KeyboardFontOption.system()],
     ValueChanged<KeyboardFontOption>? onFontSelected,
     String? selectedFontFamily,
@@ -341,7 +344,7 @@ class AppearancePanel extends StatefulWidget {
           themeOptions: themeOptions,
           iconPacks: iconPacks,
           onIconPackSelected: onIconPackSelected,
-          selectedIconFontFamily: selectedIconFontFamily,
+          selectedIconPack: selectedIconPack,
           fontOptions: fontOptions,
           onFontSelected: onFontSelected,
           selectedFontFamily: selectedFontFamily,
@@ -371,9 +374,9 @@ class AppearancePanel extends StatefulWidget {
   /// Called with the tapped icon pack, or null to disable the tab.
   final ValueChanged<KeyboardIconPack>? onIconPackSelected;
 
-  /// Font family of the pack the keyboard currently shows, used to
-  /// mark its card selected.
-  final String? selectedIconFontFamily;
+  /// The pack the keyboard currently shows, used to mark its card
+  /// selected.
+  final KeyboardIconPack? selectedIconPack;
 
   /// Key fonts to offer, in the order they are shown.
   final List<KeyboardFontOption> fontOptions;
@@ -659,7 +662,7 @@ class _AppearancePanelState extends State<AppearancePanel> {
         _AppearanceCard(
           key: ValueKey('icon-option-${pack.name}'),
           label: pack.name,
-          isSelected: pack.fontFamily == widget.selectedIconFontFamily,
+          isSelected: pack == widget.selectedIconPack,
           scale: scale,
           onSelected: () => widget.onIconPackSelected!(pack),
           childBuilder: (isPressed, isHovered) => _IconPackPreview(

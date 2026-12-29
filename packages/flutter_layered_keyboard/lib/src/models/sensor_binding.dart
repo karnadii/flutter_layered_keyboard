@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 import 'package:flutter/widgets.dart' show IconData;
+import 'package:meta/meta.dart' show experimental;
 
 import '../devices/gamepad_button.dart';
 import '../devices/engines/hat_switch_composer.dart';
@@ -558,6 +559,7 @@ final class RadialMenuBinding extends SensorBinding {
 /// and a `CustomSensor`'s engine reads it from its context's
 /// `currentBinding` and decides what [id] and [data] mean, so it changes
 /// with the layers like any other binding.
+@experimental
 final class CustomSensorBinding extends SensorBinding {
   /// Creates a binding named [id], carrying [data] for the engine.
   const CustomSensorBinding({required this.id, this.data});

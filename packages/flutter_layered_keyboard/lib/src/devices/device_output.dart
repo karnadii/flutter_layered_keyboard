@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:meta/meta.dart' show experimental;
 
 import '../models/keyboard_action.dart';
 import 'engines/hat_switch_composer.dart';
@@ -9,6 +10,7 @@ import 'keyboard_leds.dart';
 import 'mouse_button.dart';
 
 /// The range of an auxiliary axis of a [DeviceOutput].
+@experimental
 @immutable
 final class AuxiliaryAxisRange {
   /// Creates a range from [min] to [max] that rests at [restingValue].
@@ -43,6 +45,7 @@ final class AuxiliaryAxisRange {
 }
 
 /// A finger on the touchpad of a [DeviceOutput].
+@experimental
 @immutable
 final class TouchpadContactDetails {
   /// Creates the details of the contact of [pointerId] at [x] and [y].
@@ -104,6 +107,7 @@ final class TouchpadContactDetails {
 ///
 /// A minor release may add methods, each with a default like these. An output
 /// that wraps another one and passes everything on has to pass those on too.
+@experimental
 abstract base class DeviceOutput {
   /// Creates a device output that drives nothing.
   const DeviceOutput();

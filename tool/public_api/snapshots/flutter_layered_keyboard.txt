@@ -1,6 +1,6 @@
 library package:flutter_layered_keyboard/flutter_layered_keyboard.dart
 
-final class ActionsTouchpadZoom extends TouchpadZoom
+@experimental final class ActionsTouchpadZoom extends TouchpadZoom
   const new({double scaleStep = 1.2, required KeyboardAction zoomIn, required KeyboardAction zoomOut})
   final KeyboardAction zoomIn
   final KeyboardAction zoomOut
@@ -20,7 +20,7 @@ final class ArrowRightAction extends KeyboardAction
 
 final class ArrowUpAction extends KeyboardAction
 
-enum AuxiliaryAxis
+@experimental enum AuxiliaryAxis
   may grow: a switch needs a default
   value throttle
   value rudder
@@ -28,7 +28,7 @@ enum AuxiliaryAxis
   value slider
   value dial
 
-final class AuxiliaryAxisRange
+@experimental final class AuxiliaryAxisRange
   const new({required double max, required double min, required double restingValue})
   final double max
   final double min
@@ -80,7 +80,7 @@ final class CharacterAction extends KeyboardAction
 
 final class ClearAction extends KeyboardAction
 
-final class ClickpadZone
+@experimental final class ClickpadZone
   const new({double height = 0.2, double width = 0.5})
   final double height
   final double width
@@ -114,7 +114,7 @@ abstract final class ConsumerKeys
   static const PhysicalKeyboardKey volumeDown
   static const PhysicalKeyboardKey volumeUp
 
-final class ControlWheelTouchpadZoom extends TouchpadZoom
+@experimental final class ControlWheelTouchpadZoom extends TouchpadZoom
   const new({double detentsPerDoubling = 7})
   final double detentsPerDoubling
   void validate()
@@ -141,7 +141,7 @@ final class CustomKeyShape extends KeyShape
 abstract base class CustomKeycap extends KeycapStyle
   const new()
 
-final class CustomSensor extends KeyboardSensor
+@experimental final class CustomSensor extends KeyboardSensor
   String get defaultSemanticLabel
   bool supports(SensorBinding binding)
   const new({String? pressKeyId, String? semanticLabel, bool enableFocus = true, required SensorEngine Function(SensorEngineContext) createEngine, required Widget Function(BuildContext, SensorFaceDetails) buildFace})
@@ -150,12 +150,12 @@ final class CustomSensor extends KeyboardSensor
   final Widget Function(BuildContext, SensorFaceDetails) buildFace
   final bool enableFocus
 
-final class CustomSensorBinding extends SensorBinding
+@experimental final class CustomSensorBinding extends SensorBinding
   const new({Object? data, required String id})
   final Object? data
   final String id
 
-final class CustomSensorEvent extends SensorEvent
+@experimental final class CustomSensorEvent extends SensorEvent
   const new(String sensorId, {Object? data, String? layerName, required String id})
   final Object? data
   final String id
@@ -206,13 +206,13 @@ final class DelayAction extends KeyboardAction
 
 final class DeleteWordAction extends KeyboardAction
 
-final class DeviceKeyAction extends KeyboardAction
+@experimental final class DeviceKeyAction extends KeyboardAction
   final PhysicalKeyboardKey key
 
-final class DeviceKeyChordAction extends KeyboardAction
+@experimental final class DeviceKeyChordAction extends KeyboardAction
   final List<PhysicalKeyboardKey> keys
 
-abstract base class DeviceOutput
+@experimental abstract base class DeviceOutput
   AuxiliaryAxisRange? auxiliaryAxis(AuxiliaryAxis axis)
   TargetKeyboardLayout? get targetLayout
   ValueListenable<KeyboardLeds?> get keyboardLeds
@@ -273,7 +273,7 @@ enum DirectionRepeat
 
 final class DismissKeyboardAction extends KeyboardAction
 
-final class EdgeScrolling
+@experimental final class EdgeScrolling
   const new({double width = 0.1})
   final double width
   void validate()
@@ -313,7 +313,7 @@ final class FloatingSensor
   final String id
   final double size
 
-enum GamepadAxis
+@experimental enum GamepadAxis
   closed: a switch needs no default
   value leftStickX
   value leftStickY
@@ -322,7 +322,7 @@ enum GamepadAxis
   value leftTrigger
   value rightTrigger
 
-enum GamepadButton
+@experimental enum GamepadButton
   may grow: a switch needs a default
   value south
   value east
@@ -340,10 +340,10 @@ enum GamepadButton
   value misc3
   value misc4
 
-final class GamepadButtonAction extends KeyboardAction
+@experimental final class GamepadButtonAction extends KeyboardAction
   final GamepadButton button
 
-final class GamepadDPadAction extends KeyboardAction
+@experimental final class GamepadDPadAction extends KeyboardAction
   final DPadDirection direction
 
 final class Gap extends LayoutNode
@@ -390,7 +390,7 @@ final class HardwareKeyRequest
   final Keymap keymap
   final String layerName
 
-enum HatSwitchPosition
+@experimental enum HatSwitchPosition
   closed: a switch needs no default
   value neutral
   value up
@@ -580,35 +580,6 @@ final class KeyCombo
   final Set<String> keyIds
   final Set<String>? layerNames
   final bool slowRelease
-
-final class KeyCutout
-  KeyCutout shift(Offset offset)
-  bool overlaps(Rect rect)
-  const new({required Offset center, required double radius})
-  final Offset center
-  final double radius
-
-final class KeyGeometry
-  KeyGeometry withCutouts(List<KeyCutout> cutouts)
-  Offset get center
-  Offset toBody(Offset point)
-  Offset toLocal(Offset point)
-  Path get outlinePath
-  Rect get bounds
-  const new({KeyShape? shape, List<KeyCutout> cutouts = const [], Rect? anchor, String? groupId, String? slotId, bool isLabelUpright = false, double outlineCornerRadius = 0, double outlineInset = 0, double rotation = 0, int? paintOrder, required Rect hitBounds, required Rect keycap, required int focusOrder})
-  final KeyShape? shape
-  final List<KeyCutout> cutouts
-  final Rect anchor
-  final Rect hitBounds
-  final Rect keycap
-  final String? groupId
-  final String? slotId
-  final bool isLabelUpright
-  final double outlineCornerRadius
-  final double outlineInset
-  final double rotation
-  final int focusOrder
-  final int paintOrder
 
 final class KeyGroupNode extends LayoutNode
   bool get isPartitioned
@@ -836,6 +807,12 @@ final class KeyStyle
 
 sealed class KeyboardAction
   may grow: a switch needs a default
+  @experimental const factory new.deviceKey(PhysicalKeyboardKey key)
+  @experimental const factory new.deviceKeyChord(List<PhysicalKeyboardKey> keys)
+  @experimental const factory new.gamepadButton(GamepadButton button)
+  @experimental const factory new.gamepadDPad(DPadDirection direction)
+  @experimental const factory new.mouseButton(MouseButton button)
+  @experimental const factory new.touchpadClick()
   String get defaultLabel
   String get defaultSemanticLabel
   const factory new.arrowDown()
@@ -853,13 +830,9 @@ sealed class KeyboardAction
   const factory new.cut()
   const factory new.delay(Duration duration)
   const factory new.deleteWord()
-  const factory new.deviceKey(PhysicalKeyboardKey key)
-  const factory new.deviceKeyChord(List<PhysicalKeyboardKey> keys)
   const factory new.dismissKeyboard()
   const factory new.end()
   const factory new.enter()
-  const factory new.gamepadButton(GamepadButton button)
-  const factory new.gamepadDPad(DPadDirection direction)
   const factory new.holdTap({Duration? requirePriorIdle, Duration? tappingTerm, HoldTapFlavor? flavor, required KeyboardAction hold, required KeyboardAction tap})
   const factory new.home()
   const factory new.layerMomentary(String layerName)
@@ -869,7 +842,6 @@ sealed class KeyboardAction
   const factory new.macro(String value)
   const factory new.macroSequence(List<KeyboardAction> actions)
   const factory new.modifier(ModifierType type)
-  const factory new.mouseButton(MouseButton button)
   const factory new.multiTap(List<String> characters)
   const factory new.noop()
   const factory new.oneShotModifier(ModifierType type, {Duration? timeout, int? tapToggleCount})
@@ -882,7 +854,6 @@ sealed class KeyboardAction
   const factory new.shift()
   const factory new.space()
   const factory new.tab()
-  const factory new.touchpadClick()
   const factory new.transparent()
   const factory new.undo()
   const new()
@@ -1031,8 +1002,14 @@ enum KeyboardHapticType
 
 typedef KeyboardIconResolver = IconData Function(IconData)
 
+enum KeyboardIconStyle
+  may grow: a switch needs a default
+  value rounded
+  value outlined
+  value sharp
+
 abstract final class KeyboardIcons
-  static IconData inFontFamily(IconData icon, String fontFamily)
+  static IconData inStyle(IconData icon, KeyboardIconStyle style)
   static const IconData add
   static const IconData apps
   static const IconData arrowBack
@@ -1163,7 +1140,7 @@ final class KeyboardLayout
   final String id
   void validate()
 
-final class KeyboardLeds
+@experimental final class KeyboardLeds
   const new({bool isCapsLock = false, bool isCompose = false, bool isKana = false, bool isNumLock = false, bool isScrollLock = false})
   final bool isCapsLock
   final bool isCompose
@@ -1215,7 +1192,7 @@ final class KeyboardMotionTheme
   final double? keyPressDepth
   static KeyboardMotionTheme? lerp(KeyboardMotionTheme? a, KeyboardMotionTheme? b, double t)
 
-enum KeyboardOutput
+@experimental enum KeyboardOutput
   may grow: a switch needs a default
   value textInput
   value emulatedDevices
@@ -1593,7 +1570,6 @@ final class Keymap
   Keymap mapBindings(KeyBinding Function(String, String, KeyBinding) transform)
   Keymap replaceLayer(KeyboardLayer layer)
   Keymap withFloatingSensor(FloatingSensor floating, KeyboardSensor sensor, {SensorBinding? binding, String? layerName})
-  Keymap withIconFontFamily(String fontFamily)
   Keymap withLayer(KeyboardLayer layer)
   Keymap withoutLayer(String layerName)
   List<KeyboardLayout> get layouts
@@ -2027,7 +2003,7 @@ sealed class MotionBinding extends SensorBinding
   const factory new.scroll({String? label, double speed})
   const new({String? label})
 
-enum MouseButton
+@experimental enum MouseButton
   may grow: a switch needs a default
   value left
   value right
@@ -2035,7 +2011,7 @@ enum MouseButton
   value back
   value forward
 
-final class MouseButtonAction extends KeyboardAction
+@experimental final class MouseButtonAction extends KeyboardAction
   final MouseButton button
 
 final class MouseMotionBinding extends MotionBinding
@@ -2046,39 +2022,6 @@ final class MouseMotionBinding extends MotionBinding
 final class MultiTapAction extends KeyboardAction
   final List<String> characters
 
-final class MultiTapPending
-  final KeyBinding key
-  final List<String> characters
-  final String layerName
-  final TextTarget target
-  final bool isCapsLocked
-  final bool isObscured
-  final bool isShifted
-  final bool isUpperCase
-  new({required KeyBinding key, required List<String> characters, required Object? stateKey, required String layerName, required String letter, required TextEditingValue expectedValue, required TextRange range, required TextTarget target, required bool allowPeriod, required bool isCapsLocked, required bool isObscured, required bool isShifted, required bool isUpperCase, required int index})
-  var Object? stateKey
-  var String letter
-  var TextEditingValue expectedValue
-  var TextRange range
-  var bool allowPeriod
-  var int index
-
-final class MultiTapStage
-  MultiTapPending? get pending
-  MultiTapPending? takePending()
-  bool get hasPending
-  bool isSameKey(LayeredKeyboardEvent event)
-  bool matches(TextTarget target)
-  final Duration timeout
-  final void Function() onTimeout
-  new({required Duration timeout, required void Function() onTimeout})
-  void cycle(LayeredKeyboardEvent event, TextTarget target, {required Object? stateKey, required bool allowPeriod})
-  void deletePending(TextTarget target)
-  void dispose()
-  void dropPending()
-  void insert(LayeredKeyboardEvent event, TextTarget target, {required Object? stateKey, required bool allowPeriod})
-  void reset()
-
 final class NamedCustomAction extends CustomAction
   String get label
   String get semanticLabel
@@ -2088,7 +2031,7 @@ final class NamedCustomAction extends CustomAction
 final class NoSensorBinding extends SensorBinding
   const new()
 
-final class NoTouchpadZoom extends TouchpadZoom
+@experimental final class NoTouchpadZoom extends TouchpadZoom
   const new()
 
 final class NoneKeyGroupOutline extends KeyGroupOutline
@@ -2144,7 +2087,7 @@ final class PlateKeyGroupOutline extends KeyGroupOutline
   final KeyShape shape
   final double padding
 
-final class PointerAcceleration
+@experimental final class PointerAcceleration
   const new({double maxGain = 2, double threshold = 600})
   double gainFor(double speed)
   final double maxGain
@@ -2346,23 +2289,6 @@ sealed class SensorEvent
   const new(String sensorId)
   final String sensorId
 
-final class SensorGeometry
-  Offset get center
-  Offset toBody(Offset point)
-  Offset toLocal(Offset point)
-  Path get outlinePath
-  Rect get rotatedBounds
-  bool contains(Offset position)
-  const new({EdgeInsets faceInset = EdgeInsets.zero, KeyShape? shape, bool isFloating = false, bool isKeySized = false, bool isLabelUpright = false, double rotation = 0, required Rect bounds, required int paintOrder})
-  final EdgeInsets faceInset
-  final KeyShape? shape
-  final Rect bounds
-  final bool isFloating
-  final bool isKeySized
-  final bool isLabelUpright
-  final double rotation
-  final int paintOrder
-
 final class SensorSlot extends LayoutNode
   const new(String id, {KeyShape? shape, bool isKeySized = false})
   double get intrinsicUnits
@@ -2484,8 +2410,6 @@ final class SuggestionStrip extends StatelessWidget
   final void Function()? onBack
   final void Function(Suggestion) onSelected
 
-export Symbols of package:material_symbols_icons
-
 abstract final class SystemKeys
   static const PhysicalKeyboardKey power
   static const PhysicalKeyboardKey sleep
@@ -2508,13 +2432,13 @@ final class TapDanceBehavior extends KeyBehavior
   final List<KeyboardAction> taps
   static const String countKey
 
-final class TargetKeyStroke
+@experimental final class TargetKeyStroke
   const new(PhysicalKeyboardKey key, {bool isAltGr = false, bool isShifted = false})
   final PhysicalKeyboardKey key
   final bool isAltGr
   final bool isShifted
 
-abstract base class TargetKeyboardLayout
+@experimental abstract base class TargetKeyboardLayout
   abstract List<TargetKeyStroke>? strokesFor(String character)
   const new()
   static const TargetKeyboardLayout us
@@ -2538,19 +2462,6 @@ final class TextEditingControllerTarget with TextTarget
   new(TextEditingController controller, {FocusNode? focusNode, TextTargetHints hints = const TextTargetHints(), UndoHistoryController? undoController, void Function(TextInputAction)? onAction})
   void dispose()
   void performAction(TextInputAction action)
-  void writeValue(TextEditingValue value)
-
-final class TextInputClientTarget with TextTarget
-  Stream<TextEditingValue> get externalChanges
-  TextEditingValue readValue()
-  TextTargetHints get hints
-  bool get isDisposed
-  bool insertContent(KeyboardInsertedContent content)
-  bool redo()
-  bool undo()
-  void dispose()
-  void performAction(TextInputAction action)
-  void updateExternalValue(TextEditingValue value)
   void writeValue(TextEditingValue value)
 
 abstract base mixin class TextTarget
@@ -2615,9 +2526,9 @@ final class TouchpadBinding extends SensorBinding
   static const TouchpadBinding windows
   void validate()
 
-final class TouchpadClickAction extends KeyboardAction
+@experimental final class TouchpadClickAction extends KeyboardAction
 
-final class TouchpadContactDetails
+@experimental final class TouchpadContactDetails
   const new({double? pressure, double? radius, required double x, required double y, required int pointerId})
   final double x
   final double y
@@ -2648,14 +2559,14 @@ enum TouchpadGesturePhase
   value end
   value cancel
 
-enum TouchpadMotion
+@experimental enum TouchpadMotion
   may grow: a switch needs a default
   value pointer
   value scroll
   value multiTouch
   value none
 
-final class TouchpadScrolling
+@experimental final class TouchpadScrolling
   const new({bool enableCoasting = false, bool isNaturalScrolling = false, double detentPixels = 12})
   final bool enableCoasting
   final bool isNaturalScrolling
@@ -2680,7 +2591,7 @@ final class TouchpadSensor extends KeyboardSensor
   final double tapSlop
   void validate()
 
-final class TouchpadTapButtons
+@experimental final class TouchpadTapButtons
   MouseButton? buttonFor(int fingers)
   const new({MouseButton? oneFinger, MouseButton? threeFingers, MouseButton? twoFingers})
   final MouseButton? oneFinger
@@ -2689,7 +2600,7 @@ final class TouchpadTapButtons
   static const TouchpadTapButtons none
   static const TouchpadTapButtons standard
 
-sealed class TouchpadZoom
+@experimental sealed class TouchpadZoom
   may grow: a switch needs a default
   const factory new.actions({double scaleStep, required KeyboardAction zoomIn, required KeyboardAction zoomOut})
   const factory new.controlWheel({double detentsPerDoubling})
@@ -2829,18 +2740,14 @@ const double keyboardBarHeight
 
 library package:flutter_layered_keyboard/sensor_kit.dart
 
-export DPadDirection
-
-final class DPadSectors
+@experimental final class DPadSectors
   Set<DPadDirection> resolve(double x, double y)
   const new({double diagonalAngle = 30, int directions = 4})
   final double diagonalAngle
   final int directions
   void validate()
 
-export DeadZoneShape
-
-final class DirectionOutput
+@experimental final class DirectionOutput
   Set<SensorDirection> get directions
   final DirectionRepeat defaultRepeat
   final Duration Function()? pulseInterval
@@ -2851,82 +2758,14 @@ final class DirectionOutput
   void stop()
   void update(Set<SensorDirection> directions, DirectionBinding? binding, KeyboardFeedback feedback, {Duration timeStamp = Duration.zero})
 
-final class FingerTransform
-  ({double x, double y}) get travel
-  bool get hasEveryFingerMoved
-  double get arc
-  double get rotation
-  double get scale
-  double get spread
-  int get fingerCount
-  int get mostMoves
-  new()
-  void move(int pointer, double x, double y)
-  void place(int pointer, double x, double y)
-  void reset()
-  void start(Map<int, ({double x, double y})> fingers)
-
-export HatSwitchPosition
-
-final class KnobTurn
-  double move(double x, double y)
-  final bool isDragged
-  final double radius
-  new({required bool isDragged, required double radius})
-  static const double degreesPerPixel
-  void start(double x, double y)
-
-final class MotionTicker
+@experimental final class MotionTicker
   final SensorEngineContext context
   final void Function(Duration) onTick
   new(SensorEngineContext context, void Function(Duration) onTick)
   void start()
   void stop()
 
-final class NegativeInertiaFilter
-  ({double x, double y}) apply(double x, double y, Duration elapsed)
-  final double factor
-  final double smoothing
-  new({double factor = 0, double smoothing = 0.5})
-  void reset()
-  void validate()
-
-final class PointerAccelerationCurve
-  const new({required double maxGain, required double threshold})
-  double gainFor(double speed)
-  final double maxGain
-  final double threshold
-  void validate()
-
-export PointingStickCurve
-
-enum ScrollAxis
-  closed: a switch needs no default
-  value horizontal
-  value vertical
-
-final class ScrollAxisLock
-  ({double x, double y}) filter(double dx, double dy)
-  ScrollAxis? get axis
-  final double activation
-  final double lockRatio
-  final double reversal
-  new({double activation = 1, double lockRatio = 2, double reversal = 4})
-  void reset()
-
-final class ScrollCoasting
-  ({double x, double y}) step()
-  bool get isActive
-  double get speed
-  final Duration tick
-  final double decay
-  final double stopSpeed
-  new({Duration tick = const Duration(milliseconds: 16), double decay = 0.9, double stopSpeed = 24})
-  void start({required double velocityX, required double velocityY})
-  void stop()
-  void validate()
-
-final class SensorContact
+@experimental final class SensorContact
   Offset get globalPosition
   SensorContact at(Offset localPosition, {Offset delta = Offset.zero})
   const new({double pressure = 0, double pressureMax = 0, double pressureMin = 0, double radiusMajor = 0, double rotation = 0, required Duration timeStamp, required Offset delta, required Offset localPosition, required Rect sensorRect, required int pointer})
@@ -2941,7 +2780,7 @@ final class SensorContact
   final double rotation
   final int pointer
 
-enum SensorDirection
+@experimental enum SensorDirection
   closed: a switch needs no default
   value up
   value down
@@ -2952,7 +2791,7 @@ enum SensorDirection
   static SensorDirection ofDPad(DPadDirection direction)
   static SensorDirection? sectorOf(Offset offset)
 
-abstract base class SensorEngine extends ChangeNotifier
+@experimental abstract base class SensorEngine extends ChangeNotifier
   KeyBinding? get pressKeyBinding
   KeyboardFeedback get feedback
   KeyboardSensor get sensor
@@ -2975,11 +2814,8 @@ abstract base class SensorEngine extends ChangeNotifier
   int get maxPointers
   int get pointerCount
   new({required SensorEngineContext context})
-  var void Function()? onSequenceEnded
-  void attach()
   void cancel(SensorContact contact)
   void decrease()
-  void detach()
   void dispose()
   void down(SensorContact contact, SensorEnvironment environment)
   void finish()
@@ -2996,11 +2832,10 @@ abstract base class SensorEngine extends ChangeNotifier
   void onSequenceStart(SensorContact contact)
   void releaseAll()
   void storeValueOf(SensorBinding? binding, double value)
-  void syncLayers()
   void tapPressKey()
   void up(SensorContact contact)
 
-abstract base class SensorEngineContext
+@experimental abstract base class SensorEngineContext
   abstract DateTime Function() get clock
   abstract DeviceOutput? get deviceOutput
   abstract KeyboardOutput get output
@@ -3017,7 +2852,7 @@ abstract base class SensorEngineContext
   abstract void tapAction(KeyboardAction action)
   const new()
 
-final class SensorEnvironment
+@experimental final class SensorEnvironment
   const new({Duration longPressDuration = KeyboardBehavior.defaultLongPressDuration, KeyboardFeedback feedback = KeyboardFeedback.none, Rect popupRect = Rect.zero, double popupTopInset = 0, double scaleFactor = 1})
   final Duration longPressDuration
   final KeyboardFeedback feedback
@@ -3025,7 +2860,7 @@ final class SensorEnvironment
   final double popupTopInset
   final double scaleFactor
 
-final class SensorFaceDetails
+@experimental final class SensorFaceDetails
   const new({required KeyShape? shape, required KeyboardSensorTheme theme, required SensorEngine engine, required Size size, required bool isDisabled, required bool isFocused, required bool isPressed})
   final KeyShape? shape
   final KeyboardSensorTheme theme
@@ -3035,23 +2870,22 @@ final class SensorFaceDetails
   final bool isFocused
   final bool isPressed
 
-final class SensorKeyPress
+@experimental final class SensorKeyPress
   bool get isDown
   bool tryActivateHoldTapOnInterrupt()
-  var void Function()? onDown
   void cancel()
   void down(KeyBinding key, KeyboardFeedback feedback, {String? slotId, bool isHeldAlready = false})
   void tap(KeyBinding key, KeyboardFeedback feedback)
   void up(KeyboardFeedback feedback, {bool isTap = true})
 
-final class SensorOutline
+@experimental final class SensorOutline
   Path pathFor(Size size)
   const new({required BorderRadiusGeometry borderRadius, required KeyShape? shape, required TextDirection textDirection})
   final BorderRadiusGeometry borderRadius
   final KeyShape? shape
   final TextDirection textDirection
 
-final class SensorPalette
+@experimental final class SensorPalette
   factory new(KeyboardSensorTheme theme)
   final Color accent
   final Color control
@@ -3061,7 +2895,7 @@ final class SensorPalette
   final Color surface
   final Color track
 
-final class SensorPressVisuals
+@experimental final class SensorPressVisuals
   const new({Axis? edgeScrollAxis, Map<int, Offset> fingers = const {}, Offset vector = Offset.zero, Offset? downPosition, Offset? stickOrigin, SensorDirection? direction, Set<SensorDirection> directions = const {}, bool isCenterPressed = false, bool isRadialMenuOpen = false, bool isThresholdReached = false, double detentFraction = 0, double travel = 0, double value = 0, int highlightedRadialItem = -1})
   final Axis? edgeScrollAxis
   final Map<int, Offset> fingers
@@ -3077,48 +2911,4 @@ final class SensorPressVisuals
   final double travel
   final double value
   final int highlightedRadialItem
-
-export StickResponse
-
-final class SwipeDetector
-  SwipeDirection? update()
-  bool get hasFired
-  final double threshold
-  int get fingerCount
-  new({double threshold = 28})
-  void end(int pointer)
-  void move(int pointer, double x, double y)
-  void reset()
-  void start(int pointer, double x, double y)
-
-enum SwipeDirection
-  closed: a switch needs no default
-  value up
-  value down
-  value left
-  value right
-
-final class TriggerThreshold
-  bool resolve(double value, {required bool wasPressed})
-  const new({double hysteresis = 0.05, double threshold = 0.5})
-  final double hysteresis
-  final double threshold
-  void validate()
-
-enum TwoFingerMotion
-  may grow: a switch needs a default
-  value scroll
-  value pinch
-  value rotate
-
-final class WheelDetents
-  ({int crossed, double detents}) add(double pixels)
-  double get fraction
-  final double detentPixels
-  int get wholeDetents
-  new({double detentPixels = 12})
-  void reset()
-  void validate()
-
-KeyBinding keyForDirection(KeyboardAction action)
 

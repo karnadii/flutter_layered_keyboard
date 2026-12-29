@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+/// Annotations only, and pure Dart as well.
+const _meta = 'package:meta/meta.dart';
+
 void main() {
   test('the engines are pure Dart without Flutter', () {
     final directive = RegExp(
@@ -23,7 +26,7 @@ void main() {
             uri == 'package:collection' ||
             uri.startsWith('package:collection/');
         expect(
-          allowed.contains(uri) || isCollection,
+          allowed.contains(uri) || isCollection || uri == _meta,
           isTrue,
           reason: '${file.path} must not import $uri',
         );

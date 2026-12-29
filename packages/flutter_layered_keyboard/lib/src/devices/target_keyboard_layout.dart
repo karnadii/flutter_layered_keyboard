@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:meta/meta.dart' show experimental;
 
 /// One key press on a target: a physical key, and which modifiers are down
 /// with it.
+@experimental
 @immutable
 final class TargetKeyStroke {
   /// Creates a stroke of [key], with Shift down when [isShifted] and AltGr
@@ -67,6 +69,7 @@ final class TargetKeyStroke {
 ///   };
 /// }
 /// ```
+@experimental
 abstract base class TargetKeyboardLayout {
   /// Creates a layout.
   const TargetKeyboardLayout();
