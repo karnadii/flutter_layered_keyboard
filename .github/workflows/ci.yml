@@ -184,6 +184,7 @@ jobs:
         working-directory: packages/flutter_layered_keyboard_haptics/example
       - run: flutter build apk --debug
         working-directory: packages/flutter_layered_keyboard_haptics/example
+      - run: dart pub publish --dry-run
 
   panels:
     name: Panels package
@@ -210,6 +211,7 @@ jobs:
         working-directory: packages/flutter_layered_keyboard_panels/example
       - run: flutter test
         working-directory: packages/flutter_layered_keyboard_panels/example
+      - run: dart pub publish --dry-run
 
   languages:
     name: Languages package
@@ -318,6 +320,7 @@ jobs:
         working-directory: packages/flutter_layered_keyboard_devices/example
       - run: flutter test
         working-directory: packages/flutter_layered_keyboard_devices/example
+      - run: dart pub publish --dry-run
 
   site:
     name: Assemble Pages site
