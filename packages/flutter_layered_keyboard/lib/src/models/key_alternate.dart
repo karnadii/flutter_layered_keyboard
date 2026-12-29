@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../copy_with.dart';
 import 'key_label_builder.dart';
 import 'keyboard_action.dart';
+import 'spoken_names.dart';
 import 'text_case.dart';
 
 /// Whether [action] inserts a single character whose label should be
@@ -40,10 +41,11 @@ String resolveAlternateDisplayLabel(
 String resolveAlternateSemanticLabel(
   KeyAlternate alternate, {
   required bool isUpperCase,
+  SpokenNames names = SpokenNames.english,
 }) {
   final explicit = alternate.semanticLabel;
   if (explicit != null) return explicit;
-  final raw = alternate.label ?? alternate.action.defaultSemanticLabel;
+  final raw = alternate.label ?? names.of(alternate.action);
   if (isUpperCase && isUppercaseableAlternate(alternate.action)) {
     return upperCaseSingleGrapheme(raw);
   }

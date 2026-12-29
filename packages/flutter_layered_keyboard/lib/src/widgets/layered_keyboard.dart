@@ -31,6 +31,7 @@ import '../models/keyboard_strings.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_panel.dart';
 import '../models/layered_keyboard_event.dart';
+import '../models/spoken_names.dart';
 import '../popup/popup_overlay_manager.dart';
 import '../popup/popup_types.dart';
 import '../suggestions/suggestion.dart';
@@ -618,7 +619,14 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         }
       }
 
-      if (layerChanged) announce('${c.currentLayerName} ${strings.layer}');
+      if (layerChanged) {
+        announce(
+          withName(
+            strings.layer,
+            c.currentLayer.semanticLabel ?? c.currentLayerName,
+          ),
+        );
+      }
       if (capsChanged) {
         announce(c.isCapsLockShown ? strings.capsLockOn : strings.capsLockOff);
       }
@@ -626,8 +634,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         final opened = c.panels.topPanelId;
         announce(
           opened != null
-              ? '${_panelName(opened, strings)} ${strings.panelOpened}'
-              : '${_panelName(closedPanelId!, strings)} ${strings.panelClosed}',
+              ? withName(strings.panelOpened, _panelName(opened, strings))
+              : withName(
+                  strings.panelClosed,
+                  _panelName(closedPanelId!, strings),
+                ),
         );
       }
     }

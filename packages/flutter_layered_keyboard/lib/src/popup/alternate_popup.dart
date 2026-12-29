@@ -6,8 +6,10 @@ import 'package:flutter/widgets.dart';
 import '../icons/keyboard_icons.dart';
 import '../models/key_alternate.dart';
 import '../models/key_label_builder.dart';
+import '../models/spoken_names.dart';
 import '../theme/keyboard_theme.dart';
 import '../widgets/custom_key_label.dart';
+import '../widgets/layered_keyboard_scope.dart';
 import 'popup_container.dart';
 import 'popup_geometry.dart';
 import 'popup_host_space.dart';
@@ -95,6 +97,8 @@ class AlternatePopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final host = resolvePopupHost(context);
+    final strings = LayeredKeyboardScope.maybeOf(context)?.strings;
+    final names = strings == null ? SpokenNames.english : SpokenNames(strings);
     final geometry = PopupGeometry(
       keySize: keySize,
       // [keyGlobalOffset] is global; the popup's [Positioned] is overlay-local.
@@ -169,6 +173,7 @@ class AlternatePopup extends StatelessWidget {
     final itemsWidget = _buildItems(
       geometry: geometry,
       itemOrder: itemOrder,
+      names: names,
       highlightColor: highlightColor,
       highlightedTextColor: highlightedTextColor,
       fontSize: fontSize,
@@ -204,6 +209,7 @@ class AlternatePopup extends StatelessWidget {
   Widget _buildItems({
     required PopupGeometry geometry,
     required List<int> itemOrder,
+    required SpokenNames names,
     required Color highlightColor,
     required Color? highlightedTextColor,
     required double fontSize,
@@ -246,6 +252,7 @@ class AlternatePopup extends StatelessWidget {
             final semanticLabel = resolveAlternateSemanticLabel(
               alternate,
               isUpperCase: isUpperCase,
+              names: names,
             );
 
             final cell = GestureDetector(

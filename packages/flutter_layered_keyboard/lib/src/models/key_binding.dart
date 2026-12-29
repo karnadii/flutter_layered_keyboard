@@ -10,6 +10,8 @@ import 'key_label_builder.dart';
 import 'key_legend.dart';
 import 'key_role.dart';
 import 'keyboard_action.dart';
+import 'keyboard_strings.dart';
+import 'spoken_names.dart';
 import 'text_case.dart';
 
 /// One entry of a row in `KeyboardLayer.rows`.
@@ -949,8 +951,23 @@ final class KeyBinding implements RowItem {
   /// What screen readers say for this key.
   ///
   /// This is [semanticLabel] if set, then a name for the shifted or main
-  /// action, then [label].
+  /// action in the language of [strings], then [label].
   String resolveSemanticLabel({
+    required bool isShifted,
+    required bool isCapsLocked,
+    bool isShiftAutomatic = false,
+    KeyboardStrings strings = KeyboardStrings.english,
+  }) => resolveSpokenName(
+    SpokenNames(strings),
+    isShifted: isShifted,
+    isCapsLocked: isCapsLocked,
+    isShiftAutomatic: isShiftAutomatic,
+  );
+
+  /// What screen readers say for this key, by [names].
+  @internal
+  String resolveSpokenName(
+    SpokenNames names, {
     required bool isShifted,
     required bool isCapsLocked,
     bool isShiftAutomatic = false,
@@ -960,8 +977,9 @@ final class KeyBinding implements RowItem {
 
     if (isShifted && !isShiftAutomatic) {
       final sa = shiftedAction;
-      if (sa != null && sa.defaultSemanticLabel.isNotEmpty) {
-        return sa.defaultSemanticLabel;
+      if (sa != null) {
+        final name = names.of(sa);
+        if (name.isNotEmpty) return name;
       }
       if (shiftedLabel != null && shiftedLabel!.isNotEmpty) {
         return shiftedLabel!;
@@ -978,7 +996,7 @@ final class KeyBinding implements RowItem {
       if (value.characters.length == 1) return upperCaseSingleGrapheme(value);
     }
 
-    final actionLabel = resolvedAction.defaultSemanticLabel;
+    final actionLabel = names.of(resolvedAction);
     if (actionLabel.isNotEmpty) return actionLabel;
 
     return label ?? '';

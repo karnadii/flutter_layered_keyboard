@@ -524,7 +524,7 @@ final class KeyBinding implements RowItem
   KeyboardAction resolveTapAction({bool isShiftAutomatic = false, required bool isShifted})
   List<KeyAlternate> resolveAlternates({bool isShiftAutomatic = false, required bool isShifted})
   String resolveLabel({bool isShiftAutomatic = false, required bool isCapsLocked, required bool isShifted})
-  String resolveSemanticLabel({bool isShiftAutomatic = false, required bool isCapsLocked, required bool isShifted})
+  String resolveSemanticLabel({KeyboardStrings strings = KeyboardStrings.english, bool isShiftAutomatic = false, required bool isCapsLocked, required bool isShifted})
   String? get label
   const new({AlternatePopupOrientation? alternatePopupOrientation, IconData? activeIcon, IconData? icon, KeyLegend? primaryLegend, KeyLegendPosition? primaryPosition, KeyRole? role, KeyStyle? style, KeyboardAction? shiftedAction, List<KeyAlternate> alternates = const [], Map<KeyLegendPosition, KeyLegend> legends = const {}, Object? data, String? fallThroughId, String? label, String? semanticLabel, String? shiftedLabel, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder, bool enableBackspaceWordSwipe = true, bool shouldTypeKeyOnReleaseWithoutMoving = false, bool? showLongPressSemantics, bool? showPressPopup, required KeyboardAction action})
   const new.backspace({AlternatePopupOrientation? alternatePopupOrientation, IconData? activeIcon, IconData? icon = KeyboardIcons.backspace, KeyLegend? primaryLegend, KeyLegendPosition? primaryPosition, KeyRole? role, KeyStyle? style, List<KeyAlternate> alternates = const [], Map<KeyLegendPosition, KeyLegend> legends = const {}, Object? data, String? label = '⌫', String? semanticLabel, Widget Function(BuildContext, KeyLabelInfo)? labelBuilder})
@@ -1112,16 +1112,17 @@ final class KeyboardLanguageRegistry
   new(Iterable<KeyboardLanguage> languages, {KeyboardLanguage? fallback})
 
 final class KeyboardLayer
-  KeyboardLayer Function({Map<String, KeyBinding> bindings, String? layoutId, String name, Map<String, SensorBinding> sensorBindings, bool showKeyHints}) get copyWith
+  KeyboardLayer Function({Map<String, KeyBinding> bindings, String? layoutId, String name, String? semanticLabel, Map<String, SensorBinding> sensorBindings, bool showKeyHints}) get copyWith
   KeyboardLayer mapBindings(KeyBinding Function(String, KeyBinding) transform)
   KeyboardLayer withBinding(String slotId, KeyBinding? binding)
   KeyboardLayer withSensorBinding(String sensorId, SensorBinding? binding)
-  const new({Map<String, SensorBinding> sensorBindings = const {}, String? layoutId, bool showKeyHints = true, required Map<String, KeyBinding> bindings, required String name})
-  factory new.rows(String name, List<List<RowItem>> rows, {List<FloatingSensor> floatingSensors = const [], Map<String, KeyBinding> pressBindings = const {}, Map<String, SensorBinding> sensorBindings = const {}, bool showKeyHints = true, int pinnedRowCount = 0})
+  const new({Map<String, SensorBinding> sensorBindings = const {}, String? layoutId, String? semanticLabel, bool showKeyHints = true, required Map<String, KeyBinding> bindings, required String name})
+  factory new.rows(String name, List<List<RowItem>> rows, {List<FloatingSensor> floatingSensors = const [], Map<String, KeyBinding> pressBindings = const {}, Map<String, SensorBinding> sensorBindings = const {}, String? semanticLabel, bool showKeyHints = true, int pinnedRowCount = 0})
   final Map<String, KeyBinding> bindings
   final Map<String, SensorBinding> sensorBindings
   final String name
   final String? layoutId
+  final String? semanticLabel
   final bool showKeyHints
 
 final class KeyboardLayout
@@ -1236,10 +1237,10 @@ final class KeyboardPanelController extends ChangeNotifier
 
 final class KeyboardPanelHeader extends StatelessWidget
   Widget build(BuildContext context)
-  const new({IconData backIcon = KeyboardIcons.arrowBack, Key? key, List<Widget> children = const [], String backSemanticLabel = 'Back', String? title, required void Function() onBack})
+  const new({IconData backIcon = KeyboardIcons.arrowBack, Key? key, List<Widget> children = const [], String? backSemanticLabel, String? title, required void Function() onBack})
   final IconData backIcon
   final List<Widget> children
-  final String backSemanticLabel
+  final String? backSemanticLabel
   final String? title
   final void Function() onBack
 
@@ -1310,7 +1311,7 @@ sealed class KeyboardSizing
 
 final class KeyboardStrings
   Map<String, String> toMap()
-  const new({String add = 'Add', String addFromClipboard = 'Add from clipboard', String addToClipboard = 'Add to clipboard', String appearance = 'Appearance', String back = 'Back', String backspace = 'Backspace', String cancel = 'Cancel', String capsLockOff = 'Caps Lock off', String capsLockOn = 'Caps Lock on', String clearSearch = 'Clear search', String clipboard = 'Clipboard', String clipboardKeepsForHour = 'Keeps what you copy with this keyboard for an hour', String closeAppearance = 'Close appearance', String closeClipboardPanel = 'Close clipboard panel', String closeMenu = 'Close menu', String closeSelection = 'Close selection', String copy = 'Copy', String delete = 'Delete', String deletePreviousWord = 'Delete previous word', String deleteSelectedItems = 'Delete selected items', String editClipboard = 'Edit clipboard', String emoji = 'Emoji', String emoticons = 'Emoticons', String field = 'Field', String floating = 'Floating', String followSystem = 'Follow system', String fonts = 'Fonts', String hideKeyboard = 'Hide keyboard', String icons = 'Icons', String languages = 'Languages', String layer = 'layer', String menu = 'Menu', String moveCursorDown = 'Move cursor down', String moveCursorLeft = 'Move cursor left', String moveCursorRight = 'Move cursor right', String moveCursorUp = 'Move cursor up', String moveToEndOfLine = 'Move to end of line', String moveToStartOfLine = 'Move to start of line', String muted = 'muted', String noCopiedTextYet = 'No copied text yet', String oneHanded = 'One-handed', String page = 'Page', String panel = 'Panel', String panelClosed = 'panel closed', String panelOpened = 'panel opened', String paste = 'Paste', String pin = 'Pin', String pinSelectedItems = 'Pin selected items', String pinned = 'Pinned', String privateCopiesNotKept = 'Private mode is on: copies are not kept here', String privateMode = 'Private mode', String recent = 'Recent', String redo = 'Redo', String resize = 'Resize', String returnToLetters = 'Return to letters', String save = 'Save', String saveClipboardEntry = 'Save clipboard entry', String search = 'Search', String searchEmoji = 'Search emoji', String select = 'Select', String selectAll = 'Select all', String selectGroup = 'Select group', String selectItems = 'Select items', String selected = 'selected', String tested = 'tested', String textEditing = 'Text editing', String themes = 'Themes', String turnClipboardOff = 'Turn clipboard off', String turnClipboardOn = 'Turn clipboard on', String turnOn = 'Turn on', String turnOnClipboard = 'Turn on clipboard', String undo = 'Undo', String unpin = 'Unpin', String unpinSelectedItems = 'Unpin selected items', String useDeviceKeyboard = 'Use device keyboard', String warning = 'warning'})
+  const new({String add = 'Add', String addFromClipboard = 'Add from clipboard', String addToClipboard = 'Add to clipboard', String appearance = 'Appearance', String back = 'Back', String backspace = 'Backspace', String cancel = 'Cancel', String capsLock = 'Caps Lock', String capsLockOff = 'Caps Lock off', String capsLockOn = 'Caps Lock on', String clearSearch = 'Clear search', String clipboard = 'Clipboard', String clipboardKeepsForHour = 'Keeps what you copy with this keyboard for an hour', String closeAppearance = 'Close appearance', String closeClipboardPanel = 'Close clipboard panel', String closeMenu = 'Close menu', String closePanel = 'Close panel', String closeSelection = 'Close selection', String continueAction = 'Continue', String copy = 'Copy', String cut = 'Cut', String delete = 'Delete', String deletePreviousWord = 'Delete previous word', String deleteSelectedItems = 'Delete selected items', String dismissAlternates = 'Dismiss alternates', String done = 'Done', String editClipboard = 'Edit clipboard', String emergencyCall = 'Emergency call', String emoji = 'Emoji', String emoticons = 'Emoticons', String enter = 'Enter', String field = 'Field', String floating = 'Floating', String followSystem = 'Follow system', String fonts = 'Fonts', String go = 'Go', String hideKeyboard = 'Hide keyboard', String icons = 'Icons', String join = 'Join', String languages = 'Languages', String layer = '{name} layer', String menu = 'Menu', String moveCursorDown = 'Move cursor down', String moveCursorLeft = 'Move cursor left', String moveCursorRight = 'Move cursor right', String moveCursorUp = 'Move cursor up', String moveToEndOfLine = 'Move to end of line', String moveToStartOfLine = 'Move to start of line', String muted = 'muted', String next = 'Next', String noCopiedTextYet = 'No copied text yet', String oneHanded = 'One-handed', String openPanel = 'Open {name} panel', String page = 'Page', String panel = 'Panel', String panelClosed = '{name} panel closed', String panelOpened = '{name} panel opened', String paste = 'Paste', String pin = 'Pin', String pinSelectedItems = 'Pin selected items', String pinned = 'Pinned', String previous = 'Previous', String privateCopiesNotKept = 'Private mode is on: copies are not kept here', String privateMode = 'Private mode', String recent = 'Recent', String redo = 'Redo', String resize = 'Resize', String returnToLetters = 'Return to letters', String route = 'Route', String save = 'Save', String saveClipboardEntry = 'Save clipboard entry', String search = 'Search', String searchEmoji = 'Search emoji', String select = 'Select', String selectAll = 'Select all', String selectGroup = 'Select group', String selectItems = 'Select items', String selected = 'selected', String send = 'Send', String shift = 'Shift', String space = 'Space', String switchToLayer = 'Switch to {name} layer', String tested = 'tested', String textEditing = 'Text editing', String themes = 'Themes', String turnClipboardOff = 'Turn clipboard off', String turnClipboardOn = 'Turn clipboard on', String turnOn = 'Turn on', String turnOnClipboard = 'Turn on clipboard', String undo = 'Undo', String unpin = 'Unpin', String unpinSelectedItems = 'Unpin selected items', String useDeviceKeyboard = 'Use device keyboard', String warning = 'warning'})
   final String add
   final String addFromClipboard
   final String addToClipboard
@@ -1318,6 +1319,7 @@ final class KeyboardStrings
   final String back
   final String backspace
   final String cancel
+  final String capsLock
   final String capsLockOff
   final String capsLockOn
   final String clearSearch
@@ -1326,20 +1328,29 @@ final class KeyboardStrings
   final String closeAppearance
   final String closeClipboardPanel
   final String closeMenu
+  final String closePanel
   final String closeSelection
+  final String continueAction
   final String copy
+  final String cut
   final String delete
   final String deletePreviousWord
   final String deleteSelectedItems
+  final String dismissAlternates
+  final String done
   final String editClipboard
+  final String emergencyCall
   final String emoji
   final String emoticons
+  final String enter
   final String field
   final String floating
   final String followSystem
   final String fonts
+  final String go
   final String hideKeyboard
   final String icons
+  final String join
   final String languages
   final String layer
   final String menu
@@ -1350,8 +1361,10 @@ final class KeyboardStrings
   final String moveToEndOfLine
   final String moveToStartOfLine
   final String muted
+  final String next
   final String noCopiedTextYet
   final String oneHanded
+  final String openPanel
   final String page
   final String panel
   final String panelClosed
@@ -1360,12 +1373,14 @@ final class KeyboardStrings
   final String pin
   final String pinSelectedItems
   final String pinned
+  final String previous
   final String privateCopiesNotKept
   final String privateMode
   final String recent
   final String redo
   final String resize
   final String returnToLetters
+  final String route
   final String save
   final String saveClipboardEntry
   final String search
@@ -1375,6 +1390,10 @@ final class KeyboardStrings
   final String selectGroup
   final String selectItems
   final String selected
+  final String send
+  final String shift
+  final String space
+  final String switchToLayer
   final String tested
   final String textEditing
   final String themes
@@ -2408,10 +2427,10 @@ final class SuggestionQuery
 
 final class SuggestionStrip extends StatelessWidget
   Widget build(BuildContext context)
-  const new({Key? key, KeyboardSuggestionTheme? theme, String backSemanticLabel = 'Back', double height = keyboardBarHeight, required List<Suggestion> suggestions, required void Function(Suggestion) onSelected, void Function()? onBack})
+  const new({Key? key, KeyboardSuggestionTheme? theme, String? backSemanticLabel, double height = keyboardBarHeight, required List<Suggestion> suggestions, required void Function(Suggestion) onSelected, void Function()? onBack})
   final KeyboardSuggestionTheme? theme
   final List<Suggestion> suggestions
-  final String backSemanticLabel
+  final String? backSemanticLabel
   final double height
   final void Function()? onBack
   final void Function(Suggestion) onSelected

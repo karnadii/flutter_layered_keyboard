@@ -27,6 +27,7 @@ import '../models/key_role.dart';
 import '../models/key_selection.dart';
 import '../models/keyboard_interaction.dart';
 import '../models/keyboard_action.dart';
+import '../models/spoken_names.dart';
 import '../models/text_case.dart';
 import '../popup/popup_overlay_manager.dart';
 import '../theme/key_style.dart';
@@ -592,31 +593,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         _ => null,
       };
 
-  static String? _textForTextInputAction(TextInputAction action) =>
-      switch (action) {
-        TextInputAction.continueAction => 'Continue',
-        TextInputAction.join => 'Join',
-        TextInputAction.route => 'Route',
-        TextInputAction.emergencyCall => 'Emergency',
-        _ => null,
-      };
-
-  static String? _semanticForTextInputAction(TextInputAction action) =>
-      switch (action) {
-        TextInputAction.search => 'Search',
-        TextInputAction.send => 'Send',
-        TextInputAction.done => 'Done',
-        TextInputAction.go => 'Go',
-        TextInputAction.next => 'Next',
-        TextInputAction.previous => 'Previous',
-        TextInputAction.continueAction => 'Continue',
-        TextInputAction.join => 'Join',
-        TextInputAction.route => 'Route',
-        TextInputAction.emergencyCall => 'Emergency call',
-        TextInputAction.newline ||
-        TextInputAction.none ||
-        TextInputAction.unspecified => 'Return',
-      };
+  /// The names screen readers say, in the language of the keyboard.
+  SpokenNames get _names => SpokenNames(
+    _scope.strings,
+    nameOfLayer: (name) => _controller.keymap.layer(name)?.semanticLabel,
+  );
 
   List<KeyAlternate> get _alternates => widget.binding.resolveAlternates(
     isShifted: _controller.isShifted,
@@ -725,7 +706,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         _controller.isUpperCase) {
       return upperCaseSingleGrapheme(chosen.character);
     }
-    return chosen.defaultSemanticLabel;
+    return _names.of(chosen);
   }
 
   String _resolvedLabel(LayeredKeyboardScope scope) {
@@ -736,7 +717,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       if (actionLabel != null && actionLabel.isNotEmpty) return actionLabel;
       final action = scope.textInputAction;
       if (action != null) {
-        final text = _textForTextInputAction(action);
+        final text = _names.shownInputAction(action);
         if (text != null) return text;
       }
     }
@@ -2098,7 +2079,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   /// What the key is called before a host's label builder and its mark.
   String _defaultSemanticLabel(LayeredKeyboardScope scope) {
     final binding = widget.binding;
-    var label = binding.resolveSemanticLabel(
+    final names = _names;
+    var label = binding.resolveSpokenName(
+      names,
       isShifted: _controller.isShifted,
       isShiftAutomatic: _controller.isShiftAutomatic,
       isCapsLocked: _controller.isCapsLockShown,
@@ -2113,9 +2096,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final actionLabel = scope.textInputActionLabel;
     if (actionLabel != null && actionLabel.isNotEmpty) return actionLabel;
     final inputAction = scope.textInputAction;
-    return inputAction == null
-        ? label
-        : _semanticForTextInputAction(inputAction) ?? label;
+    return inputAction == null ? label : names.ofInputAction(inputAction);
   }
 
   @override

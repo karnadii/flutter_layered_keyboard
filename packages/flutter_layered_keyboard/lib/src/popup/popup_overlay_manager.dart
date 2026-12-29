@@ -573,7 +573,10 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
               Positioned.fill(
                 child: Semantics(
                   button: true,
-                  label: 'Dismiss alternates',
+                  label:
+                      (LayeredKeyboardScope.maybeOf(context)?.strings ??
+                              KeyboardStrings.english)
+                          .dismissAlternates,
                   onTap: dismiss,
                   child: GestureDetector(
                     key: const Key('alternate-dismiss'),

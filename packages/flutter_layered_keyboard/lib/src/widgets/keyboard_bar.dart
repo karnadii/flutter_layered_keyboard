@@ -6,6 +6,7 @@ import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
+import '../models/keyboard_strings.dart';
 import '../theme/keyboard_theme.dart';
 import 'layered_keyboard_scope.dart';
 
@@ -197,7 +198,7 @@ final class KeyboardPanelHeader extends StatelessWidget {
   const KeyboardPanelHeader({
     super.key,
     required this.onBack,
-    this.backSemanticLabel = 'Back',
+    this.backSemanticLabel,
     this.backIcon = KeyboardIcons.arrowBack,
     this.title,
     this.children = const [],
@@ -207,8 +208,8 @@ final class KeyboardPanelHeader extends StatelessWidget {
   /// `KeyboardPanelContext.close`.
   final VoidCallback onBack;
 
-  /// Spoken name of the back button.
-  final String backSemanticLabel;
+  /// Spoken name of the back button. Null takes [KeyboardStrings.back].
+  final String? backSemanticLabel;
 
   /// Icon of the back button. [KeyboardIcons.arrowBack] by default; a panel
   /// in a mode of its own uses [KeyboardIcons.close] there instead.
@@ -231,7 +232,7 @@ final class KeyboardPanelHeader extends StatelessWidget {
       children: [
         KeyboardBarButton(
           icon: backIcon,
-          semanticLabel: backSemanticLabel,
+          semanticLabel: backSemanticLabel ?? scope.strings.back,
           isProminent: true,
           onPressed: onBack,
         ),

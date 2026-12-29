@@ -7,7 +7,7 @@ void main() {
       final map = KeyboardStrings.english.toMap();
 
       // One entry per constructor field; update both when a word is added.
-      expect(map, hasLength(76));
+      expect(map, hasLength(94));
       for (final entry in map.entries) {
         expect(entry.value, isNotEmpty, reason: entry.key);
       }
@@ -102,6 +102,24 @@ void main() {
       layer: '<layer>',
       panelOpened: '<panelOpened>',
       panelClosed: '<panelClosed>',
+      space: '<space>',
+      shift: '<shift>',
+      capsLock: '<capsLock>',
+      enter: '<enter>',
+      send: '<send>',
+      done: '<done>',
+      go: '<go>',
+      next: '<next>',
+      previous: '<previous>',
+      continueAction: '<continueAction>',
+      join: '<join>',
+      route: '<route>',
+      emergencyCall: '<emergencyCall>',
+      cut: '<cut>',
+      switchToLayer: '<switchToLayer>',
+      openPanel: '<openPanel>',
+      closePanel: '<closePanel>',
+      dismissAlternates: '<dismissAlternates>',
     );
 
     final map = strings.toMap();

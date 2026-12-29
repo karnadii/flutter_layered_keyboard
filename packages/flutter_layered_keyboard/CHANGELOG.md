@@ -192,6 +192,22 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   it. With `enableFocusNavigation` on, a tap on the emoji key took it from the
   field that was being typed in.
 
+- **Screen readers speak the language of `KeyboardStrings`.** They said
+  "Backspace", "Space" and "Search" in every language. A set of your own needs
+  the new words to be complete: `space`, `shift`, `capsLock`, `enter`, `send`,
+  `done`, `go`, `next`, `previous`, `continueAction`, `join`, `route`,
+  `emergencyCall`, `cut`, `switchToLayer`, `openPanel`, `closePanel` and
+  `dismissAlternates`. A word that is missing stays English, as does a key of
+  another device. English labels are what they were.
+
+- **`KeyboardStrings.layer`, `panelOpened` and `panelClosed` hold the whole
+  text,** with the name at `{name}`, because "symbols layer" is the other way
+  round in many languages. A text without `{name}` is said after the name, as
+  before.
+
+- **`backSemanticLabel` of `SuggestionStrip` and `KeyboardPanelHeader` may be
+  null,** which takes `KeyboardStrings.back`.
+
 Added and fixed:
 
 - A finger that drifts while it stays on its key still types. It typed nothing
@@ -242,6 +258,8 @@ Added and fixed:
 - A keyboard with polygon keys or a D-pad can be laid out at any size. A split
   view that got narrow, or an opening animation from zero, threw. Keys too small
   for the key spacing take what fits, like rectangular ones.
+- `KeyboardLayer.semanticLabel` is what screen readers call a layer. They read
+  out its `name`, such as "num_sym".
 - A label builder or a press preview of your own finds
   `LayeredKeyboardScope.of(context)` in a popup too, with your theme extensions.
   It threw there. Popups also take the font of the text around the keyboard.

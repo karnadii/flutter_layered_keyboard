@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
 
+import 'keyboard_action.dart';
+
 /// The keyboard's own words — panel titles, button labels and spoken
 /// labels — in one language.
 ///
 /// Every field defaults to its English word, so a host overrides only
-/// the words it wants to change. A companion language package carries
+/// the words it wants to change. A key whose word is still the English one
+/// keeps its [KeyboardAction.defaultSemanticLabel]. A companion language package carries
 /// full sets (see `flutter_layered_keyboard_languages`); widgets read the
 /// set the host passes through `LayeredKeyboard.strings`, falling back to
 /// [KeyboardStrings.english].
@@ -86,9 +89,27 @@ final class KeyboardStrings {
     this.hideKeyboard = 'Hide keyboard',
     this.capsLockOn = 'Caps Lock on',
     this.capsLockOff = 'Caps Lock off',
-    this.layer = 'layer',
-    this.panelOpened = 'panel opened',
-    this.panelClosed = 'panel closed',
+    this.layer = '{name} layer',
+    this.panelOpened = '{name} panel opened',
+    this.panelClosed = '{name} panel closed',
+    this.space = 'Space',
+    this.shift = 'Shift',
+    this.capsLock = 'Caps Lock',
+    this.enter = 'Enter',
+    this.send = 'Send',
+    this.done = 'Done',
+    this.go = 'Go',
+    this.next = 'Next',
+    this.previous = 'Previous',
+    this.continueAction = 'Continue',
+    this.join = 'Join',
+    this.route = 'Route',
+    this.emergencyCall = 'Emergency call',
+    this.cut = 'Cut',
+    this.switchToLayer = 'Switch to {name} layer',
+    this.openPanel = 'Open {name} panel',
+    this.closePanel = 'Close panel',
+    this.dismissAlternates = 'Dismiss alternates',
   });
 
   /// The English strings, every keyboard's fallback.
@@ -175,6 +196,24 @@ final class KeyboardStrings {
     'layer': layer,
     'panelOpened': panelOpened,
     'panelClosed': panelClosed,
+    'space': space,
+    'shift': shift,
+    'capsLock': capsLock,
+    'enter': enter,
+    'send': send,
+    'done': done,
+    'go': go,
+    'next': next,
+    'previous': previous,
+    'continueAction': continueAction,
+    'join': join,
+    'route': route,
+    'emergencyCall': emergencyCall,
+    'cut': cut,
+    'switchToLayer': switchToLayer,
+    'openPanel': openPanel,
+    'closePanel': closePanel,
+    'dismissAlternates': dismissAlternates,
   };
 
   /// Hint of the emoji search field.
@@ -396,14 +435,76 @@ final class KeyboardStrings {
   /// Spoken when Caps Lock turns off.
   final String capsLockOff;
 
-  /// Spoken after a layer's name, as in "symbols layer".
+  /// Spoken when a layer is shown, with its name at `{name}`.
+  ///
+  /// A text without `{name}` is said after the name.
   final String layer;
 
-  /// Spoken after a panel's name when it opens.
+  /// Spoken when a panel opens, with its name at `{name}`.
+  ///
+  /// A text without `{name}` is said after the name.
   final String panelOpened;
 
-  /// Spoken after a panel's name when it closes.
+  /// Spoken when a panel closes, with its name at `{name}`.
+  ///
+  /// A text without `{name}` is said after the name.
   final String panelClosed;
+
+  /// Spoken name of the space bar.
+  final String space;
+
+  /// Spoken name of the Shift key.
+  final String shift;
+
+  /// Spoken name of the Caps Lock key.
+  final String capsLock;
+
+  /// Spoken name of an Enter key that starts a new line.
+  final String enter;
+
+  /// Spoken name of an Enter key that sends.
+  final String send;
+
+  /// Spoken name of an Enter key that ends the typing.
+  final String done;
+
+  /// Spoken name of an Enter key that opens what was typed.
+  final String go;
+
+  /// Spoken name of an Enter key that goes to the next field.
+  final String next;
+
+  /// Spoken name of an Enter key that goes to the previous field.
+  final String previous;
+
+  /// Shown and spoken on an Enter key that continues.
+  final String continueAction;
+
+  /// Shown and spoken on an Enter key that joins, such as a network.
+  final String join;
+
+  /// Shown and spoken on an Enter key that finds a route.
+  final String route;
+
+  /// Shown and spoken on an Enter key that makes an emergency call.
+  final String emergencyCall;
+
+  /// Cut.
+  final String cut;
+
+  /// Spoken name of a key that shows another layer, with the layer's name at
+  /// `{name}`.
+  final String switchToLayer;
+
+  /// Spoken name of a key that opens a panel, with the panel's name at
+  /// `{name}`.
+  final String openPanel;
+
+  /// Spoken name of a key that closes a panel.
+  final String closePanel;
+
+  /// Spoken name of the space around a key's alternates, which closes them.
+  final String dismissAlternates;
 
   @override
   bool operator ==(Object other) =>
@@ -484,7 +585,25 @@ final class KeyboardStrings {
           other.capsLockOff == capsLockOff &&
           other.layer == layer &&
           other.panelOpened == panelOpened &&
-          other.panelClosed == panelClosed;
+          other.panelClosed == panelClosed &&
+          other.space == space &&
+          other.shift == shift &&
+          other.capsLock == capsLock &&
+          other.enter == enter &&
+          other.send == send &&
+          other.done == done &&
+          other.go == go &&
+          other.next == next &&
+          other.previous == previous &&
+          other.continueAction == continueAction &&
+          other.join == join &&
+          other.route == route &&
+          other.emergencyCall == emergencyCall &&
+          other.cut == cut &&
+          other.switchToLayer == switchToLayer &&
+          other.openPanel == openPanel &&
+          other.closePanel == closePanel &&
+          other.dismissAlternates == dismissAlternates;
 
   @override
   int get hashCode => Object.hashAll([
@@ -564,5 +683,23 @@ final class KeyboardStrings {
     layer,
     panelOpened,
     panelClosed,
+    space,
+    shift,
+    capsLock,
+    enter,
+    send,
+    done,
+    go,
+    next,
+    previous,
+    continueAction,
+    join,
+    route,
+    emergencyCall,
+    cut,
+    switchToLayer,
+    openPanel,
+    closePanel,
+    dismissAlternates,
   ]);
 }
