@@ -446,6 +446,7 @@ final class InputComposer
   static bool shouldCapitalize(TextEditingValue value, {required TextCapitalization textCapitalization})
   static const Duration defaultMultiTapTimeout
   void dispose()
+  void finish(TextTarget target)
   void handle(LayeredKeyboardEvent event, TextTarget target, {Object? stateKey, bool? enableDoubleSpacePeriod})
   void reset()
 

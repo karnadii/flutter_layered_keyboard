@@ -29,10 +29,10 @@ import 'input_composer.dart';
 ///
 /// The pipeline skips stages for fields that forbid word work, such as
 /// obscured fields and fields with autocorrect off, except the stages that
-/// compose a script ([isScriptComposition]): those still run in unobscured
-/// fields. Shift, Caps Lock and layer changes keep the word; a moved
-/// cursor, a new selection, undo and redo, another field or an outside
-/// edit end it, calling [reset]. A language can carry its own stages with
+/// compose a script ([isScriptComposition]). Shift, Caps Lock and layer
+/// changes keep the word. Moving the cursor or selecting with a key, a paste
+/// and the field's action finish it, calling [finish] and then [reset]. Undo
+/// and redo, another field and an outside edit end it, calling only [reset]. A language can carry its own stages with
 /// `KeyboardLanguage.createInputStages`; they run after the composer's
 /// own stages.
 abstract base class InputStage {
@@ -43,10 +43,11 @@ abstract base class InputStage {
   /// Whether this stage performs script composition, such as Hangul, dead
   /// keys or Telex, rather than word-level editing or autocorrect.
   ///
-  /// Script stages run whenever the field's text is visible, including
-  /// `TextInputType.name`, `streetAddress`, `webSearch` and fields with
-  /// autocorrect off, and stay off in obscured or password fields. Other
-  /// stages only run where word work is allowed. Defaults to false.
+  /// Script stages also run in `TextInputType.name`, `streetAddress`,
+  /// `webSearch` and fields with autocorrect off. They stay off in password
+  /// fields and in fields for e-mail addresses, URLs, numbers, phone numbers
+  /// and dates, which are typed in Latin letters and digits. Other stages only
+  /// run where word work is allowed. Defaults to false.
   bool get isScriptComposition => false;
 
   /// Handles [event] and may edit [target].
@@ -57,8 +58,9 @@ abstract base class InputStage {
   /// and the edit stage run.
   bool handle(LayeredKeyboardEvent event, TextTarget target);
 
-  /// Commits any composition in progress on [target], as when the stage is
-  /// detached or swapped for another language's stages.
+  /// Commits any composition in progress on [target], as when the cursor
+  /// moves, the field is submitted, or the stage is swapped for another
+  /// language's stages.
   ///
   /// A stage that keeps a composing range open overrides it to clear the
   /// range without deleting the composed text; the default does nothing.

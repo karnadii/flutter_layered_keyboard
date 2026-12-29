@@ -149,6 +149,20 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   and modifiers off,** as it does for any other key. The behavior turned them
   on again.
 
+- **Script composition stays out of fields for e-mail addresses, URLs, numbers,
+  phone numbers and dates.** Telex, romaji and pinyin turned
+  `aaron.lewis@gmail.com` into something else there. The stages still run for
+  names, addresses, web searches and with autocorrect off.
+
+- **Backspace takes back the last sign, not the whole syllable,** in scripts
+  where a syllable is several keys, such as Thai, Hindi and Javanese. An emoji,
+  a flag and a letter with its accent still go whole.
+  `TextTarget.deleteSurrounding` counts grapheme clusters as before.
+
+- **`InputStage.finish` runs in more places:** before a paste, a cut, a copy, a
+  cursor movement, select all and the field's action, where only `reset` ran. A
+  stage that overrides it needs no change.
+
 Added and fixed:
 
 - A finger that drifts while it stays on its key still types. It typed nothing
@@ -169,6 +183,13 @@ Added and fixed:
   field and when the cursor moves.
 - `controller.panels` tells its listeners about panels that a key opens or
   closes.
+- `InputComposer.finish` ends the word being composed and keeps its text. Call
+  it before a panel or a voice input of your own writes to the target.
+- A paste no longer replaces the word being composed, and Enter finishes that
+  word before the field submits it: Japanese `hon` was submitted as `ほn`.
+- Automatic Shift follows a paste and a picked suggestion.
+- A multi-tap key keeps cycling in a field with a formatter for capitals. Three
+  presses of `abc` typed `AAA`.
 - Setting `keymap` tells the listeners once, when layers, Shift and panels are
   all new. Some heard about it with the layers of the old one.
 - A key listener may dispose the controller. `tapBinding` and every setter do

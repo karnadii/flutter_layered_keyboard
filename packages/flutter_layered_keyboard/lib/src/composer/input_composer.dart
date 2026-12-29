@@ -42,11 +42,12 @@ export 'keyboard_clock.dart';
 ///
 /// The composer edits through [TextTarget], so a field's formatters and
 /// callbacks run, and it batches its edits so the field hears once per key.
-/// Obscured fields get no stage work and no double-space period; fields that
-/// only forbid word work still run script composition stages. Multi-tap runs
-/// before that rule, so
-/// a keypad can type letters there too; its letter is composing text while
-/// pending, and plain replaced text where the field hides its text.
+/// Obscured fields get no stage work and no double-space period. Fields for
+/// names, addresses and web searches, and fields with autocorrect off, still
+/// run the stages that compose a script; fields for e-mail addresses, URLs and
+/// numbers don't. Multi-tap runs before that rule, so a keypad can type letters
+/// there too; its letter is composing text while pending, and plain replaced
+/// text where the field hides its text.
 ///
 /// [applyEventToTarget] is the entry point: it runs a whole activation
 /// on a target — text edits, cursor movement, select all, cut, copy,
@@ -72,11 +73,9 @@ export 'keyboard_clock.dart';
 /// field's action left to the caller. Reach for it only when building a
 /// pipeline of your own on top of the stages.
 ///
-/// Dead keys, transliteration and dictionary-based CJK input
-/// (pinyin-to-hanzi, kana-to-kanji) are not implemented; they fit in an
-/// [InputStage] when they come. Hangul composition needs no dictionary:
-/// `HangulStage` in `flutter_layered_keyboard_languages` is the Korean
-/// language's stage.
+/// Dead keys, Telex, romaji, pinyin and Hangul are [InputStage]s of
+/// `flutter_layered_keyboard_languages`. Turning them into Chinese characters
+/// or kanji needs a dictionary, which neither package has.
 final class InputComposer {
   /// Creates a composer.
   ///
@@ -398,10 +397,9 @@ final class InputComposer {
         (action is CutAction ||
             action is CopyAction ||
             action is PasteAction)) {
-      // A pending multi-tap letter settles before the clipboard action, so
-      // the selection it leaves is the one the action sees.
-      settlePendingMultiTap(target);
-      reset();
+      // The word being composed is finished first, so the selection it leaves
+      // is the one the action sees, and a paste lands after it.
+      finish(target);
       if (action is PasteAction) {
         unawaited(_pasteIntoTarget(target, isStillAttached: isStillAttached));
       } else {
@@ -465,6 +463,8 @@ final class InputComposer {
     if (text == null || text.isEmpty) return;
     if (isStillAttached != null && !isStillAttached()) return;
     if (!identical(_lastTarget, target)) return;
+    // The user may have gone on typing while the clipboard was read.
+    finish(target);
     target.commitText(text);
     _lastTargetProcessed = target.value;
   }
@@ -607,6 +607,35 @@ final class InputComposer {
     return shouldCapitalizeAt(after, textCapitalization);
   }
 
+  /// Finishes the word being composed on [target], keeping its text.
+  ///
+  /// A pending multi-tap letter settles, each stage does what it still has to
+  /// do ([InputStage.finish]), and the composing range is cleared. The composer
+  /// does this itself before a paste, a cut, a copy, a cursor movement and the
+  /// field's action.
+  ///
+  /// Call it before you edit the target yourself while the user may be
+  /// composing, as an emoji panel or a voice input does. Otherwise
+  /// [TextTarget.commitText] and [TextTarget.setComposing] replace the word.
+  void finish(TextTarget target) {
+    if (target.isDisposed) return;
+    settlePendingMultiTap(target);
+    target.batch(() => _finishStages(target));
+    reset();
+    if (identical(_lastTarget, target)) _lastTargetProcessed = target.value;
+  }
+
+  void _finishStages(TextTarget target) {
+    for (final stage in _stages) {
+      stage.finish(target);
+    }
+    for (final stage in _languageStages) {
+      stage.finish(target);
+    }
+    target.finishComposing();
+    _resetStages();
+  }
+
   /// Forgets the pending double-space and the current word, as when another
   /// field gets focus.
   ///
@@ -677,12 +706,18 @@ final class InputComposer {
     if (isNonEditingAction(action)) {
       _resetPunctuation();
       // Shift, Caps Lock and layers keep a word in progress.
-      if (!keepsWord(action)) _resetStages();
+      if (keepsWord(action)) return;
+      if (action is UndoAction || action is RedoAction) {
+        // An edit now would be the one that the field undoes.
+        _resetStages();
+      } else {
+        _finishStages(target);
+      }
       return;
     }
     if (isCursorMovementAction(action) || action is SelectAllAction) {
       _resetPunctuation();
-      _resetStages();
+      _finishStages(target);
       return;
     }
     if (_runStagesForTarget(event, target)) {
@@ -930,8 +965,10 @@ final class InputComposer {
       case ClearAction():
         target.replaceRange(TextRange(start: 0, end: value.text.length), '');
       case BackspaceAction():
-        final hasSelection = span.end > span.start;
-        target.deleteSurrounding(hasSelection ? 0 : 1, 0);
+        final start = span.end > span.start
+            ? span.start
+            : span.start - backspaceLength(value.text.substring(0, span.start));
+        target.replaceRange(TextRange(start: start, end: span.end), '');
       case DeleteWordAction():
         _deleteWord(target);
       case EnterAction():
@@ -1034,6 +1071,7 @@ final class InputComposer {
     _stopWatching();
     if (keepLastTarget) _lastTarget = target;
     _watchedTarget = target;
+    addTargetWriteListener(target, _followFormatter);
     _watch = target.externalChanges.listen(
       (_) {
         _resetPunctuation();
@@ -1045,10 +1083,26 @@ final class InputComposer {
         _resetPunctuation();
         _multiTapStage.reset();
         _resetStages();
+        removeTargetWriteListener(target, _followFormatter);
         _watchedTarget = null;
         _watch = null;
       },
     );
+  }
+
+  /// Keeps the word and the pending letter in a field whose formatter changed
+  /// the letters just written, such as one for capitals. It is no change from
+  /// outside.
+  void _followFormatter() {
+    final target = _watchedTarget;
+    if (target == null) return;
+    if (identical(_lastTarget, target)) {
+      final last = _lastTargetProcessed;
+      if (last != null && MultiTapStage.isReformatted(last, target.value)) {
+        _lastTargetProcessed = target.value;
+      }
+    }
+    _multiTapStage.followFormatter(target);
   }
 
   /// Stops listening to the current target and forgets its pending state,
@@ -1056,6 +1110,9 @@ final class InputComposer {
   void _stopWatching() {
     _watch?.cancel();
     _watch = null;
+    if (_watchedTarget case final target?) {
+      removeTargetWriteListener(target, _followFormatter);
+    }
     _watchedTarget = null;
     _lastTarget = null;
     _lastProcessed = null;
@@ -1082,7 +1139,7 @@ final class InputComposer {
     _languageStages.clear();
   }
 
-  /// The value after a cursor movement, which keeps the composing range.
+  /// The value after a cursor movement.
   static TextEditingValue _moveCursor(
     TextEditingValue value,
     KeyboardAction action,
@@ -1235,7 +1292,9 @@ final class _ComposingStage extends InputStage {
         return false;
       }
       final word = value.text.substring(composing.start, composing.end);
-      target.setComposing(word.characters.skipLast(1).toString());
+      target.setComposing(
+        word.substring(0, word.length - backspaceLength(word)),
+      );
       return true;
     }
     // A separator or another action ends the word, then edits as usual.
