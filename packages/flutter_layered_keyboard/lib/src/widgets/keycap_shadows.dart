@@ -2,7 +2,8 @@ import 'package:flutter/painting.dart';
 
 import '../theme/keycap_style.dart';
 
-/// The shadows below a flat keycap at [scaleFactor].
+/// The shadows below a flat [keycap], which is scaled already, at
+/// [scaleFactor].
 ///
 /// An explicit `KeyStyle.shadow` list replaces these, as it replaces a
 /// sculpted cap's [sculptedKeycapShadows].
@@ -32,14 +33,14 @@ List<BoxShadow> keycapShadows(
       BoxShadow(
         color: shadow.withValues(alpha: 0.22),
         blurRadius: 0.5 * scaleFactor,
-        offset: Offset(0, elevation * scaleFactor),
+        offset: Offset(0, elevation),
       ),
     ],
     KeyShadowStyle.soft => [
       BoxShadow(
         color: shadow.withValues(alpha: 0.12),
-        blurRadius: elevation * 2.5 * scaleFactor,
-        offset: Offset(0, elevation * scaleFactor),
+        blurRadius: elevation * 2.5,
+        offset: Offset(0, elevation),
       ),
     ],
     KeyShadowStyle.none => const [],

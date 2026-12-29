@@ -345,4 +345,25 @@ void main() {
       handle.dispose();
     });
   });
+
+  testWidgets('a mark rebuilds the key it is on and no other', (tester) async {
+    final marks = KeyMarks();
+    addTearDown(marks.dispose);
+    await _pump(tester, marks: marks);
+    final rebuilt = <String>[];
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget case LayeredKeyboardKey(:final slotId?)) {
+        rebuilt.add(slotId);
+      }
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    marks['a'] = const KeyMark.success();
+    await tester.pump();
+    marks['a'] = const KeyMark.success();
+    await tester.pump();
+    marks.setAll({'a': const KeyMark.success(), 'b': const KeyMark.warning()});
+    await tester.pump();
+    debugOnRebuildDirtyWidget = null;
+    expect(rebuilt, ['a', 'b']);
+  });
 }

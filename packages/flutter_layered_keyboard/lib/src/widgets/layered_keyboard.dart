@@ -353,6 +353,10 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
   bool _suggestionRebuildScheduled = false;
 
+  /// Changes with the words in the strip, which rebuilds on its own: the keys
+  /// stay as they are for every letter that is typed.
+  final ValueNotifier<int> _stripChanges = ValueNotifier(0);
+
   /// The keyboard-level owner of pointer bindings, shared by every key below.
   final KeyPressOwner _keyPressOwner = KeyPressOwner();
 
@@ -527,6 +531,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _gridPointerPositions.clear();
     _stopWatchingSuggestionTarget();
     _suggestionSession?.dispose();
+    _stripChanges.dispose();
     for (final controller in _stripControllers.values) {
       controller.dispose();
     }
@@ -635,9 +640,12 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _syncControllerSnapshot();
     if (needsRebuild) setState(() {});
 
+    // A panel takes the focus from the keys, for a remote, but never from the
+    // field that is being typed in.
     if (panelChanged &&
         widget.behavior.enableFocusNavigation &&
-        c.panels.hasOpenPanel) {
+        c.panels.hasOpenPanel &&
+        (shouldRestoreFocus || _focusedField() == null)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _panelFocusNode.requestFocus();
@@ -883,11 +891,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       _suggestionRebuildScheduled = true;
       SchedulerBinding.instance.addPostFrameCallback((_) {
         _suggestionRebuildScheduled = false;
-        if (mounted) setState(() {});
+        if (mounted) _stripChanges.value++;
       });
       return;
     }
-    setState(() {});
+    _stripChanges.value++;
   }
 
   /// Replaces the word at the cursor with [suggestion], and puts the cursor
@@ -1032,22 +1040,6 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     final sizing = widget.sizing;
     final behavior = widget.behavior;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final suggestions = _suggestionSession?.suggestions ?? const <Suggestion>[];
-    final toolbar = widget.toolbar;
-    // The strip takes the toolbar's place and its height as its own bar,
-    // with a back button where a panel's close button would be. Back
-    // dismisses the strip until the word changes, bringing the toolbar
-    // (and its permanent ends) back.
-    final Widget? suggestionStrip = suggestions.isEmpty
-        ? null
-        : SuggestionStrip(
-            suggestions: suggestions,
-            onSelected: _selectSuggestion,
-            onBack: () => _suggestionSession?.dismiss(),
-            height: toolbar is KeyboardToolbar
-                ? toolbar.height
-                : KeyboardToolbar.defaultHeight,
-          );
 
     // Taps on the keyboard count as taps inside the focused text field, so
     // they never unfocus it.
@@ -1293,27 +1285,6 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                       final KeyboardPanel? panel = panelId == null
                           ? null
                           : _panelFor(panelId);
-                      // The toolbar and the suggestion strip share one
-                      // slot; switching between them fades and slides
-                      // instead of snapping.
-                      final Widget topSlot;
-                      if (panel == null && suggestionStrip != null) {
-                        topSlot = KeyedSubtree(
-                          key: const ValueKey('suggestion-strip-slot'),
-                          child: suggestionStrip,
-                        );
-                      } else if (toolbar != null &&
-                          (panel == null || panel.showToolbar)) {
-                        topSlot = KeyedSubtree(
-                          key: const ValueKey('toolbar-slot'),
-                          child: toolbar,
-                        );
-                      } else {
-                        topSlot = const SizedBox.shrink(
-                          key: ValueKey('empty-slot'),
-                        );
-                      }
-
                       final Widget bodySlot = panel == null
                           ? keyArea
                           : _buildPanelArea(
@@ -1372,62 +1343,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                         ),
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          // A panel's own content owns the area, so the strip waits
-                                          // until no panel is open.
                                           KeyedSubtree(
                                             key: _topBarKey,
-                                            // While a panel is involved the
-                                            // strip swaps at once: the panel
-                                            // transition fades the whole
-                                            // column, toolbar included, and a
-                                            // switcher here would keep the
-                                            // outgoing strip's height alive
-                                            // until it ends, making the
-                                            // column taller than either side
-                                            // and snapping back in the last
-                                            // frame. The switcher remains for
-                                            // toolbar-to-suggestion swaps with
-                                            // no panel, whose heights match.
-                                            child: panel == null
-                                                ? AnimatedSwitcher(
-                                                    duration: disableAnimations
-                                                        ? Duration.zero
-                                                        : theme
-                                                                  .effectiveMotion
-                                                                  .suggestionSwapDuration ??
-                                                              const Duration(
-                                                                milliseconds:
-                                                                    180,
-                                                              ),
-                                                    switchInCurve:
-                                                        Curves.easeOut,
-                                                    switchOutCurve:
-                                                        Curves.easeIn,
-                                                    transitionBuilder:
-                                                        (
-                                                          child,
-                                                          animation,
-                                                        ) => FadeTransition(
-                                                          opacity: animation,
-                                                          child: SlideTransition(
-                                                            position:
-                                                                Tween<Offset>(
-                                                                  begin:
-                                                                      const Offset(
-                                                                        0,
-                                                                        0.15,
-                                                                      ),
-                                                                  end: Offset
-                                                                      .zero,
-                                                                ).animate(
-                                                                  animation,
-                                                                ),
-                                                            child: child,
-                                                          ),
-                                                        ),
-                                                    child: topSlot,
-                                                  )
-                                                : topSlot,
+                                            child: _buildTopSlot(panel),
                                           ),
                                           if (bodyUnits == null)
                                             Expanded(child: bodySlot)
@@ -1587,6 +1505,65 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       child: widget.interaction == KeyboardInteraction.display
           ? IgnorePointer(child: keyboard)
           : keyboard,
+    );
+  }
+
+  /// The slot above the keys: the suggestions, the toolbar or nothing.
+  ///
+  /// The strip takes the toolbar's place and its height as its own bar, with a
+  /// back button where a panel's close button would be. Back dismisses the
+  /// strip until the word changes, bringing the toolbar (and its permanent
+  /// ends) back. A panel's own content owns the area, so the strip waits until
+  /// no panel is open.
+  Widget _buildTopSlot(KeyboardPanel? panel) {
+    final toolbar = widget.toolbar;
+    final Widget toolbarSlot =
+        toolbar != null && (panel == null || panel.showToolbar)
+        ? KeyedSubtree(key: const ValueKey('toolbar-slot'), child: toolbar)
+        : const SizedBox.shrink(key: ValueKey('empty-slot'));
+    // While a panel is involved the strip swaps at once: the panel transition
+    // fades the whole column, toolbar included, and a switcher here would keep
+    // the outgoing strip's height alive until it ends, making the column taller
+    // than either side and snapping back in the last frame. The switcher
+    // remains for toolbar-to-suggestion swaps with no panel, whose heights
+    // match.
+    if (panel != null) return toolbarSlot;
+    return ListenableBuilder(
+      listenable: _stripChanges,
+      builder: (context, _) {
+        final suggestions = _suggestionSession?.suggestions ?? const [];
+        return AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : _effectiveTheme.effectiveMotion.suggestionSwapDuration ??
+                    const Duration(milliseconds: 180),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.15),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          ),
+          child: suggestions.isEmpty
+              ? toolbarSlot
+              : KeyedSubtree(
+                  key: const ValueKey('suggestion-strip-slot'),
+                  child: SuggestionStrip(
+                    suggestions: suggestions,
+                    onSelected: _selectSuggestion,
+                    onBack: () => _suggestionSession?.dismiss(),
+                    height: toolbar is KeyboardToolbar
+                        ? toolbar.height
+                        : KeyboardToolbar.defaultHeight,
+                  ),
+                ),
+        );
+      },
     );
   }
 

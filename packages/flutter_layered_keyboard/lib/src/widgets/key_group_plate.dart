@@ -53,8 +53,11 @@ class _KeyGroupPlateState extends State<KeyGroupPlate> {
     marks?.addListener(_onMarksChanged);
   }
 
+  /// The mark that was last drawn, so another one's mark rebuilds nothing.
+  KeyMark? _shownMark;
+
   void _onMarksChanged() {
-    if (mounted) setState(() {});
+    if (mounted && _marks?[widget.geometry.id] != _shownMark) setState(() {});
   }
 
   @override
@@ -82,7 +85,7 @@ class _KeyGroupPlateState extends State<KeyGroupPlate> {
     final geometry = widget.geometry;
     final effective = theme.effectiveKeyGroup;
     final style = geometry.plateStyle;
-    final mark = _marks?[geometry.id];
+    final mark = _shownMark = _marks?[geometry.id];
     final markStyle = _markStyle;
     final path = geometry.platePath!;
     final bounds = path.getBounds();

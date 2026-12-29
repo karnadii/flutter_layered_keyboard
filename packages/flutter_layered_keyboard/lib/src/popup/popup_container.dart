@@ -87,6 +87,18 @@ class PopupContainer extends StatelessWidget {
   }
 }
 
+/// [style] with the font of the text around the keyboard, unless it names one.
+///
+/// A key takes that font by itself, and so its popup should too.
+TextStyle withAmbientFont(BuildContext context, TextStyle style) {
+  if (style.fontFamily != null) return style;
+  final ambient = DefaultTextStyle.of(context).style;
+  return style.copyWith(
+    fontFamily: ambient.fontFamily,
+    fontFamilyFallback: style.fontFamilyFallback ?? ambient.fontFamilyFallback,
+  );
+}
+
 /// Shared animated, positioned shell used by both press and alternate popups.
 ///
 /// Owns the [Positioned] geometry, the entrance animation, the [Opacity] and
@@ -174,7 +186,7 @@ class AnimatedPopupShell extends StatelessWidget {
                 // already visible.
                 opacity: start == null ? value.clamp(0.0, 1.0) : 1.0,
                 child: DefaultTextStyle(
-                  style: textStyle,
+                  style: withAmbientFont(context, textStyle),
                   child: PopupContainer(
                     borderRadius: borderRadius,
                     backgroundColor: backgroundColor,

@@ -77,6 +77,10 @@ final class SuggestionStrip extends StatelessWidget {
           keyFontFamily: scope.theme.keyTextStyle?.fontFamily,
           keyFontFamilyFallback: scope.theme.keyTextStyle?.fontFamilyFallback,
           metrics: metrics,
+          focusBorder:
+              scope.theme.focus?.border ??
+              BorderSide(color: scope.theme.textColor, width: 2),
+          isFocusable: scope.enableFocusNavigation,
           onPressed: () {
             scope.feedback.perform(
               const KeyboardFeedbackEvent(KeyboardFeedbackType.press),
@@ -154,6 +158,8 @@ class _SuggestionButton extends StatefulWidget {
     required this.isEmphasized,
     required this.theme,
     required this.metrics,
+    required this.focusBorder,
+    required this.isFocusable,
     required this.onPressed,
     this.keyFontFamily,
     this.keyFontFamilyFallback,
@@ -168,6 +174,10 @@ class _SuggestionButton extends StatefulWidget {
   final String? keyFontFamily;
   final List<String>? keyFontFamilyFallback;
   final KeyboardBarMetrics metrics;
+  final BorderSide focusBorder;
+
+  /// Whether a remote can reach the button.
+  final bool isFocusable;
   final VoidCallback onPressed;
 
   @override
@@ -176,6 +186,13 @@ class _SuggestionButton extends StatefulWidget {
 
 class _SuggestionButtonState extends State<_SuggestionButton> {
   bool _pressed = false;
+  bool _isFocused = false;
+
+  @override
+  void didUpdateWidget(_SuggestionButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.isFocusable) _isFocused = false;
+  }
 
   void _setPressed(bool value) {
     if (mounted && _pressed != value) setState(() => _pressed = value);
@@ -219,43 +236,58 @@ class _SuggestionButtonState extends State<_SuggestionButton> {
       background = _pressed ? theme.textColor?.withValues(alpha: 0.08) : null;
     }
 
-    return Semantics(
-      button: true,
-      label: label,
+    Widget button = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
       onTap: widget.onPressed,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _setPressed(true),
-        onTapUp: (_) => _setPressed(false),
-        onTapCancel: () => _setPressed(false),
-        onTap: widget.onPressed,
-        child: Padding(
-          padding: metrics.buttonMargin,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: 88 * scale),
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: background,
-                shape: RoundedRectangleBorder(borderRadius: radius),
+      child: Padding(
+        padding: metrics.buttonMargin,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: 88 * scale),
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: background,
+              shape: RoundedRectangleBorder(
+                borderRadius: radius,
+                side: _isFocused ? widget.focusBorder : BorderSide.none,
               ),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10 * scale),
-                child: Center(
-                  widthFactor: 1,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: style,
-                  ),
+            ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10 * scale),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: style,
                 ),
               ),
             ),
           ),
         ),
       ),
+    );
+    if (widget.isFocusable) {
+      button = FocusableActionDetector(
+        onShowFocusHighlight: (value) => setState(() => _isFocused = value),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => widget.onPressed(),
+          ),
+        },
+        child: button,
+      );
+    }
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: widget.onPressed,
+      excludeSemantics: true,
+      child: button,
     );
   }
 }
