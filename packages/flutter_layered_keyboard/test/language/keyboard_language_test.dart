@@ -196,21 +196,7 @@ void main() {
       }
     });
 
-    test('usEnglish accents keep only letter variants', () {
-      final accents = KeyboardLanguage.usEnglish.accents;
-      expect(accents['a'], 'áàâäãåāąæ');
-      expect(accents['s'], 'śšßşș');
-      expect(accents['e'], 'éèêëēėęě');
-      expect(accents['t'], 'þ');
-      final letter = RegExp(r'^\p{L}+$', unicode: true);
-      for (final entry in accents.entries) {
-        expect(
-          letter.hasMatch(entry.value),
-          isTrue,
-          reason: '${entry.key} lists only letters: ${entry.value}',
-        );
-      }
-      // The keys keep the punctuation alternates, in their order.
+    test('usEnglish keys keep their punctuation, in its order', () {
       expect(alternatesOf(UsEnKeymap.standard, 'a'), contains('@'));
       expect(alternatesOf(UsEnKeymap.standard, 's'), contains('#'));
       expect(alternatesOf(UsEnKeymap.standard, 'a').first, '@');
@@ -223,7 +209,6 @@ void main() {
           .expand((row) => row)
           .firstWhere((key) => key.alternates.isNotEmpty);
 
-      expect(() => english.accents['a'] = 'x', throwsUnsupportedError);
       expect(() => rows.add(const []), throwsUnsupportedError);
       expect(
         () => rows.first.add(const LetterKey('x')),
@@ -409,15 +394,82 @@ void main() {
       expect(registry.match(const [Locale('FR', 'ca')]), language);
     });
 
-    test('a variant tag matches its bare language', () {
+    test('a second layout answers to the tags of its language', () {
       const bepo = KeyboardLanguage(
         id: 'fr-bepo',
         name: 'French (BÉPO)',
-        locales: ['fr-bepo'],
+        locales: ['fr'],
       );
       final registry = KeyboardLanguageRegistry([bepo]);
       expect(registry.match(const [Locale('fr')]), bepo);
       expect(registry.match(const [Locale('fr', 'CA')]), bepo);
+    });
+
+    test('a tag with a script answers only a locale of that script', () {
+      const aksara = KeyboardLanguage(id: 'jv-Java', name: 'Javanese (Aksara)');
+      const indonesian = KeyboardLanguage(id: 'id', name: 'Indonesian');
+      final registry = KeyboardLanguageRegistry([aksara, indonesian]);
+      const id = Locale('id', 'ID');
+      Locale javanese([String? script, String? country]) => Locale.fromSubtags(
+        languageCode: 'jv',
+        scriptCode: script,
+        countryCode: country,
+      );
+      expect(registry.match([javanese('Java', 'ID'), id]), aksara);
+      expect(registry.match([javanese('Latn', 'ID'), id]), indonesian);
+      expect(registry.match([javanese(null, 'ID'), id]), indonesian);
+      expect(registry.match([javanese(), id]), indonesian);
+    });
+
+    test('a tag with a script and a country answers for the country', () {
+      const taiwan = KeyboardLanguage(id: 'zh-Hant-TW', name: 'Chinese (TW)');
+      final registry = KeyboardLanguageRegistry([taiwan]);
+      expect(registry.match(const [Locale('zh', 'TW')]), taiwan);
+      expect(registry.match(const [Locale('zh', 'CN')]), isNull);
+      expect(
+        registry.match(const [
+          Locale.fromSubtags(
+            languageCode: 'zh',
+            scriptCode: 'Hans',
+            countryCode: 'TW',
+          ),
+        ]),
+        isNull,
+      );
+    });
+
+    test('the plain language comes before a variant of another country', () {
+      const brazilian = KeyboardLanguage(id: 'pt-BR', name: 'Portuguese (BR)');
+      const plain = KeyboardLanguage(id: 'pt', name: 'Portuguese');
+      const portugal = [Locale('pt', 'PT')];
+      expect(
+        KeyboardLanguageRegistry([brazilian, plain]).match(portugal),
+        plain,
+      );
+      expect(KeyboardLanguageRegistry([brazilian]).match(portugal), brazilian);
+    });
+
+    test('registries with the same languages are equal', () {
+      const french = KeyboardLanguage(id: 'fr', name: 'French');
+      const german = KeyboardLanguage(id: 'de', name: 'German');
+      final registry = KeyboardLanguageRegistry(const [french, german]);
+      expect(registry, KeyboardLanguageRegistry(const [french, german]));
+      expect(
+        registry.hashCode,
+        KeyboardLanguageRegistry(const [french, german]).hashCode,
+      );
+      expect(registry, isNot(KeyboardLanguageRegistry(const [german, french])));
+      expect(
+        registry,
+        isNot(
+          KeyboardLanguageRegistry(const [french, german], fallback: german),
+        ),
+      );
+    });
+
+    test('the letters are built once', () {
+      final english = KeyboardLanguage.usEnglish;
+      expect(english.resolvedTextKeymap, same(english.resolvedTextKeymap));
     });
 
     test('the first registered language wins a tie', () {

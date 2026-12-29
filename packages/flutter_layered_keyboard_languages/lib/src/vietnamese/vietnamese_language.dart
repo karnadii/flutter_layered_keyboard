@@ -16,7 +16,6 @@ final KeyboardLanguage vietnameseLanguage = KeyboardLanguage(
   nativeName: 'Tiếng Việt',
   locales: const ['vi'],
   alphabet: 'aăâbcdđeêghiklmnoôơpqrstuưvxy',
-  accents: vietnameseAccents,
   letters: vietnameseKeymap,
   strings: vietnameseStrings,
   createInputStages: vietnameseInputStages,

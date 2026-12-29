@@ -13,7 +13,6 @@ final KeyboardLanguage swahiliLanguage = KeyboardLanguage(
   nativeName: 'Kiswahili',
   locales: const ['sw'],
   alphabet: 'abcdefghijklmnopqrstuvwxyz',
-  accents: swahiliAccents,
   letters: swahiliKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),

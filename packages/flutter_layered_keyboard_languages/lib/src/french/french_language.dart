@@ -13,7 +13,6 @@ final KeyboardLanguage frenchLanguage = KeyboardLanguage(
   nativeName: 'Français',
   locales: const ['fr'],
   alphabet: 'abcdefghijklmnopqrstuvwxyz',
-  accents: frenchAccents,
   letters: frenchKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),

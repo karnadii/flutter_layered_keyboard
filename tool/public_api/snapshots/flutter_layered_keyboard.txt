@@ -1079,9 +1079,9 @@ enum KeyboardInteraction
   value display
 
 final class KeyboardLanguage
-  KeyboardLanguage Function({Map<String, String> accents, String alphabet, List<InputStage> Function() createInputStages, Keymap? dateTimeKeymap, Keymap? digitPadKeymap, TextDirection direction, Keymap? emailKeymap, String id, LetterKeymap? letters, List<String> locales, String name, String? nativeName, Keymap? numericKeymap, Keymap? passwordKeymap, Keymap? phoneKeymap, Keymap? signedKeymap, KeyboardStrings? strings, Keymap? textKeymap, Keymap? urlKeymap}) get copyWith
+  KeyboardLanguage Function({String alphabet, List<InputStage> Function() createInputStages, Keymap? dateTimeKeymap, Keymap? digitPadKeymap, TextDirection direction, Keymap? emailKeymap, String id, LetterKeymap? letters, List<String> locales, String name, String? nativeName, Keymap? numericKeymap, Keymap? passwordKeymap, Keymap? phoneKeymap, Keymap? signedKeymap, KeyboardStrings? strings, Keymap? textKeymap, Keymap? urlKeymap}) get copyWith
   Keymap? get resolvedTextKeymap
-  const new({KeyboardStrings? strings, Keymap? dateTimeKeymap, Keymap? digitPadKeymap, Keymap? emailKeymap, Keymap? numericKeymap, Keymap? passwordKeymap, Keymap? phoneKeymap, Keymap? signedKeymap, Keymap? textKeymap, Keymap? urlKeymap, LetterKeymap? letters, List<InputStage> Function() createInputStages = _noInputStages, List<String> locales = const [], Map<String, String> accents = const {}, String alphabet = '', String? nativeName, TextDirection direction = TextDirection.ltr, required String id, required String name})
+  const new({KeyboardStrings? strings, Keymap? dateTimeKeymap, Keymap? digitPadKeymap, Keymap? emailKeymap, Keymap? numericKeymap, Keymap? passwordKeymap, Keymap? phoneKeymap, Keymap? signedKeymap, Keymap? textKeymap, Keymap? urlKeymap, LetterKeymap? letters, List<InputStage> Function() createInputStages = _noInputStages, List<String> locales = const [], String alphabet = '', String? nativeName, TextDirection direction = TextDirection.ltr, required String id, required String name})
   final KeyboardStrings? strings
   final Keymap? dateTimeKeymap
   final Keymap? digitPadKeymap
@@ -1095,7 +1095,6 @@ final class KeyboardLanguage
   final LetterKeymap? letters
   final List<InputStage> Function() createInputStages
   final List<String> locales
-  final Map<String, String> accents
   final String alphabet
   final String id
   final String name

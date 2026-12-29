@@ -124,9 +124,11 @@ void main() {
         ])?.id,
         'ban-Bali',
       );
-      expect(registry.match(const [Locale('su')])?.id, 'su-Sund');
-      expect(registry.match(const [Locale('jv')])?.id, 'jv-Java');
-      expect(registry.match(const [Locale('ban')])?.id, 'ban-Bali');
+      // Their phones are in Latin letters unless they say otherwise.
+      for (final code in ['su', 'jv', 'ban']) {
+        expect(registry.match([Locale(code)]), isNull);
+        expect(registry.match([Locale(code, 'ID')]), isNull);
+      }
     });
 
     test('tries the preferred locales in order', () {

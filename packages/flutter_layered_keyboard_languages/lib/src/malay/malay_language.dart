@@ -13,7 +13,6 @@ final KeyboardLanguage malayLanguage = KeyboardLanguage(
   nativeName: 'Bahasa Melayu',
   locales: const ['ms'],
   alphabet: 'abcdefghijklmnopqrstuvwxyz',
-  accents: malayAccents,
   letters: malayKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),

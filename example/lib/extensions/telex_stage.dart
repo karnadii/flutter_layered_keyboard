@@ -142,14 +142,6 @@ final telexLanguage = KeyboardLanguage(
   name: 'Vietnamese',
   nativeName: 'Tiếng Việt',
   alphabet: 'abcdefghijklmnopqrstuvwxyz',
-  accents: {
-    'a': 'âăáàảãạ',
-    'd': 'đ',
-    'e': 'êéèẻẽẹ',
-    'o': 'ôơóòỏõọ',
-    'u': 'ưứùủũụ',
-    'y': 'ýỳỷỹỵ',
-  },
   textKeymap: UsEnKeymap.standard,
   createInputStages: _createTelexInputStages,
 );

@@ -12,7 +12,7 @@ import 'keymap.dart';
 import 'keyboard_strings.dart';
 
 /// One language the keyboard can type in: its name, its direction, its
-/// alphabet and accents, and the letters keymap that lays it out.
+/// alphabet, and the letters keymap that lays it out.
 ///
 /// A host registers the languages it offers in a
 /// [KeyboardLanguageRegistry] and keeps the selected one's id itself;
@@ -34,7 +34,6 @@ final class KeyboardLanguage {
     this.locales = const [],
     this.direction = TextDirection.ltr,
     this.alphabet = '',
-    this.accents = const {},
     this.letters,
     this.textKeymap,
     this.emailKeymap,
@@ -63,12 +62,16 @@ final class KeyboardLanguage {
   /// [name]; shown first where there is room.
   final String? nativeName;
 
-  /// The BCP-47 tags this language answers to, such as `'fr'`,
-  /// `'fr-CA'` or `'fr-bepo'`.
+  /// The BCP-47 tags this language answers to, such as `'fr'` or `'fr-CA'`.
   ///
   /// [KeyboardLanguageRegistry] matches device locales against them,
   /// case-insensitively and with `-` and `_` alike. When empty, [id] is
   /// used as the only tag.
+  ///
+  /// A second layout for a language has an [id] of its own and the tags of the
+  /// language, such as the id `'fr-bepo'` with `['fr']`. A tag that names a
+  /// script, such as `'zh-Hans'`, answers only a locale that names it too: list
+  /// `'zh-CN'` or `'zh'` beside it for the others.
   final List<String> locales;
 
   /// The direction the language reads in. Metadata for hosts and
@@ -78,14 +81,6 @@ final class KeyboardLanguage {
   /// The language's letters in dictionary order, or empty when the
   /// language has no letters of its own to list.
   final String alphabet;
-
-  /// Accented variants by base letter, in long-press order: the
-  /// variants a letter key offers, e.g. `'e': 'éèêë'`.
-  ///
-  /// Only letter variants are listed here. Punctuation and digits a key
-  /// also offers on a long press stay in the key's own alternates, so
-  /// `'a'` lists its accents while the `a` key still offers `@`.
-  final Map<String, String> accents;
 
   /// The language's configurable letters layout, or null when it has a
   /// [textKeymap] or no layout of its own.
@@ -101,7 +96,14 @@ final class KeyboardLanguage {
 
   /// The effective letters keymap: [textKeymap] or [letters] built, or
   /// null when the language has neither.
-  Keymap? get resolvedTextKeymap => textKeymap ?? letters?.build();
+  Keymap? get resolvedTextKeymap {
+    final letters = this.letters;
+    if (letters == null) return textKeymap;
+    return _builtLetters[letters] ??= letters.build();
+  }
+
+  /// The keymap of each [letters], which takes a while to build.
+  static final Expando<Keymap> _builtLetters = Expando();
 
   /// The language's email keymap, or null to keep the resolver's
   /// `email:` keymap (then the built-in). Addresses are Latin on most
@@ -151,6 +153,10 @@ final class KeyboardLanguage {
   /// composer's own stages. The default is none; a language with a script to
   /// compose returns its composer here (Korean's Hangul stage lives in
   /// `flutter_layered_keyboard_languages`).
+  ///
+  /// Give it a top-level or static function. Languages compare by it, so a
+  /// closure that is made anew in every `build` is another language each time,
+  /// which ends the word being composed.
   final List<InputStage> Function() createInputStages;
 
   /// The safe universal fallback: US English QWERTY.
@@ -162,7 +168,6 @@ final class KeyboardLanguage {
     id: 'en',
     name: 'English (US)',
     alphabet: 'abcdefghijklmnopqrstuvwxyz',
-    accents: _usEnglishAccents,
     letters: LetterKeymap(
       name: 'English (US)',
       // The digit hints are already alternates of the canonical rows.
@@ -182,7 +187,6 @@ final class KeyboardLanguage {
           listEquals(other.locales, locales) &&
           other.direction == direction &&
           other.alphabet == alphabet &&
-          _mapEquals(other.accents, accents) &&
           other.letters == letters &&
           other.textKeymap == textKeymap &&
           other.emailKeymap == emailKeymap &&
@@ -204,9 +208,6 @@ final class KeyboardLanguage {
     Object.hashAll(locales),
     direction,
     alphabet,
-    Object.hashAllUnordered(
-      accents.entries.map((entry) => Object.hash(entry.key, entry.value)),
-    ),
     letters,
     textKeymap,
     emailKeymap,
@@ -221,15 +222,6 @@ final class KeyboardLanguage {
     createInputStages,
   );
 
-  static bool _mapEquals(Map<String, String> a, Map<String, String> b) {
-    if (identical(a, b)) return true;
-    if (a.length != b.length) return false;
-    for (final entry in a.entries) {
-      if (b[entry.key] != entry.value) return false;
-    }
-    return true;
-  }
-
   /// A copy with the given fields replaced.
   ///
   /// A field left out keeps its value, and null clears one that may be null.
@@ -243,7 +235,6 @@ final class KeyboardLanguage {
     List<String> locales,
     TextDirection direction,
     String alphabet,
-    Map<String, String> accents,
     LetterKeymap? letters,
     Keymap? textKeymap,
     Keymap? emailKeymap,
@@ -266,7 +257,6 @@ final class KeyboardLanguage {
     Object? locales = unset,
     Object? direction = unset,
     Object? alphabet = unset,
-    Object? accents = unset,
     Object? letters = unset,
     Object? textKeymap = unset,
     Object? emailKeymap = unset,
@@ -287,7 +277,6 @@ final class KeyboardLanguage {
       locales: given(locales, this.locales),
       direction: given(direction, this.direction),
       alphabet: given(alphabet, this.alphabet),
-      accents: given(accents, this.accents),
       letters: given(letters, this.letters),
       textKeymap: given(textKeymap, this.textKeymap),
       emailKeymap: given(emailKeymap, this.emailKeymap),
@@ -347,20 +336,6 @@ String? _alternateText(KeyAlternate alternate) => switch (alternate.action) {
   CharacterAction(:final character) => character,
   _ => alternate.label,
 };
-
-/// [UsEnKeymap]'s long-press letter variants by base letter, in their order.
-///
-/// Digits and punctuation are left out: [KeyboardLanguage.accents] lists
-/// letter variants, while the keys keep their full alternates.
-final Map<String, String> _usEnglishAccents = Map.unmodifiable({
-  for (final row in _usEnglishLetterRows)
-    for (final key in row)
-      if (_accentsOf(key).isNotEmpty) key.character: _accentsOf(key).join(),
-});
-
-Iterable<String> _accentsOf(LetterKey key) => key.alternates.where(
-  (alternate) => RegExp(r'^\p{L}$', unicode: true).hasMatch(alternate),
-);
 
 /// The locale of text typed in [language]: the first of its tags, or
 /// [appLocale] when that is a locale of the same language and script, since it
@@ -452,13 +427,19 @@ final class KeyboardLanguageRegistry {
   /// The language matching the first of [preferred] that any language
   /// answers to, or null when none matches.
   ///
-  /// Each locale is tried in order, and for each, the most specific matching
-  /// tag wins: an exact tag first, then one sharing the locale's script, then
-  /// one sharing its country, then any tag of the same language. A
-  /// language-only tag also answers a regional or variant locale (`fr`
-  /// matches `fr-bepo`), but an exact bare registration beats a regional
-  /// variant for a bare locale. Matching is case-insensitive, with `-` and
-  /// `_` alike. The first registered language wins a tie.
+  /// Each locale is tried in order, and for each, the closest tag wins: an
+  /// exact tag first, then one with the locale's script, then one with its
+  /// country, then one that is only the language, then any other tag of the
+  /// language. So `pt-PT` takes `pt` before `pt-BR`, and `pt-BR` before
+  /// nothing.
+  ///
+  /// A tag that names a script never answers a locale of another one, or a
+  /// locale that names none, unless both name the same country. A phone set to
+  /// Javanese, which is mostly written in Latin letters, doesn't get
+  /// `jv-Java`.
+  ///
+  /// Matching is case-insensitive, with `-` and `_` alike. The first registered
+  /// language wins a tie.
   KeyboardLanguage? match(List<Locale> preferred) {
     for (final locale in preferred) {
       KeyboardLanguage? best;
@@ -489,12 +470,7 @@ final class KeyboardLanguageRegistry {
   static String _normalize(String tag) =>
       tag.trim().replaceAll('_', '-').toLowerCase();
 
-  /// How specifically [tag] matches [locale]: lower is more specific, or
-  /// [_noMatch] when the language differs.
-  ///
-  /// An exact tag is best, then one sharing the locale's script, then one
-  /// sharing its country, then any tag of the same language. A tag with
-  /// another script never counts as a country match.
+  /// How closely [tag] matches [locale]: lower is closer, or [_noMatch].
   static int _matchRank(Locale locale, String tag) {
     final language = locale.languageCode.toLowerCase();
     final parts = tag.split('-');
@@ -504,13 +480,26 @@ final class KeyboardLanguageRegistry {
     final exact = [language, ?script, ?country].join('-');
     if (tag == exact) return 0;
     final tagScript = parts.length > 1 && _isScript(parts[1]) ? parts[1] : null;
-    if (script != null && tagScript == script) return 1;
-    if (script != null && tagScript != null) return 3;
-    if (country != null && parts.contains(country)) return 2;
-    return 3;
+    final hasCountry = country != null && parts.skip(1).contains(country);
+    if (tagScript != null) {
+      if (tagScript == script) return 1;
+      return script == null && hasCountry ? 2 : _noMatch;
+    }
+    if (hasCountry) return 2;
+    return parts.length == 1 ? 3 : 4;
   }
 
   /// Whether [part] is a BCP-47 script subtag, which is four letters.
   static bool _isScript(String part) =>
       part.length == 4 && RegExp(r'^[a-z]+$').hasMatch(part);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardLanguageRegistry &&
+          other.fallback == fallback &&
+          listEquals(other.languages, languages);
+
+  @override
+  int get hashCode => Object.hash(fallback, Object.hashAll(languages));
 }

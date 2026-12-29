@@ -13,7 +13,6 @@ final KeyboardLanguage hausaLanguage = KeyboardLanguage(
   nativeName: 'Hausa',
   locales: const ['ha'],
   alphabet: 'abcdefghijklmnopqrstuvwxyzɓɗƙƴ',
-  accents: hausaAccents,
   letters: hausaKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),

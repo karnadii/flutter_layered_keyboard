@@ -13,7 +13,6 @@ final KeyboardLanguage italianLanguage = KeyboardLanguage(
   nativeName: 'Italiano',
   locales: const ['it'],
   alphabet: 'abcdefghijklmnopqrstuvwxyz',
-  accents: italianAccents,
   letters: italianKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),

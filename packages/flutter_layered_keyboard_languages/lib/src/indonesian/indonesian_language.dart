@@ -13,7 +13,6 @@ final KeyboardLanguage indonesianLanguage = KeyboardLanguage(
   nativeName: 'Bahasa Indonesia',
   locales: const ['id', 'in'],
   alphabet: 'abcdefghijklmnopqrstuvwxyz',
-  accents: indonesianAccents,
   letters: indonesianKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),

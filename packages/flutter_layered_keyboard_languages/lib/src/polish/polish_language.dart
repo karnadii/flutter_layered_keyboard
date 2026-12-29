@@ -13,7 +13,6 @@ final KeyboardLanguage polishLanguage = KeyboardLanguage(
   nativeName: 'Polski',
   locales: const ['pl'],
   alphabet: 'aąbcćdeęfghijklłmnńoóprsśtuwyzźż',
-  accents: polishAccents,
   letters: polishKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),

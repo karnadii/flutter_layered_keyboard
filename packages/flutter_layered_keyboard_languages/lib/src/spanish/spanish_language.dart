@@ -13,7 +13,6 @@ final KeyboardLanguage spanishLanguage = KeyboardLanguage(
   nativeName: 'Español',
   locales: const ['es'],
   alphabet: 'abcdefghijklmnñopqrstuvwxyz',
-  accents: spanishAccents,
   letters: spanishKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),
