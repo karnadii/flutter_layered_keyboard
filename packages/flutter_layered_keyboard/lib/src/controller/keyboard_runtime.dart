@@ -3300,6 +3300,7 @@ class KeyboardRuntime {
       bindings: Map<String, KeyBinding>.unmodifiable(resolvedBindings),
       sensorBindings: topLayer.sensorBindings,
       showKeyHints: topLayer.showKeyHints,
+      semanticLabel: topLayer.semanticLabel,
     );
     _cachedResolvedLayer = layer;
     return layer;

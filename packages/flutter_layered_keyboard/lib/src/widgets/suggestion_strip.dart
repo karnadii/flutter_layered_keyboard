@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
+import '../models/keyboard_strings.dart';
 import '../suggestions/suggestion.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_bar.dart';
@@ -38,7 +39,7 @@ final class SuggestionStrip extends StatelessWidget {
     required this.suggestions,
     required this.onSelected,
     this.onBack,
-    this.backSemanticLabel = 'Back',
+    this.backSemanticLabel,
     this.height = keyboardBarHeight,
     this.theme,
   });
@@ -53,8 +54,8 @@ final class SuggestionStrip extends StatelessWidget {
   /// suggestions like a panel's close button. Null hides it.
   final VoidCallback? onBack;
 
-  /// Spoken name of the back button.
-  final String backSemanticLabel;
+  /// Spoken name of the back button. Null takes [KeyboardStrings.back].
+  final String? backSemanticLabel;
 
   /// The height of the strip before the keyboard's scale factor.
   final double height;
@@ -136,7 +137,7 @@ final class SuggestionStrip extends StatelessWidget {
                 KeyboardBarButton(
                   key: const ValueKey('suggestion-strip-back'),
                   icon: KeyboardIcons.arrowBack,
-                  semanticLabel: backSemanticLabel,
+                  semanticLabel: backSemanticLabel ?? scope.strings.back,
                   isProminent: true,
                   onPressed: onBack!,
                 ),

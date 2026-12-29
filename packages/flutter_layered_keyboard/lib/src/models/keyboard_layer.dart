@@ -35,6 +35,7 @@ final class KeyboardLayer {
     required this.bindings,
     this.sensorBindings = const {},
     this.showKeyHints = true,
+    this.semanticLabel,
   }) : layout = null;
 
   /// Creates a layer from rows of keys, with a layout built from them.
@@ -73,6 +74,7 @@ final class KeyboardLayer {
     Map<String, SensorBinding> sensorBindings = const {},
     Map<String, KeyBinding> pressBindings = const {},
     bool showKeyHints = true,
+    String? semanticLabel,
   }) {
     final built = buildRowsLayout(
       name,
@@ -87,6 +89,7 @@ final class KeyboardLayer {
       sensorBindings: sensorBindings,
       layout: built.layout,
       showKeyHints: showKeyHints,
+      semanticLabel: semanticLabel,
     );
   }
 
@@ -97,6 +100,7 @@ final class KeyboardLayer {
     this.sensorBindings = const {},
     required this.layout,
     this.showKeyHints = true,
+    this.semanticLabel,
   });
 
   /// The name keys refer to the layer by.
@@ -125,6 +129,10 @@ final class KeyboardLayer {
   /// the first, since nothing on the key says what it would be.
   final bool showKeyHints;
 
+  /// What screen readers call this layer, such as `symbols`, or null for
+  /// [name].
+  final String? semanticLabel;
+
   /// The layout a [KeyboardLayer.rows] layer built, or null.
   ///
   /// `Keymap` registers it under [layoutId]. A keymap that provides
@@ -144,6 +152,7 @@ final class KeyboardLayer {
     Map<String, KeyBinding> bindings,
     Map<String, SensorBinding> sensorBindings,
     bool showKeyHints,
+    String? semanticLabel,
   })
   get copyWith => _copyWith;
 
@@ -153,6 +162,7 @@ final class KeyboardLayer {
     Object? bindings = unset,
     Object? sensorBindings = unset,
     Object? showKeyHints = unset,
+    Object? semanticLabel = unset,
   }) {
     return KeyboardLayer._(
       name: given(name, this.name),
@@ -160,6 +170,7 @@ final class KeyboardLayer {
       bindings: given(bindings, this.bindings),
       sensorBindings: given(sensorBindings, this.sensorBindings),
       showKeyHints: given(showKeyHints, this.showKeyHints),
+      semanticLabel: given(semanticLabel, this.semanticLabel),
       // The rows layout belongs to the id it was built for.
       layout: given(layoutId, this.layoutId) == this.layoutId ? layout : null,
     );
@@ -173,6 +184,7 @@ final class KeyboardLayer {
     bindings: bindings,
     sensorBindings: sensorBindings,
     showKeyHints: showKeyHints,
+    semanticLabel: semanticLabel,
     layout: layout,
   );
 
@@ -272,6 +284,7 @@ final class KeyboardLayer {
           other.layoutId == layoutId &&
           other.layout == layout &&
           other.showKeyHints == showKeyHints &&
+          other.semanticLabel == semanticLabel &&
           const DeepCollectionEquality().equals(other.bindings, bindings) &&
           const DeepCollectionEquality().equals(
             other.sensorBindings,
@@ -284,6 +297,7 @@ final class KeyboardLayer {
     layoutId,
     layout,
     showKeyHints,
+    semanticLabel,
     const DeepCollectionEquality().hash(bindings),
     const DeepCollectionEquality().hash(sensorBindings),
   );
