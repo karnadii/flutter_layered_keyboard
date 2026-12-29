@@ -162,7 +162,8 @@ final class _SensorEngineContext extends SensorEngineInternals {
   );
 
   @override
-  void releaseBinding(KeyBinding key) => _runtime.releaseBinding(key);
+  void releaseBinding(KeyBinding key, {String? slotId}) =>
+      _runtime.releaseBinding(key, slotId: slotId);
 
   @override
   void tapBinding(KeyBinding key) => _runtime.tapBinding(key);
@@ -181,12 +182,12 @@ final class _SensorEngineContext extends SensorEngineInternals {
   void completeDevicePress(KeyBinding key) => _runtime.completeDevicePress(key);
 
   @override
-  void activateHold(KeyBinding key, KeyboardAction hold) =>
-      _runtime.activateHold(key, hold);
+  void activateHold(KeyBinding key, KeyboardAction hold, {String? slotId}) =>
+      _runtime.activateHold(key, hold, slotId: slotId);
 
   @override
-  void releaseHold(KeyBinding key, KeyboardAction hold) =>
-      _runtime.releaseHold(key, hold);
+  void releaseHold(KeyBinding key, KeyboardAction hold, {String? slotId}) =>
+      _runtime.releaseHold(key, hold, slotId: slotId);
 
   @override
   Duration? markKeyPressIdle() => _runtime.markKeyPressIdle();

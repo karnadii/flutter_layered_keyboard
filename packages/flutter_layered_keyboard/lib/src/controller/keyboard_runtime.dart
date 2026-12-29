@@ -307,8 +307,25 @@ class KeyboardRuntime {
   String _baseLayerName;
   final Set<String> _toggledLayers = {};
   String? _stickyLayer;
-  final List<KeyBinding> _momentaryStack = [];
-  final Map<KeyBinding, ModifierType> _heldModifiers = {};
+
+  /// The keys that hold a layer, the most recent last, with the slot each one
+  /// is held on: the same constant key can sit at both ends of a row.
+  final List<({KeyBinding key, String? slotId})> _momentaryStack = [];
+
+  /// The keys that hold a modifier, with the slot each one is held on.
+  final List<({KeyBinding key, String? slotId, ModifierType type})>
+  _heldModifiers = [];
+
+  void _holdModifier(KeyBinding key, ModifierType type, String? slotId) {
+    final isHeldAlready = _heldModifiers.any(
+      (held) => identical(held.key, key) && held.slotId == slotId,
+    );
+    if (isHeldAlready) return;
+    _heldModifiers.add((key: key, slotId: slotId, type: type));
+  }
+
+  bool _isModifierHeld(ModifierType type) =>
+      _heldModifiers.any((held) => held.type == type);
 
   /// One-shot modifiers armed for the next content tap, latched ones,
   /// and their timers and rapid-tap counts. See [OneShotModifierAction].
@@ -322,13 +339,53 @@ class KeyboardRuntime {
   /// When the last key went down, for require-prior-idle decisions.
   DateTime? _lastKeyPressAt;
 
+  /// When the touch being handled happened, on the scale of [_clock], or null
+  /// outside [runAt].
+  DateTime? _touchTime;
+
+  /// The time on [_clock] that touch time stamps count from, once known.
+  DateTime? _touchOrigin;
+
+  /// How far the time of a touch may lie from the clock before the origin is
+  /// taken again: more than an app that is alive takes to get to a touch, and
+  /// what a phone that slept or a clock that was set leaves behind.
+  static const Duration _touchClockTolerance = Duration(seconds: 5);
+
+  /// The time of the touch being handled, else the time on the clock.
+  DateTime _now() => _touchTime ?? _clock();
+
+  /// Runs [body] for a touch event with [timeStamp].
+  ///
+  /// Two quick taps can wait for the same slow frame, and then the clock says
+  /// nothing about how far apart they were. Their time stamps do. Without a
+  /// time stamp [body] just runs.
+  void runAt(Duration? timeStamp, void Function() body) {
+    if (timeStamp == null || timeStamp == Duration.zero) {
+      body();
+      return;
+    }
+    final now = _clock();
+    var origin = _touchOrigin;
+    if (origin == null ||
+        origin.add(timeStamp).difference(now).abs() > _touchClockTolerance) {
+      _touchOrigin = origin = now.subtract(timeStamp);
+    }
+    final outer = _touchTime;
+    _touchTime = origin.add(timeStamp);
+    try {
+      body();
+    } finally {
+      _touchTime = outer;
+    }
+  }
+
   /// Records a key going down and returns how long before it the
   /// previous key went down, or null for the first press.
   Duration? markKeyPressIdle() {
-    final now = _clock();
+    final time = _now();
     final previous = _lastKeyPressAt;
-    _lastKeyPressAt = now;
-    return previous == null ? null : now.difference(previous);
+    _lastKeyPressAt = time;
+    return previous == null ? null : time.difference(previous);
   }
 
   /// Activates the hold side of every undecided sensor hold-tap whose
@@ -851,8 +908,8 @@ class KeyboardRuntime {
       stack.add(sticky);
     }
 
-    for (final key in _momentaryStack) {
-      final layerName = _momentaryLayerNameFor(key);
+    for (final held in _momentaryStack) {
+      final layerName = _momentaryLayerNameFor(held.key);
       if (layerName != null && _keymap.layer(layerName) != null) {
         stack.remove(layerName);
         stack.add(layerName);
@@ -1021,7 +1078,7 @@ class KeyboardRuntime {
       _oneShotTimers.remove(type)?.cancel();
       _oneShotTapCounts.remove(type);
       _oneShotLastTap.remove(type);
-      if (!_heldModifiers.values.contains(type)) {
+      if (!_isModifierHeld(type)) {
         _activeModifiers.remove(type);
       }
       if (type == ModifierType.shift && !_isCapsLocked) {
@@ -1031,12 +1088,12 @@ class KeyboardRuntime {
       _syncShiftModifier();
       return;
     }
-    final now = _clock();
+    final time = _now();
     final lastTap = _oneShotLastTap[type];
-    final rapid = lastTap != null && now.difference(lastTap) < tappingTerm;
+    final rapid = lastTap != null && time.difference(lastTap) < tappingTerm;
     final count = rapid ? (_oneShotTapCounts[type] ?? 0) + 1 : 1;
     _oneShotTapCounts[type] = count;
-    _oneShotLastTap[type] = now;
+    _oneShotLastTap[type] = time;
     _activeModifiers.add(type);
     if (type == ModifierType.shift) {
       _isShifted = true;
@@ -1065,13 +1122,12 @@ class KeyboardRuntime {
     if (!_oneShotArmed.remove(type)) return;
     _oneShotTapCounts.remove(type);
     _oneShotLastTap.remove(type);
-    if (!_oneShotLatched.contains(type) &&
-        !_heldModifiers.values.contains(type)) {
+    if (!_oneShotLatched.contains(type) && !_isModifierHeld(type)) {
       _activeModifiers.remove(type);
     }
     if (type == ModifierType.shift &&
         !_isCapsLocked &&
-        !_heldModifiers.values.contains(ModifierType.shift)) {
+        !_isModifierHeld(ModifierType.shift)) {
       _isShifted = false;
       _shiftFromModifierAction = false;
     }
@@ -1108,12 +1164,12 @@ class KeyboardRuntime {
       _oneShotTimers.remove(type)?.cancel();
       _oneShotTapCounts.remove(type);
       _oneShotLastTap.remove(type);
-      if (!_heldModifiers.values.contains(type)) {
+      if (!_isModifierHeld(type)) {
         _activeModifiers.remove(type);
       }
       if (type == ModifierType.shift &&
           !_isCapsLocked &&
-          !_heldModifiers.values.contains(ModifierType.shift)) {
+          !_isModifierHeld(ModifierType.shift)) {
         _isShifted = false;
         _shiftFromModifierAction = false;
       }
@@ -1172,8 +1228,7 @@ class KeyboardRuntime {
 
   /// Which slot each pressed binding started on, when the press
   /// named it, for [pressedKeyIds].
-  final Map<KeyBinding, String> _pressedBindingSlots =
-      Map<KeyBinding, String>.identity();
+  final Map<KeyBinding, List<String>> _pressedBindingSlots = Map.identity();
 
   /// Recomputes [pressedKeyIds] from the shown, code and touch
   /// presses, notifying only when it changed.
@@ -1181,8 +1236,12 @@ class KeyboardRuntime {
     if (_disposed) return;
     final ids = <String>{..._shownPressedIds, ..._codePresses.keys};
     for (final binding in _pressedBindings.value) {
-      final slot = _pressedBindingSlots[binding] ?? _slotForBinding(binding);
-      if (slot != null) ids.add(slot);
+      final slots = _pressedBindingSlots[binding];
+      if (slots != null) {
+        ids.addAll(slots);
+      } else if (_slotForBinding(binding) case final slot?) {
+        ids.add(slot);
+      }
     }
     final next = Set<String>.unmodifiable(ids);
     if (!setEquals(next, _pressedKeyIds.value)) {
@@ -1427,6 +1486,7 @@ class KeyboardRuntime {
       modifiers: modifiers ?? activeModifiers,
       alternate: alternate,
       actionOverride: actionOverride,
+      time: _now(),
     );
 
     for (final listener in List.of(_keyEventListeners)) {
@@ -1446,6 +1506,10 @@ class KeyboardRuntime {
   /// turned on.
   void setShift(bool value, {bool isAutomatic = false}) {
     if (_disposed) return;
+    if (_heldShift case final held? when isAutomatic && held.isApplied) {
+      held.automaticShift = value;
+      return;
+    }
     if (_isShifted == value && !(value && _isCapsLocked)) {
       if (!value || isAutomatic || !_isShiftAutomatic) return;
     }
@@ -1604,6 +1668,13 @@ class KeyboardRuntime {
     KeyAlternate? alternate,
     KeyboardAction? actionOverride,
   }) {
+    if (_heldShift case final held? when held.isApplied) {
+      // It was held for other keys, so its lift is no tap.
+      if (identical(held.key, key)) return;
+    } else if (_pressedBindings.countOf(key) == 0) {
+      // A tap without a press of its own, such as an arrow of a sensor.
+      applyHeldShift(key);
+    }
     final initialActiveLayers = activeLayerNames;
     final initialIsShifted = _isShifted;
     final initialIsCapsLocked = _isCapsLocked;
@@ -1678,23 +1749,22 @@ class KeyboardRuntime {
           break;
         }
         _shiftLongPressFired = false;
-        final now = _clock();
-        if (_isCapsLocked || (_isShifted && _lastShiftTapTime == null)) {
+        final time = _now();
+        final lastTap = _lastShiftTapTime;
+        // The tap that unlocks starts no double tap.
+        _lastShiftTapTime = _isCapsLocked ? null : time;
+        if (_isCapsLocked) {
           _isShifted = false;
           _isCapsLocked = false;
-        } else if (_isShifted) {
-          if (_lastShiftTapTime != null &&
-              now.difference(_lastShiftTapTime!) < shiftDoubleTapTimeout) {
-            _isCapsLocked = true;
-            _isShifted = false;
-          } else {
-            _isShifted = false;
-          }
+        } else if (lastTap != null &&
+            time.difference(lastTap) < shiftDoubleTapTimeout) {
+          // Whatever Shift is now: the first tap turns an automatic Shift off.
+          _isCapsLocked = true;
+          _isShifted = false;
         } else {
-          _isShifted = true;
+          _isShifted = !_isShifted;
           _isShiftAutomatic = false;
         }
-        _lastShiftTapTime = now;
       case CapsLockAction():
         _isCapsLocked = !_isCapsLocked;
         _isShifted = false;
@@ -1716,7 +1786,7 @@ class KeyboardRuntime {
         // the tapping term was a plain held modifier and arms nothing.
         final pressTime = _oneShotPressTimes[key];
         final isTap =
-            pressTime == null || _clock().difference(pressTime) < tappingTerm;
+            pressTime == null || _now().difference(pressTime) < tappingTerm;
         if (isTap) _armOneShotModifier(effectiveAction);
       case DelayAction():
         break;
@@ -1822,7 +1892,10 @@ class KeyboardRuntime {
         (_shouldLatchModifiers && preEmitShiftFromModifier) ||
         _oneShotLatched.contains(ModifierType.shift);
     final consumeShift =
-        preEmitIsShifted && !preEmitIsCapsLocked && !keepStickyShift;
+        preEmitIsShifted &&
+        !preEmitIsCapsLocked &&
+        !keepStickyShift &&
+        !_isModifierHeld(ModifierType.shift);
 
     if (isTextKey && consumeShift) {
       _isShifted = false;
@@ -1840,7 +1913,9 @@ class KeyboardRuntime {
             effectiveAction is EnterAction ||
             effectiveAction is TabAction)) {
       _activeModifiers.removeAll(
-        preEmitModifiers.where((type) => !_oneShotLatched.contains(type)),
+        preEmitModifiers.where(
+          (type) => !_oneShotLatched.contains(type) && !_isModifierHeld(type),
+        ),
       );
     }
     _consumeOneShots(preEmitOneShots, effectiveAction);
@@ -1896,46 +1971,124 @@ class KeyboardRuntime {
   bool _shiftLongPressFired = false;
 
   /// The keys holding a layer right now, the most recent last.
-  List<KeyBinding> get heldMomentaryKeys => List.unmodifiable(_momentaryStack);
+  Iterable<KeyBinding> get heldMomentaryKeys =>
+      _momentaryStack.map((held) => held.key);
 
   Timer? _shiftLongPressTimer;
 
-  void _pushMomentary(KeyBinding key, String layerName) {
-    if (_keymap.layer(layerName) == null) return;
-    final alreadyHeld = _momentaryStack.any((k) => identical(k, key));
-    if (!alreadyHeld) {
-      _momentaryStack.add(key);
-      _invalidateLayerCache();
-      _notify();
+  /// The Shift key held down now, or null.
+  _HeldShift? _heldShift;
+
+  /// Whether holding Shift already did something, so its lift is no tap.
+  bool get isShiftHoldFinished =>
+      _shiftLongPressFired || (_heldShift?.isApplied ?? false);
+
+  /// Turns Shift on for as long as its key is held, because [other] goes down
+  /// meanwhile.
+  ///
+  /// Returns whether Shift changed. Capitals that were locked before stay as
+  /// they are.
+  bool applyHeldShift(KeyBinding other) {
+    final held = _heldShift;
+    if (_disposed ||
+        held == null ||
+        held.isApplied ||
+        other.action is ShiftAction) {
+      return false;
     }
+    held.isApplied = true;
+    _shiftLongPressTimer?.cancel();
+    _shiftLongPressTimer = null;
+    _shiftLongPressFired = false;
+    if (held.wasCapsLocked) return false;
+    // The hold was long enough to lock capitals before the first letter.
+    final isCapsLocked = _isCapsLocked;
+    _isCapsLocked = false;
+    _matchTargetCapsLock(wasCapsLocked: isCapsLocked);
+    _holdModifier(held.key, ModifierType.shift, held.slotId);
+    _isShifted = true;
+    _isShiftAutomatic = false;
+    _syncShiftModifier();
+    _notify();
+    return true;
   }
 
-  void _popMomentary(KeyBinding key) {
-    final idx = _momentaryStack.indexWhere((k) => identical(k, key));
-    if (idx != -1) {
-      _momentaryStack.removeAt(idx);
-      _invalidateLayerCache();
-      _notify();
+  /// Ends what [applyHeldShift] started, on the lift of the Shift [key].
+  void _releaseHeldShift(KeyBinding key) {
+    final held = _heldShift;
+    if (held == null || !identical(held.key, key)) return;
+    _heldShift = null;
+    if (!_removeHeldModifierEntry(key, held.slotId) ||
+        _isModifierHeld(ModifierType.shift)) {
+      return;
     }
+    // A letter still down was pressed under Shift, so Shift waits for it as a
+    // tapped one does.
+    final isTyping = _pressedBindings.value.any(
+      (pressed) =>
+          pressed.action is CharacterAction || pressed.action is MultiTapAction,
+    );
+    if (isTyping) return;
+    _isShifted = held.automaticShift ?? false;
+    _isShiftAutomatic = _isShifted;
+    _shiftFromModifierAction = false;
+    _syncShiftModifier();
+    _notify();
   }
+
+  void _pushMomentary(KeyBinding key, String layerName, String? slotId) {
+    if (_keymap.layer(layerName) == null) return;
+    final isHeldAlready = _momentaryStack.any(
+      (held) => identical(held.key, key) && held.slotId == slotId,
+    );
+    if (isHeldAlready) return;
+    _momentaryStack.add((key: key, slotId: slotId));
+    _invalidateLayerCache();
+    _notify();
+  }
+
+  void _popMomentary(KeyBinding key, String? slotId) {
+    final index = _momentaryStack.lastIndexWhere(
+      (held) => _isHeldBy(held.key, held.slotId, key, slotId),
+    );
+    if (index == -1) return;
+    _momentaryStack.removeAt(index);
+    _invalidateLayerCache();
+    _notify();
+  }
+
+  /// Whether a hold of [heldKey] on [heldSlotId] ends with a release of [key]
+  /// on [slotId]. A release that names no slot ends any hold of its key.
+  static bool _isHeldBy(
+    KeyBinding heldKey,
+    String? heldSlotId,
+    KeyBinding key,
+    String? slotId,
+  ) =>
+      identical(heldKey, key) &&
+      (slotId == null || heldSlotId == null || heldSlotId == slotId);
 
   /// Starts [holdAction], the hold part of a [HoldTapAction] key held past its
   /// tapping term.
-  void activateHold(KeyBinding key, KeyboardAction holdAction) {
+  void activateHold(
+    KeyBinding key,
+    KeyboardAction holdAction, {
+    String? slotId,
+  }) {
     if (_disposed) return;
     if (_isDeviceCapable(holdAction)) {
       switch (holdAction) {
         case LayerMomentaryAction(:final layerName):
-          _pushMomentary(key, layerName);
+          _pushMomentary(key, layerName, slotId);
         case ShiftAction():
-          _heldModifiers[key] = ModifierType.shift;
+          _holdModifier(key, ModifierType.shift, slotId);
           _isShifted = true;
           _isShiftAutomatic = false;
           _isCapsLocked = false;
           _syncShiftModifier();
           _notify();
         case ModifierAction(:final type) || OneShotModifierAction(:final type):
-          _heldModifiers[key] = type;
+          _holdModifier(key, type, slotId);
           final changed = _activeModifiers.add(type);
           if (type == ModifierType.shift) {
             _isShifted = true;
@@ -1960,9 +2113,9 @@ class KeyboardRuntime {
     }
     switch (holdAction) {
       case LayerMomentaryAction(:final layerName):
-        _pushMomentary(key, layerName);
+        _pushMomentary(key, layerName, slotId);
       case ModifierAction(:final type) || OneShotModifierAction(:final type):
-        _heldModifiers[key] = type;
+        _holdModifier(key, type, slotId);
         final changed = _activeModifiers.add(type);
         if (type == ModifierType.shift) {
           _isShifted = true;
@@ -1977,14 +2130,18 @@ class KeyboardRuntime {
   }
 
   /// Ends what [activateHold] started.
-  void releaseHold(KeyBinding key, KeyboardAction holdAction) {
+  void releaseHold(
+    KeyBinding key,
+    KeyboardAction holdAction, {
+    String? slotId,
+  }) {
     if (_disposed) return;
     switch (holdAction) {
       case LayerMomentaryAction():
-        _popMomentary(key);
+        _popMomentary(key, slotId);
       case OneShotModifierAction(:final type):
-        if (_removeHeldModifierEntry(key) &&
-            !_heldModifiers.values.contains(type) &&
+        if (_removeHeldModifierEntry(key, slotId) &&
+            !_isModifierHeld(type) &&
             !_oneShotArmed.contains(type) &&
             !_oneShotLatched.contains(type)) {
           _activeModifiers.remove(type);
@@ -1996,8 +2153,8 @@ class KeyboardRuntime {
           _notify();
         }
       case ModifierAction(:final type):
-        final hadHeld = _removeHeldModifierEntry(key);
-        if (hadHeld && !_heldModifiers.values.contains(type)) {
+        final hadHeld = _removeHeldModifierEntry(key, slotId);
+        if (hadHeld && !_isModifierHeld(type)) {
           _activeModifiers.remove(type);
           if (type == ModifierType.shift) {
             _isShifted = false;
@@ -2007,8 +2164,8 @@ class KeyboardRuntime {
           _notify();
         }
       case ShiftAction():
-        if (_removeHeldModifierEntry(key) &&
-            !_heldModifiers.values.contains(ModifierType.shift)) {
+        if (_removeHeldModifierEntry(key, slotId) &&
+            !_isModifierHeld(ModifierType.shift)) {
           _isShifted = false;
           _shiftFromModifierAction = false;
           _syncShiftModifier();
@@ -2020,14 +2177,13 @@ class KeyboardRuntime {
     _releaseLastDeviceHold(key);
   }
 
-  bool _removeHeldModifierEntry(KeyBinding key) {
-    for (final k in _heldModifiers.keys) {
-      if (identical(k, key)) {
-        _heldModifiers.remove(k);
-        return true;
-      }
-    }
-    return false;
+  bool _removeHeldModifierEntry(KeyBinding key, String? slotId) {
+    final index = _heldModifiers.lastIndexWhere(
+      (held) => _isHeldBy(held.key, held.slotId, key, slotId),
+    );
+    if (index == -1) return false;
+    _heldModifiers.removeAt(index);
+    return true;
   }
 
   /// Reports that [key] went down.
@@ -2050,15 +2206,21 @@ class KeyboardRuntime {
     }
     _pressedBindings.press(key);
     if (behaviorSlotId != null) {
-      _pressedBindingSlots[key] = behaviorSlotId;
+      (_pressedBindingSlots[key] ??= []).add(behaviorSlotId);
     }
     _syncPressedKeyIds();
     final action = key.action;
     if (action is LayerMomentaryAction) {
-      _pushMomentary(key, action.layerName);
+      _pushMomentary(key, action.layerName, behaviorSlotId);
     }
 
+    applyHeldShift(key);
     if (action is ShiftAction && _output != KeyboardOutput.emulatedDevices) {
+      _heldShift ??= _HeldShift(
+        key,
+        slotId: behaviorSlotId,
+        wasCapsLocked: _isCapsLocked,
+      );
       _shiftLongPressFired = false;
       _shiftLongPressTimer?.cancel();
       _shiftLongPressTimer = Timer(shiftLongPressDuration, () {
@@ -2076,8 +2238,8 @@ class KeyboardRuntime {
     if (action is OneShotModifierAction) {
       // Held, a one-shot modifier is a plain held modifier; the tap on
       // release decides whether it also arms for the next key.
-      _heldModifiers[key] = action.type;
-      _oneShotPressTimes[key] = _clock();
+      _holdModifier(key, action.type, behaviorSlotId);
+      _oneShotPressTimes[key] = _now();
       final changed = _activeModifiers.add(action.type);
       if (action.type == ModifierType.shift) {
         _isShifted = true;
@@ -2091,7 +2253,7 @@ class KeyboardRuntime {
     _pressDevicePart(key, action);
     if (_stickyLayer case final layerName?) _pressStickyLayers[key] = layerName;
     if (action is ShiftAction && _latchesHostShift) {
-      _hostShiftPressTime = _clock();
+      _hostShiftPressTime = _now();
     }
 
     _emitEvent(LayeredKeyboardEventType.keyDown, key);
@@ -2103,32 +2265,35 @@ class KeyboardRuntime {
 
   /// Reports that [key] came up, ending a held layer.
   ///
-  /// Removes one press of [key] from [pressedBindings].
-  void releaseBinding(KeyBinding key) {
+  /// Removes one press of [key] from [pressedBindings], the one that started
+  /// on [slotId] when given.
+  void releaseBinding(KeyBinding key, {String? slotId}) {
     if (_disposed) return;
     _pressedBindings.release(key);
-    _pressedBindingSlots.remove(key);
+    if (_pressedBindingSlots[key] case final slots?) {
+      if (slotId == null || !slots.remove(slotId)) slots.removeLast();
+      if (slots.isEmpty) _pressedBindingSlots.remove(key);
+    }
     _syncPressedKeyIds();
     final action = key.action;
     if (action is LayerMomentaryAction ||
         (action is HoldTapAction && action.hold is LayerMomentaryAction)) {
-      _popMomentary(key);
+      _popMomentary(key, slotId);
     }
 
     if (action is ShiftAction) {
       _shiftLongPressTimer?.cancel();
       _shiftLongPressTimer = null;
-      if (_shiftLongPressFired) {
-        _shiftLongPressFired = false;
-      }
+      _shiftLongPressFired = false;
+      _releaseHeldShift(key);
     }
 
     if (action is OneShotModifierAction) {
       _oneShotPressTimes.remove(key);
       final type = action.type;
-      final hadHeld = _removeHeldModifierEntry(key);
+      final hadHeld = _removeHeldModifierEntry(key, slotId);
       if (hadHeld &&
-          !_heldModifiers.values.contains(type) &&
+          !_isModifierHeld(type) &&
           !_oneShotArmed.contains(type) &&
           !_oneShotLatched.contains(type)) {
         _activeModifiers.remove(type);
@@ -2168,7 +2333,7 @@ class KeyboardRuntime {
       // A Shift held for something else, such as a click, is no tap. Text under
       // another finger is: it types on its own lift and still needs the Shift.
       final isTap =
-          _clock().difference(pressTime) < shiftLongPressDuration ||
+          _now().difference(pressTime) < shiftLongPressDuration ||
           _pressedBindings.value.any(
             (pressed) => typesOnTarget(pressed.action),
           );
@@ -2948,6 +3113,7 @@ class KeyboardRuntime {
     _stickyLayer = null;
     _momentaryStack.clear();
     _heldModifiers.clear();
+    _heldShift = null;
     // A panel belongs to the keyboard it was opened on: another keymap may not
     // have the layers or keys it was built for, so it closes instead of
     // silently staying open.
@@ -3194,6 +3360,9 @@ class _PressedBindings extends ChangeNotifier
     }
   }
 
+  /// How many presses hold [key].
+  int countOf(KeyBinding key) => _counts[key] ?? 0;
+
   /// Removes one press of [key], if there is one.
   void release(KeyBinding key) {
     final count = _counts[key];
@@ -3212,6 +3381,23 @@ class _PressedBindings extends ChangeNotifier
     _counts.clear();
     _value = null;
   }
+}
+
+/// A Shift key that is held down.
+class _HeldShift {
+  _HeldShift(this.key, {required this.slotId, required this.wasCapsLocked});
+
+  final KeyBinding key;
+  final String? slotId;
+
+  /// Whether capitals were locked when it went down.
+  final bool wasCapsLocked;
+
+  /// Whether another key was pressed under it.
+  bool isApplied = false;
+
+  /// What automatic Shift asked for since then, for the lift.
+  bool? automaticShift;
 }
 
 /// One device input of a press, released exactly as it was sent.
