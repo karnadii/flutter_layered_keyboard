@@ -1,6 +1,7 @@
 import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart' show experimental;
 
 /// Something a sensor of the keyboard did, for the app that shows it.
 ///
@@ -196,6 +197,7 @@ final class SensorValueEvent extends SensorEvent {
 /// what the built-in events don't describe, such as the point of an XY pad.
 /// [id] says what kind of event it is, and [data] carries its values; give
 /// [data] a value equality so equal events compare equal.
+@experimental
 final class CustomSensorEvent extends SensorEvent {
   /// Creates an event of the kind [id], with its [data].
   const CustomSensorEvent(

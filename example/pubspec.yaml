@@ -21,6 +21,7 @@ dependencies:
   flutter_map: ^8.0.0
   katex: ^1.0.0
   latlong2: ^0.9.1
+  material_symbols_icons: ^4.2960.0
   material_ui: ^1.11.1
 
 dev_dependencies:

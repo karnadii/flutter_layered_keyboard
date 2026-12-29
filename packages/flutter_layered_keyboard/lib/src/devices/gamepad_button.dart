@@ -1,9 +1,12 @@
+import 'package:meta/meta.dart' show experimental;
+
 /// A button of an emulated gamepad, named by position.
 ///
 /// The names follow SDL and the W3C standard gamepad, not brand letters:
 /// [south] is the bottom button, [east] is the right one, and so on.
 ///
 /// A minor release may add values: end a `switch` with a default case.
+@experimental
 enum GamepadButton {
   /// The bottom face button (A on an Xbox pad, cross on a PlayStation pad).
   south,
@@ -54,6 +57,7 @@ enum GamepadButton {
 /// One of the six fixed analog axes of a gamepad.
 ///
 /// Closed: a `switch` over every value needs no default case.
+@experimental
 enum GamepadAxis {
   /// The horizontal axis of the left stick.
   leftStickX,
@@ -77,6 +81,7 @@ enum GamepadAxis {
 /// An analog axis of a gamepad beyond the two sticks and triggers.
 ///
 /// A minor release may add values: end a `switch` with a default case.
+@experimental
 enum AuxiliaryAxis {
   /// Throttle, usually unipolar.
   throttle,

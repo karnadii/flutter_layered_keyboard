@@ -1,3 +1,6 @@
+// The keyboard's device parts are marked experimental.
+// ignore_for_file: experimental_member_use
+
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';

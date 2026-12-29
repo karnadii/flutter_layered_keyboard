@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/layout/key_geometry.dart';
 import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/input/dpad_key_navigator.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';

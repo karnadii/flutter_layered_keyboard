@@ -59,7 +59,7 @@ enum KeyLegendPosition {
 ///
 /// ```dart
 /// const KeyLegend('!', scale: 0.9);
-/// const KeyLegend.icon(Symbols.shift, text: 'Shift');
+/// const KeyLegend.icon(KeyboardIcons.arrowUp, text: 'Shift');
 /// ```
 @immutable
 final class KeyLegend {

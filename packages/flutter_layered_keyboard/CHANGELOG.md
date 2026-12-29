@@ -100,6 +100,36 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   with the `pointerId`, `x`, `y`, `pressure` and `radius` they had as
   parameters.
 
+- **What few apps have used yet is marked `@experimental`,** and the analyzer
+  warns where you use it: `sensor_kit.dart`, `CustomSensor` with its binding and
+  event, `DeviceOutput` and the names that go with it (device actions, mouse and
+  gamepad buttons, target layouts, `KeyboardOutput`), and the touchpad's
+  options. They may change in a minor release after 1.0. Add
+  `// ignore_for_file: experimental_member_use` where you accept that.
+
+- **`Symbols` is no longer exported.** Add `material_symbols_icons` to your app
+  and import `package:material_symbols_icons/symbols.dart`, or use
+  `KeyboardIcons`.
+
+- **`KeyboardIcons.inFontFamily` is now `inStyle`,** with a `KeyboardIconStyle`
+  in place of a font name: `inStyle(icon, KeyboardIconStyle.outlined)`. It also
+  turns an outlined glyph back into a rounded one, and leaves the glyphs of
+  other icon fonts alone.
+
+- **`Keymap.withIconFontFamily` is gone.** Restyle the keys as they are drawn:
+  `iconResolver: (icon) => KeyboardIcons.inStyle(icon, style)`.
+
+- **`KeyGeometry`, `SensorGeometry`, `KeyCutout`, `MultiTapStage`,
+  `MultiTapPending` and `TextInputClientTarget` are no longer exported.**
+  Nothing public took or returned them.
+
+- **`sensor_kit.dart` exports what a sensor is built from, and no longer the
+  parts of the built-in ones:** `FingerTransform`, `TwoFingerMotion`,
+  `KnobTurn`, `PointerAccelerationCurve`, `NegativeInertiaFilter`,
+  `ScrollAxis`, `ScrollAxisLock`, `ScrollCoasting`, `SwipeDetector`,
+  `SwipeDirection`, `TriggerThreshold`, `WheelDetents` and `keyForDirection`.
+  Copy the file of the one you use into your project.
+
 ## 0.7.0-dev.1
 
 Breaking changes since 0.6.0-dev.1, with what to do about each:

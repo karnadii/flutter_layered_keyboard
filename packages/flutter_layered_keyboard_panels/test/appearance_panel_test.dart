@@ -1,6 +1,7 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A keyboard whose appearance the panel changes, as a host app would.
@@ -36,13 +37,14 @@ class _AppearanceHostState extends State<_AppearanceHost> {
   KeyboardTheme _theme = KeyboardTheme.materialLight;
   String? _fontFamily;
   String? _emojiFamily;
-  String _iconFamily = 'MaterialSymbolsRounded';
+  KeyboardIconPack _iconPack = KeyboardIconPack.builtIns.first;
 
   @override
   Widget build(BuildContext context) {
     return LayeredKeyboard(
       controller: widget.controller,
       theme: _theme,
+      iconResolver: _iconPack.resolveIcon,
       feedback: KeyboardFeedback.none,
       panels: {
         ...MenuPanel.panels(),
@@ -76,11 +78,9 @@ class _AppearanceHostState extends State<_AppearanceHost> {
           ],
           onIconPackSelected: (pack) {
             widget.pickedIconPacks.add(pack);
-            setState(() => _iconFamily = pack.fontFamily);
-            widget.controller.keymap = widget.controller.keymap
-                .withIconFontFamily(pack.fontFamily);
+            setState(() => _iconPack = pack);
           },
-          selectedIconFontFamily: _iconFamily,
+          selectedIconPack: _iconPack,
         ),
       },
       toolbar: const KeyboardToolbar(
@@ -353,9 +353,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(env.pickedIconPacks.map((pack) => pack.name), ['Sharp']);
-    // Swapping the keymap closes the panel (a panel belongs to the
-    // keyboard it was opened on), showing the restyled keys at once.
-    expect(find.byType(AppearancePanel), findsNothing);
+    expect(find.byType(AppearancePanel), findsOneWidget);
+
+    env.keyboard.panels.closeAll();
+    await tester.pumpAndSettle();
     expect(find.byIcon(Symbols.backspace_sharp), findsWidgets);
     expect(find.byIcon(Symbols.backspace_rounded), findsNothing);
   });

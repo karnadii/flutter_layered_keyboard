@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/layout/key_cutout.dart';
 import 'package:flutter_layered_keyboard/src/widgets/keycap_painter.dart';
 import 'package:flutter_layered_keyboard/src/widgets/sensor_painters.dart';
 import 'package:flutter_test/flutter_test.dart';

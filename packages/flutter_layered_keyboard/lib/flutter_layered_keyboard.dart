@@ -13,8 +13,6 @@ import 'src/models/keymap.dart';
 import 'src/models/layered_keyboard_event.dart';
 import 'src/widgets/layered_keyboard.dart';
 
-export 'package:material_symbols_icons/symbols.dart' show Symbols;
-
 export 'src/behaviors/key_behavior.dart';
 export 'src/behaviors/mod_morph_behavior.dart';
 export 'src/behaviors/tap_dance_behavior.dart';
@@ -23,7 +21,6 @@ export 'src/controller/keyboard_panel_controller.dart';
 export 'src/controller/layered_keyboard_controller.dart';
 export 'src/composer/input_composer.dart';
 export 'src/composer/input_stage.dart';
-export 'src/composer/multi_tap_stage.dart';
 export 'src/devices/device_output.dart';
 export 'src/devices/emulated_key.dart';
 export 'src/devices/gamepad_button.dart';
@@ -41,7 +38,6 @@ export 'src/icons/keyboard_icons.dart';
 export 'src/input/input_types.dart';
 export 'src/input/layered_keyboard_input.dart';
 export 'src/input/text_editing_controller_target.dart';
-export 'src/input/text_input_client_target.dart';
 export 'src/input/text_target.dart';
 export 'src/keymaps/date_time_keymap.dart';
 export 'src/keymaps/default_keymap_resolver.dart';
@@ -55,8 +51,6 @@ export 'src/keymaps/phone_keymap.dart';
 export 'src/keymaps/url_keymap.dart';
 export 'src/keymaps/us_en_keymap.dart';
 export 'src/layout/floating_sensor.dart' hide bindFloatingSensor;
-export 'src/layout/key_cutout.dart' show KeyCutout;
-export 'src/layout/key_geometry.dart' hide selectionBoundsOf;
 export 'src/layout/key_group.dart' show KeyGroups;
 export 'src/layout/key_shape.dart' hide UnlistedKeyShape;
 export 'src/layout/keyboard_layout.dart';
@@ -73,7 +67,6 @@ export 'src/layout/layout_node.dart'
         groupMemberIsCentreCandidate,
         groupAngleDegrees,
         groupNarrowestGap;
-export 'src/layout/sensor_geometry.dart';
 export 'src/layout/tessellations.dart';
 export 'src/models/conditional_layer.dart';
 export 'src/models/key_alternate.dart'

@@ -140,8 +140,10 @@ and look at the new images before committing them.
   library, for panel packages: the bar, key motion and `StoredListSync`.
   `packages/flutter_layered_keyboard/lib/sensor_kit.dart` is the third public
   library, for packages that implement sensors: `SensorEngine`,
-  `SensorEngineContext`, the contacts, visuals and painters of a sensor,
-  and the pure engines of `devices/engines/`.
+  `SensorEngineContext`, and the contacts, visuals and painters of a sensor.
+  It is experimental, and so is every type marked `@experimental`: mark a new
+  sensor-kit, device or touchpad type too. The pure engines of
+  `devices/engines/` are private but for `DPadSectors`.
 - `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`Keymap` in `keymap.dart`, `KeyboardLayer`,
   `KeyBinding`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
   `ConditionalLayer`, `KeyboardLanguage` and its immutable `KeyboardLanguageRegistry`), the sensors (`KeyboardSensor`) with what layers make them
@@ -245,9 +247,9 @@ and look at the new images before committing them.
   list once and saves it after every change, one write at a time.
 - `packages/flutter_layered_keyboard/lib/src/keymaps/`: built-in keymaps.
 - `packages/flutter_layered_keyboard/lib/src/icons/`: `KeyboardIcons`, glyphs of Material Symbols in the
-  rounded style, from `material_symbols_icons` (the main library also
-  re-exports its `Symbols` class for the outlined/sharp styles and the
-  fill/weight axes).
+  rounded style, spelled out as `IconData` of the `material_symbols_icons` font
+  so that a renamed constant there can't break this package. No name of that
+  package is part of the API: `KeyboardIcons.inStyle` gives the other styles.
 
 ## Design Invariants
 

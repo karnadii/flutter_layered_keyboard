@@ -1,8 +1,10 @@
 // The engines are pure Dart: they may import only dart:core, dart:math,
-// dart:async and package:collection, and never Flutter. The test
-// test/devices/engine_boundary_test.dart enforces the imports.
+// dart:async, package:collection and package:meta, and never Flutter. The
+// test test/devices/engine_boundary_test.dart enforces the imports.
 
 import 'dart:math' as math;
+
+import 'package:meta/meta.dart' show experimental;
 
 /// One of the four D-pad buttons that feed the hat switch.
 ///
@@ -30,6 +32,7 @@ enum DPadDirection {
 /// This is the HID hat switch value order, with [neutral] for "no direction".
 ///
 /// Closed: a `switch` over every value needs no default case.
+@experimental
 enum HatSwitchPosition {
   /// No direction is held.
   neutral,
@@ -65,6 +68,7 @@ enum HatSwitchPosition {
 /// 4-way pad holds one cardinal, and an 8-way pad holds two on a diagonal.
 /// [diagonalAngle] is the full angular width of each diagonal sector, so a
 /// wider diagonal catches turns earlier.
+@experimental
 final class DPadSectors {
   /// Creates a sector resolver.
   ///

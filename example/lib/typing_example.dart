@@ -75,7 +75,7 @@ class _TypingExampleState extends State<TypingExample>
         KeyboardEmojiFontOption('Noto Emoji', 'Noto Emoji'),
       ],
       onIconPackSelected: _selectIconPack,
-      selectedIconFontFamily: _iconPack.fontFamily,
+      selectedIconPack: _iconPack,
     ),
   };
 

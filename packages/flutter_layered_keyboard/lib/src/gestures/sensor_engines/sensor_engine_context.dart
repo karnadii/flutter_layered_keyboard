@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show internal;
+import 'package:meta/meta.dart' show experimental;
 
 import '../../composer/keyboard_clock.dart';
 import '../../devices/device_output.dart';
@@ -30,6 +31,7 @@ import 'sensor_key_press.dart';
 /// The keyboard makes the contexts. A test may extend this class to drive an
 /// engine without a keyboard; a member added later comes with a default, so
 /// that keeps compiling.
+@experimental
 abstract base class SensorEngineContext {
   /// A constant base for the contexts the keyboard makes, and for test fakes.
   const SensorEngineContext();
