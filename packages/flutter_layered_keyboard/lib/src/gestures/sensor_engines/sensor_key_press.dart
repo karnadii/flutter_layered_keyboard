@@ -30,6 +30,7 @@ final class SensorKeyPress {
   final SensorEngineInternals _internals;
 
   KeyBinding? _key;
+  String? _slotId;
   bool _behaviorPressStarted = false;
   Timer? _holdTimer;
   bool _isHoldActive = false;
@@ -56,6 +57,7 @@ final class SensorKeyPress {
     _key = key;
     _behaviorPressStarted = key.action is BehaviorAction;
     final effectiveSlotId = slotId ?? _internals.sensor.pressKeyId;
+    _slotId = effectiveSlotId;
     _internals.notifyBehaviorsOfKeyPress(key, slotId: effectiveSlotId);
     feedback.perform(
       KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: key),
@@ -101,7 +103,7 @@ final class SensorKeyPress {
     if (key == null) return;
     if (key.action case HoldTapAction(:final hold)) {
       _isHoldActive = true;
-      _internals.activateHold(key, hold);
+      _internals.activateHold(key, hold, slotId: _slotId);
     }
   }
 
@@ -165,9 +167,10 @@ final class SensorKeyPress {
     if (_isHoldActive) {
       _isHoldActive = false;
       if (key.action case HoldTapAction(:final hold)) {
-        _internals.releaseHold(key, hold);
+        _internals.releaseHold(key, hold, slotId: _slotId);
       }
     }
-    _internals.releaseBinding(key);
+    _internals.releaseBinding(key, slotId: _slotId);
+    _slotId = null;
   }
 }

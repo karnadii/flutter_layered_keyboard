@@ -1748,7 +1748,8 @@ final class LayeredKeyboardController extends ChangeNotifier
 final class LayeredKeyboardEvent
   KeyboardAction get effectiveAction
   bool get isActivation
-  const new({KeyAlternate? alternate, KeyboardAction? actionOverride, Set<ModifierType> modifiers = const {}, String? character, bool isCapsLocked = false, bool isShifted = false, required KeyBinding binding, required LayeredKeyboardEventType type, required String layerName})
+  const new({DateTime? time, KeyAlternate? alternate, KeyboardAction? actionOverride, Set<ModifierType> modifiers = const {}, String? character, bool isCapsLocked = false, bool isShifted = false, required KeyBinding binding, required LayeredKeyboardEventType type, required String layerName})
+  final DateTime? time
   final KeyAlternate? alternate
   final KeyBinding binding
   final KeyboardAction? actionOverride

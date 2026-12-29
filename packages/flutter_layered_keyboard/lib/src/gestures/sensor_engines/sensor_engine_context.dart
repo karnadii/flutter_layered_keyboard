@@ -163,7 +163,7 @@ abstract base class SensorEngineInternals extends SensorEngineContext {
   });
 
   /// Releases [key], which [pressBinding] pressed.
-  void releaseBinding(KeyBinding key);
+  void releaseBinding(KeyBinding key, {String? slotId});
 
   /// Taps [key] like a key of the keyboard tapped.
   void tapBinding(KeyBinding key);
@@ -184,10 +184,10 @@ abstract base class SensorEngineInternals extends SensorEngineContext {
 
   /// Starts [hold], the hold part of a hold-tap [key] held past its
   /// tapping term.
-  void activateHold(KeyBinding key, KeyboardAction hold);
+  void activateHold(KeyBinding key, KeyboardAction hold, {String? slotId});
 
   /// Ends a hold that [activateHold] started for [key].
-  void releaseHold(KeyBinding key, KeyboardAction hold);
+  void releaseHold(KeyBinding key, KeyboardAction hold, {String? slotId});
 
   /// Records a key going down and returns how long before it the
   /// previous key went down, or null for the first.

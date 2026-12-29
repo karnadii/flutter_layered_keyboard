@@ -33,7 +33,9 @@ import 'keyboard_runtime.dart';
 final class LayeredKeyboardController extends ChangeNotifier {
   /// Creates a controller for [keymap].
   ///
-  /// [clock] replaces [DateTime.now] for the double-tap timing, for tests.
+  /// [clock] replaces [DateTime.now] for the double-tap timing, for tests. A
+  /// touch goes by its own time stamp, so two quick taps count as a double tap
+  /// also when the app handled them late.
   ///
   /// Pass [deviceOutput] to let the keys drive an output device, and
   /// [output] to choose where text-capable actions go. Without an output,

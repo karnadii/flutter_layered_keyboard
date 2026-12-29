@@ -115,6 +115,12 @@ class KeyPressOwner {
       }
     }
     runtime.activatePendingSensorHoldTaps();
+    if (runtime.applyHeldShift(session.binding)) {
+      session.alternates = session.binding.resolveAlternates(
+        isShifted: session.controller.isShifted,
+        isShiftAutomatic: session.controller.isShiftAutomatic,
+      );
+    }
     if (interrupt.deferred.isNotEmpty) {
       session.deferForBehaviors(interrupt.deferred);
     }

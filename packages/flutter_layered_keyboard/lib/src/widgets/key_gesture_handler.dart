@@ -245,14 +245,24 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       return;
     }
 
-    final session = _createSession(event.pointer, event.position);
-    if (session.isGroupTouchManaged && widget.slotId != null) {
-      _owner.groupPointerDown(event, widget.slotId!);
-    }
+    KeyboardRuntime.of(widget.controller).runAt(event.timeStamp, () {
+      final session = _createSession(
+        event.pointer,
+        event.position,
+        timeStamp: event.timeStamp,
+      );
+      if (session.isGroupTouchManaged && widget.slotId != null) {
+        _owner.groupPointerDown(event, widget.slotId!);
+      }
+    });
   }
 
   /// Creates, binds and starts this key's press for [pointer].
-  KeyPressSession _createSession(int pointer, Offset position) {
+  KeyPressSession _createSession(
+    int pointer,
+    Offset position, {
+    Duration? timeStamp,
+  }) {
     _session?.flushPendingRelease();
     if (_session != null && _session!.isReleased) _session = null;
 
@@ -284,7 +294,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
     _owner.bind(session, allowSharedPointer: managed);
     _session = session;
     session.onFinished = _onSessionFinished;
-    session.start(position);
+    session.start(position, timeStamp: timeStamp);
     return session;
   }
 
@@ -451,7 +461,12 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
           gestures: {
             TapGestureRecognizer:
                 GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-                  () => TapGestureRecognizer(),
+                  // The session itself gives up when the finger leaves the
+                  // key, so a drift on a wide key is still a tap.
+                  () => TapGestureRecognizer(
+                    preAcceptSlopTolerance: null,
+                    postAcceptSlopTolerance: null,
+                  ),
                   (TapGestureRecognizer instance) {
                     instance.onTap = () => _session?.handleTap();
                   },

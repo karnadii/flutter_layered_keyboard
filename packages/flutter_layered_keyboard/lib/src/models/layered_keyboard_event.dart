@@ -20,9 +20,11 @@ enum LayeredKeyboardEventType {
 
   /// A key without alternates was long-pressed.
   ///
-  /// This tells a long press on a [CustomAction] key apart from a tap. Lifting
-  /// outside the alternates of a key that has them sends neither this nor
-  /// [keyTap].
+  /// It comes when the key lifts, and [keyTap] follows it. A [CustomAction] key
+  /// sends only this, which tells its long press apart from a tap. So does a
+  /// one-shot modifier. Keys whose hold already means something, such as Space,
+  /// Backspace, Shift and layer keys, don't send it. Lifting outside the
+  /// alternates of a key that has them sends neither.
   keyLongPress,
 
   /// A held key repeated.
@@ -49,6 +51,7 @@ final class LayeredKeyboardEvent {
     this.modifiers = const {},
     this.alternate,
     this.actionOverride,
+    this.time,
   });
 
   /// What happened.
@@ -78,6 +81,14 @@ final class LayeredKeyboardEvent {
   /// The action to run when it is not the key's own, as for a hold-tap or a
   /// shifted symbol.
   final KeyboardAction? actionOverride;
+
+  /// When it happened, or null for an event made by hand.
+  ///
+  /// For a touch it is the time of the touch, also when the app was too busy
+  /// to handle it at once, so two events are as far apart as the fingers were.
+  /// Only that difference means anything. Events compare equal whatever their
+  /// time.
+  final DateTime? time;
 
   /// The action to run for this event: [actionOverride], else the action of
   /// [alternate], else that of [binding].

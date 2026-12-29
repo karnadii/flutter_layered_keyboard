@@ -287,6 +287,16 @@ class KeyPressSession {
   bool _suppressNextTap = false;
   Duration? _lastMoveTimestamp;
 
+  /// When the last touch event of this press happened, for the recognizers,
+  /// whose callbacks carry no time.
+  Duration? _touchTimeStamp;
+
+  /// Whether the held key repeated, so its lift types nothing more.
+  bool _hasRepeated = false;
+
+  /// Runs [body] at the time of the touch that caused it.
+  void _atTouch(void Function() body) => runtime.runAt(_touchTimeStamp, body);
+
   bool _pressInvalidated = false;
   bool _suppressedByScroll = false;
   Offset? _pressStartPosition;
@@ -450,7 +460,8 @@ class KeyPressSession {
   ///
   /// A press a combo holds starts nothing yet: it only remembers where it
   /// went down, for a replay or an activation.
-  void start(Offset position) {
+  void start(Offset position, {Duration? timeStamp}) {
+    _touchTimeStamp = timeStamp;
     if (_isBufferedByCombo || _isComboOwned) {
       _comboPressPosition = position;
       return;
@@ -504,6 +515,7 @@ class KeyPressSession {
     _slideAlternateEngaged = false;
     _slideProgress = 0;
     _pressPopupShown = false;
+    _hasRepeated = false;
     _isPressed = true;
     _host?.updateVisuals();
 
@@ -573,6 +585,11 @@ class KeyPressSession {
 
   /// Feeds a move of one of this press's pointers.
   void handlePointerMove(PointerEvent event) {
+    _touchTimeStamp = event.timeStamp;
+    _atTouch(() => _handlePointerMove(event));
+  }
+
+  void _handlePointerMove(PointerEvent event) {
     // Only the pointer that started the press drives its gestures.
     if (event.pointer != pointer || _keyUpEmitted) return;
     if (_isDeferralPending) return;
@@ -674,6 +691,11 @@ class KeyPressSession {
 
   /// Feeds a lift of one of this press's pointers.
   void handlePointerUp(PointerEvent event) {
+    _touchTimeStamp = event.timeStamp;
+    _atTouch(() => _handlePointerUp(event));
+  }
+
+  void _handlePointerUp(PointerEvent event) {
     if (_isBufferedByCombo) {
       if (!removePointer(event.pointer)) return;
       runtime.comboEngine.bufferedPointerUp(this, event);
@@ -760,6 +782,11 @@ class KeyPressSession {
 
   /// Feeds a cancel of one of this press's pointers.
   void handlePointerCancel(PointerEvent event) {
+    _touchTimeStamp = event.timeStamp;
+    _atTouch(() => _handlePointerCancel(event));
+  }
+
+  void _handlePointerCancel(PointerEvent event) {
     if (_isBufferedByCombo) {
       if (!removePointer(event.pointer)) return;
       runtime.comboEngine.bufferedPointerCancel(this, event);
@@ -906,7 +933,7 @@ class KeyPressSession {
       _holdTapActivated = false;
       final action = binding.action;
       if (action is HoldTapAction) {
-        runtime.releaseHold(binding, action.hold);
+        runtime.releaseHold(binding, action.hold, slotId: slotId);
       }
     }
     if (_behaviorStarted) runtime.cancelBehaviorPress(binding);
@@ -970,11 +997,11 @@ class KeyPressSession {
     _keyUpEmitted = true;
     final action = binding.action;
     if (_holdTapActivated && action is HoldTapAction) {
-      runtime.releaseHold(binding, action.hold);
+      runtime.releaseHold(binding, action.hold, slotId: slotId);
     }
     if (_behaviorStarted) runtime.cancelBehaviorPress(binding);
     _perform(KeyboardFeedbackType.release);
-    runtime.releaseBinding(binding);
+    runtime.releaseBinding(binding, slotId: slotId);
     _finishSession();
   }
 
@@ -989,7 +1016,7 @@ class KeyPressSession {
 
   void _releasePressedKey() {
     _perform(KeyboardFeedbackType.release);
-    runtime.releaseBinding(binding);
+    runtime.releaseBinding(binding, slotId: slotId);
   }
 
   void _releaseOnce({bool force = false}) {
@@ -1023,7 +1050,7 @@ class KeyPressSession {
     _deferredReleasePending = true;
     scheduleMicrotask(() {
       if (!_deferredReleasePending) return;
-      _releaseOnce();
+      _atTouch(_releaseOnce);
     });
   }
 
@@ -1048,7 +1075,7 @@ class KeyPressSession {
     _stopRepeat();
     _host?.removePressPopup();
     if (!_isDevicePress) _perform(KeyboardFeedbackType.longPress);
-    runtime.activateHold(binding, action.hold);
+    runtime.activateHold(binding, action.hold, slotId: slotId);
     return true;
   }
 
@@ -1110,7 +1137,7 @@ class KeyPressSession {
     if (_holdTapActivated) {
       final action = binding.action;
       if (action is HoldTapAction) {
-        runtime.releaseHold(binding, action.hold);
+        runtime.releaseHold(binding, action.hold, slotId: slotId);
       }
       _holdTapActivated = false;
     }
@@ -1294,7 +1321,7 @@ class KeyPressSession {
       _holdTapActivated = false;
       final action = binding.action;
       if (action is HoldTapAction) {
-        runtime.releaseHold(binding, action.hold);
+        runtime.releaseHold(binding, action.hold, slotId: slotId);
       }
     } else if (_isDevicePress && !isCancel && _bypassesRecognizers) {
       runtime.completeDevicePress(binding);
@@ -1303,7 +1330,9 @@ class KeyPressSession {
   }
 
   /// The tap recognizer resolved this press.
-  void handleTap() {
+  void handleTap() => _atTouch(_handleTap);
+
+  void _handleTap() {
     if (_isBufferedByCombo) {
       runtime.comboEngine.bufferedTap(this);
       return;
@@ -1416,9 +1445,11 @@ class KeyPressSession {
   }
 
   /// The long-press recognizer ended.
-  void handleLongPressEnd() {
+  void handleLongPressEnd() => _atTouch(_handleLongPressEnd);
+
+  void _handleLongPressEnd() {
     if (_isBufferedByCombo || _isComboOwned) return;
-    if (_isDevicePress && !_isTextDevicePress) return;
+    if (_bypassesRecognizers) return;
     // The group coordinator ends a managed press on the lift.
     if (isGroupTouchManaged) return;
     if (_behaviorStarted) {
@@ -1436,31 +1467,8 @@ class KeyPressSession {
       _releaseOnce();
       return;
     }
-    final action = binding.action;
     if (!_isLongPressing) {
-      if (action is ModifierAction) {
-        handleTap();
-        _releaseOnce();
-        return;
-      }
-      if (action is SpaceAction ||
-          action is BackspaceAction ||
-          action is ShiftAction ||
-          action is CapsLockAction ||
-          action is LayerToAction ||
-          action is LayerMomentaryAction ||
-          action is LayerToggleAction ||
-          action is LayerStickyAction ||
-          action is TransparentAction ||
-          action is NoopAction) {
-        _releaseOnce();
-        return;
-      }
-      if (_suppressNextTap || _pressInvalidated) {
-        _releaseOnce();
-        return;
-      }
-      runtime.longPressBinding(binding);
+      if (!_pressInvalidated) _finishSlowPress();
       _releaseOnce();
       return;
     }
@@ -1496,6 +1504,43 @@ class KeyPressSession {
     _highlightedAlternateIndex = -1;
     _host?.updateVisuals();
     _removeAlternatePopup();
+  }
+
+  /// Ends a press that outlasted the long press without opening alternates.
+  ///
+  /// However slow, it is still a tap of its key, unless holding the key did
+  /// something already.
+  void _finishSlowPress() {
+    final action = binding.action;
+    switch (action) {
+      // Its long press is an action of its own, which the host runs.
+      case CustomAction():
+        if (!_hasRepeated) runtime.longPressBinding(binding);
+      // Held, it was a plain modifier.
+      case OneShotModifierAction():
+        runtime.longPressBinding(binding);
+      case LayerMomentaryAction() || TransparentAction() || NoopAction():
+        break;
+      case ShiftAction() when runtime.isShiftHoldFinished:
+        break;
+      // Holding it is how the cursor starts to move.
+      case SpaceAction() when _enableSpacebarTrackpad:
+        break;
+      case SpaceAction() ||
+          BackspaceAction() ||
+          ShiftAction() ||
+          CapsLockAction() ||
+          ModifierAction() ||
+          HoldTapAction() ||
+          LayerToAction() ||
+          LayerToggleAction() ||
+          LayerStickyAction():
+        if (!_hasRepeated) runtime.tapBinding(binding);
+      case _:
+        if (_hasRepeated) break;
+        runtime.longPressBinding(binding);
+        runtime.tapBinding(binding);
+    }
   }
 
   void _showAlternatePopup() {
@@ -1573,6 +1618,7 @@ class KeyPressSession {
       _stopRepeat();
       return;
     }
+    _hasRepeated = true;
     runtime.repeatBinding(binding);
     if (scheduler.tickCount % 3 == 0) {
       _perform(KeyboardFeedbackType.repeat);
@@ -1647,7 +1693,7 @@ class KeyPressSession {
     _holdTapActivated = false;
     final action = binding.action;
     if (action is HoldTapAction) {
-      runtime.releaseHold(binding, action.hold);
+      runtime.releaseHold(binding, action.hold, slotId: slotId);
     }
     _releaseOnce();
   }

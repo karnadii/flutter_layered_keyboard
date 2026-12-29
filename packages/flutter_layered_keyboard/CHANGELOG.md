@@ -130,8 +130,29 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   `SwipeDirection`, `TriggerThreshold`, `WheelDetents` and `keyForDirection`.
   Copy the file of the one you use into your project.
 
+- **A key held for half a second types when it lifts.** Only the first moment
+  of a press counted before, so a slow press did nothing. The key sends
+  `keyDown`, `keyLongPress`, `keyTap` and `keyUp`; it sent no `keyTap`. A
+  `CustomAction` key still sends only `keyLongPress`. Remove a listener that
+  types on `keyLongPress`, or the letter comes twice.
+
+- **Shift held while another key is pressed gives capitals and ends at its
+  lift.** It gave a small letter, and its lift counted as a tap that turned
+  Shift on. Caps Lock that was on before stays on.
+
 Added and fixed:
 
+- A finger that drifts while it stays on its key still types. It typed nothing
+  after 18 pixels.
+- A double tap on Shift locks capitals also where automatic capitalization had
+  turned Shift on, as at the start of a sentence.
+- Double taps go by the time stamps of the touches, so a slow frame no longer
+  breaks one or makes one. `LayeredKeyboardEvent.time` has that time.
+- The same key in two slots, such as a layer key at both ends of a row, counts
+  as two keys: lifting one leaves the layer or modifier on while the other is
+  held.
+- A modifier held with a hold-tap key stays on for every key pressed under it,
+  not only for the first.
 - `KeyboardFeedbackEvent.isModifierKey` says whether the key is a Shift, Caps
   Lock, modifier or layer key, for a feedback that answers those differently.
 - `KeyboardHapticFeedback` answers a one-shot modifier with `modifierPress`, as

@@ -407,7 +407,8 @@ void main() {
 
     testWidgets('a drag across the axis is left to the key', (tester) async {
       final harness = await _pump(tester, _stripKeymap(axis: Axis.vertical));
-      final gesture = await _startDrag(tester, '+', const Offset(40, 0));
+      final width = tester.getSize(_key('+')).width;
+      final gesture = await _startDrag(tester, '+', Offset(width, 0));
 
       expect(_stripPosition(tester).pixels, 0);
       await gesture.up();
@@ -417,6 +418,18 @@ void main() {
         0,
         reason: 'a drag off the key cancels its tap',
       );
+    });
+
+    testWidgets('a drift across the axis that stays on the key types it', (
+      tester,
+    ) async {
+      final harness = await _pump(tester, _stripKeymap(axis: Axis.vertical));
+      final width = tester.getSize(_key('+')).width;
+      expect(width / 2, greaterThan(30));
+      final gesture = await _startDrag(tester, '+', const Offset(30, 0));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(harness.count(LayeredKeyboardEventType.keyTap), 1);
     });
 
     testWidgets('page snapping settles on whole pages', (tester) async {

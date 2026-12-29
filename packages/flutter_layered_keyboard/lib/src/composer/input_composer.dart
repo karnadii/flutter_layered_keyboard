@@ -871,7 +871,7 @@ final class InputComposer {
     final before = text.substring(0, start);
     final after = text.substring(end);
     final resultText = '$before $after';
-    final now = _clock();
+    final now = event.time ?? _clock();
     final canDoubleTap =
         allowPeriod && event.type == LayeredKeyboardEventType.keyTap;
     final followsPlainWord =
