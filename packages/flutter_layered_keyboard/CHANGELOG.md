@@ -163,6 +163,15 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   cursor movement, select all and the field's action, where only `reset` ran. A
   stage that overrides it needs no change.
 
+- **`SuggestionQuery.locale` is the language that is typed,** when the host
+  passes a `language` or `languages`. It was the app's locale, which it still is
+  without them. A provider that has one dictionary per app language gets other
+  codes now, such as `fr` in an English app.
+
+- **A picked suggestion replaces the whole word that the cursor is in,** not
+  only the part before the cursor. It adds no space before a comma or where a
+  space follows, and the cursor moves behind that space.
+
 Added and fixed:
 
 - A finger that drifts while it stays on its key still types. It typed nothing
@@ -190,6 +199,12 @@ Added and fixed:
 - Automatic Shift follows a paste and a picked suggestion.
 - A multi-tap key keeps cycling in a field with a formatter for capitals. Three
   presses of `abc` typed `AAA`.
+- `TextField(enableSuggestions: false)` gets no suggestions.
+  `TextTargetHints.isSuggestionEnabled` says so for a target of your own.
+- `SuggestionQuery.isPrivate` tells a provider not to keep or send what it is
+  asked, and `TextTargetHints.isLearningAllowed` is false in every private
+  field, also where the field's options or the user's switch say so.
+- Nothing is suggested while a part of the text is selected.
 - Setting `keymap` tells the listeners once, when layers, Shift and panels are
   all new. Some heard about it with the layers of the old one.
 - A key listener may dispose the controller. `tapBinding` and every setter do

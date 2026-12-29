@@ -89,6 +89,7 @@ final class SuggestionQuery {
     required this.word,
     required this.textBeforeCursor,
     this.locale,
+    this.isPrivate = false,
   }) : assert(word != '', 'A query needs a word');
 
   /// The longest [textBeforeCursor] keeps, in UTF-16 code units.
@@ -104,14 +105,26 @@ final class SuggestionQuery {
   /// [maxTextBeforeCursorLength] code units of it.
   final String textBeforeCursor;
 
-  /// The locale of the text, when the app's locale is known.
+  /// The locale of the text: that of the language being typed when the host
+  /// chose one, else the app's, else null.
   final Locale? locale;
 
-  /// The query for [value], or null when there is no word at the cursor.
+  /// Whether typing is private, so what this query holds must not be kept or
+  /// leave the device.
+  ///
+  /// A provider that asks a server returns no suggestions then.
+  final bool isPrivate;
+
+  /// The query for [value], or null when there is no word at the cursor or a
+  /// part of the text is selected.
   ///
   /// [locale] is passed through for providers that have dictionaries per
-  /// language.
-  static SuggestionQuery? forValue(TextEditingValue value, {Locale? locale}) {
+  /// language, and [isPrivate] for those that keep or send what they get.
+  static SuggestionQuery? forValue(
+    TextEditingValue value, {
+    Locale? locale,
+    bool isPrivate = false,
+  }) {
     final range = wordRange(value);
     final text = value.text;
     if (range.isCollapsed || range.start < 0 || range.end > text.length) {
@@ -126,6 +139,7 @@ final class SuggestionQuery {
       word: word,
       textBeforeCursor: textBefore(text, cursor),
       locale: locale,
+      isPrivate: isPrivate,
     );
   }
 
@@ -133,7 +147,8 @@ final class SuggestionQuery {
   ///
   /// It is the composing range when the field is composing, so a replacement
   /// keeps the field's own idea of the word, and otherwise the run of letters,
-  /// digits, marks and apostrophes before the cursor.
+  /// digits, marks and apostrophes before the cursor. It is collapsed while a
+  /// part of the text is selected.
   static TextRange wordRange(TextEditingValue value) {
     final text = value.text;
     final composing = value.composing;
@@ -147,6 +162,9 @@ final class SuggestionQuery {
     final selection = value.selection;
     final cursor = (selection.isValid ? selection.extentOffset : text.length)
         .clamp(0, text.length);
+    if (selection.isValid && !selection.isCollapsed) {
+      return TextRange.collapsed(cursor);
+    }
     var start = cursor;
     while (start > 0) {
       final charStart = _stepBackRune(text, start);
@@ -155,6 +173,26 @@ final class SuggestionQuery {
     }
     return TextRange(start: start, end: cursor);
   }
+
+  /// The range that a picked suggestion replaces: [wordRange], and the rest of
+  /// the word when the cursor stands inside it.
+  ///
+  /// It ends at a character of a script that is written without spaces, which
+  /// begins a word of its own.
+  @internal
+  static TextRange pickedRange(TextEditingValue value) {
+    final range = wordRange(value);
+    if (range.isCollapsed || range == value.composing) return range;
+    final rest = _restOfWord.matchAsPrefix(value.text, range.end);
+    return TextRange(start: range.start, end: rest?.end ?? range.end);
+  }
+
+  static final RegExp _restOfWord = RegExp(
+    r'(?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}'
+    r'\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}])'
+    '$wordCharacterPattern)+',
+    unicode: true,
+  );
 
   static final RegExp _wordCharacter = RegExp(
     wordCharacterPattern,
@@ -195,6 +233,7 @@ final class SuggestionQuery {
     String word,
     String textBeforeCursor,
     Locale? locale,
+    bool isPrivate,
   })
   get copyWith => _copyWith;
 
@@ -202,10 +241,12 @@ final class SuggestionQuery {
     Object? word = unset,
     Object? textBeforeCursor = unset,
     Object? locale = unset,
+    Object? isPrivate = unset,
   }) => SuggestionQuery(
     word: given(word, this.word),
     textBeforeCursor: given(textBeforeCursor, this.textBeforeCursor),
     locale: given(locale, this.locale),
+    isPrivate: given(isPrivate, this.isPrivate),
   );
 
   @override
@@ -214,15 +255,17 @@ final class SuggestionQuery {
       other is SuggestionQuery &&
           other.word == word &&
           other.textBeforeCursor == textBeforeCursor &&
-          other.locale == locale;
+          other.locale == locale &&
+          other.isPrivate == isPrivate;
 
   @override
-  int get hashCode => Object.hash(word, textBeforeCursor, locale);
+  int get hashCode => Object.hash(word, textBeforeCursor, locale, isPrivate);
 
   @override
   String toString() =>
       'SuggestionQuery(word: $word, '
-      'textBeforeCursor: $textBeforeCursor, locale: $locale)';
+      'textBeforeCursor: $textBeforeCursor, locale: $locale, '
+      'isPrivate: $isPrivate)';
 }
 
 /// Tells a [SuggestionProvider] that its answer is no longer wanted.
@@ -293,7 +336,7 @@ final class SuggestionCommit {
   /// [SuggestionQuery.maxTextBeforeCursorLength] code units of it.
   final String textBefore;
 
-  /// The locale of the text, when the app's locale is known.
+  /// The locale of the text, as in [SuggestionQuery.locale].
   final Locale? locale;
 
   /// Whether the user picked the word in the suggestion strip. False for a
@@ -366,13 +409,15 @@ abstract base mixin class SuggestionProvider {
 
 /// Whether [hints] allow suggestions to be queried, shown or learned.
 ///
-/// Obscured fields, fields that forbid learning and fields for content that is
-/// not prose — email, URL, web search, number, phone, date/time, twitter,
-/// visible password, name and street address input — never get suggestions.
-/// This matches the input types `allowsWordWork` refuses. A field with
-/// autocorrect off still may: suggestions are useful without correction.
+/// Obscured fields, fields that turned suggestions off
+/// ([TextTargetHints.isSuggestionEnabled]) or forbid learning, and fields for
+/// content that is not prose — email, URL, web search, number, phone,
+/// date/time, twitter, visible password, name and street address input — never
+/// get suggestions. This matches the input types `allowsWordWork` refuses. A
+/// field with autocorrect off still may: suggestions are useful without
+/// correction.
 bool allowsSuggestions(TextTargetHints hints) {
-  if (hints.isObscured || !hints.isLearningAllowed) return false;
+  if (hints.isObscured || !hints.isSuggestionEnabled) return false;
   final index = hints.inputType.index;
   return index != TextInputType.emailAddress.index &&
       index != TextInputType.url.index &&

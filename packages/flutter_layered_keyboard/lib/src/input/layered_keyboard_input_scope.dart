@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
+import '../models/keyboard_language.dart';
 import '../models/keyboard_strings.dart';
 import '../suggestions/suggestion.dart';
 import 'text_target.dart';
@@ -27,6 +28,7 @@ class LayeredKeyboardInputScope extends InheritedWidget {
     this.suggestionProvider,
     this.suggestionTarget,
     this.strings,
+    this.language,
     this.iconResolver,
     this.bodyUnits,
     required super.child,
@@ -56,6 +58,10 @@ class LayeredKeyboardInputScope extends InheritedWidget {
   /// English.
   final KeyboardStrings? strings;
 
+  /// The language the focused field is typed in, or null when the host chose
+  /// none.
+  final KeyboardLanguage? language;
+
   /// Maps each key icon to the selected icon pack's glyph, or null to
   /// draw the icon its keymap chose.
   final KeyboardIconResolver? iconResolver;
@@ -78,6 +84,7 @@ class LayeredKeyboardInputScope extends InheritedWidget {
       suggestionProvider != oldWidget.suggestionProvider ||
       suggestionTarget != oldWidget.suggestionTarget ||
       strings != oldWidget.strings ||
+      language != oldWidget.language ||
       iconResolver != oldWidget.iconResolver ||
       bodyUnits != oldWidget.bodyUnits;
 }

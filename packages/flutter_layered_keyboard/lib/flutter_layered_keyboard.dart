@@ -85,7 +85,7 @@ export 'src/models/key_mark.dart';
 export 'src/models/key_selection.dart';
 export 'src/models/keyboard_interaction.dart';
 export 'src/models/keymap.dart';
-export 'src/models/keyboard_language.dart';
+export 'src/models/keyboard_language.dart' hide localeOfLanguage;
 export 'src/models/keyboard_layer.dart';
 export 'src/models/keyboard_output.dart';
 export 'src/models/keyboard_panel.dart';

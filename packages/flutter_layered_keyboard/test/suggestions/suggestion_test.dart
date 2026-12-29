@@ -231,6 +231,22 @@ void main() {
       );
     });
 
+    test('goes by the wish of the field, not by learning, when it is set', () {
+      expect(
+        allowsSuggestions(
+          const TextTargetHints(
+            isLearningAllowed: false,
+            isSuggestionEnabled: true,
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        allowsSuggestions(const TextTargetHints(isSuggestionEnabled: false)),
+        isFalse,
+      );
+    });
+
     for (final type in [
       TextInputType.emailAddress,
       TextInputType.url,
