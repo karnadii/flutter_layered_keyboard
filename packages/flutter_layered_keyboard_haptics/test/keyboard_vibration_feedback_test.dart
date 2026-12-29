@@ -258,8 +258,8 @@ void main() {
       // Let the failed call land: it must stay swallowed.
       await Future<void>.delayed(Duration.zero);
       expect(
-        await VibrationCapabilities.load(),
-        const VibrationCapabilities(
+        await KeyboardVibrationCapabilities.load(),
+        const KeyboardVibrationCapabilities(
           hasVibrator: false,
           hasAmplitudeControl: false,
         ),
@@ -275,8 +275,8 @@ void main() {
         'isTouchVibrationEnabled': true,
       };
       expect(
-        await VibrationCapabilities.load(),
-        const VibrationCapabilities(
+        await KeyboardVibrationCapabilities.load(),
+        const KeyboardVibrationCapabilities(
           hasVibrator: true,
           hasAmplitudeControl: false,
           isTouchVibrationEnabled: true,
@@ -291,7 +291,7 @@ void main() {
         'isTouchVibrationEnabled': false,
       };
       expect(
-        (await VibrationCapabilities.load()).isTouchVibrationEnabled,
+        (await KeyboardVibrationCapabilities.load()).isTouchVibrationEnabled,
         isFalse,
       );
 
@@ -301,7 +301,7 @@ void main() {
         'isTouchVibrationEnabled': null,
       };
       expect(
-        (await VibrationCapabilities.load()).isTouchVibrationEnabled,
+        (await KeyboardVibrationCapabilities.load()).isTouchVibrationEnabled,
         isNull,
       );
     });
@@ -309,8 +309,8 @@ void main() {
     test('an answer with nothing in it reports nothing', () async {
       capabilitiesResult = <String, Object?>{};
       expect(
-        await VibrationCapabilities.load(),
-        const VibrationCapabilities(
+        await KeyboardVibrationCapabilities.load(),
+        const KeyboardVibrationCapabilities(
           hasVibrator: false,
           hasAmplitudeControl: false,
         ),

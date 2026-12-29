@@ -110,6 +110,20 @@ final class KeyboardFeedbackEvent {
     isObscured: given(isObscured, this.isObscured),
   );
 
+  /// Whether [key] is a Shift, Caps Lock, modifier or layer key, which a
+  /// feedback may answer with a pulse or a sound of its own.
+  bool get isModifierKey => switch (key?.action) {
+    ShiftAction() ||
+    CapsLockAction() ||
+    ModifierAction() ||
+    OneShotModifierAction() ||
+    LayerToAction() ||
+    LayerMomentaryAction() ||
+    LayerToggleAction() ||
+    LayerStickyAction() => true,
+    _ => false,
+  };
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -315,8 +329,7 @@ final class KeyboardHapticFeedback implements KeyboardFeedback {
   KeyboardHapticType hapticFor(KeyboardFeedbackEvent event) {
     final key = event.key;
     return switch (event.type) {
-      KeyboardFeedbackType.press =>
-        key != null && _isModifier(key) ? modifierPress : press,
+      KeyboardFeedbackType.press => event.isModifierKey ? modifierPress : press,
       KeyboardFeedbackType.release => KeyboardHapticType.none,
       KeyboardFeedbackType.longPress => longPress,
       KeyboardFeedbackType.alternateHover => alternateHover,
@@ -329,17 +342,6 @@ final class KeyboardHapticFeedback implements KeyboardFeedback {
       KeyboardFeedbackType.limit => limit,
     };
   }
-
-  static bool _isModifier(KeyBinding key) => switch (key.action) {
-    ShiftAction() ||
-    CapsLockAction() ||
-    ModifierAction() ||
-    LayerToAction() ||
-    LayerMomentaryAction() ||
-    LayerToggleAction() ||
-    LayerStickyAction() => true,
-    _ => false,
-  };
 
   @override
   void perform(KeyboardFeedbackEvent event) {

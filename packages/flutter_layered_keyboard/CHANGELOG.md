@@ -130,6 +130,13 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   `SwipeDirection`, `TriggerThreshold`, `WheelDetents` and `keyForDirection`.
   Copy the file of the one you use into your project.
 
+Added and fixed:
+
+- `KeyboardFeedbackEvent.isModifierKey` says whether the key is a Shift, Caps
+  Lock, modifier or layer key, for a feedback that answers those differently.
+- `KeyboardHapticFeedback` answers a one-shot modifier with `modifierPress`, as
+  it does the other modifiers.
+
 ## 0.7.0-dev.1
 
 Breaking changes since 0.6.0-dev.1, with what to do about each:
