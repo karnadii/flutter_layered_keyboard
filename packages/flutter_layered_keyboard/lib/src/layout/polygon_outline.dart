@@ -276,6 +276,31 @@ bool insetPolygonIsValid(List<Offset> points, double inset) {
   return simplePolygon(offset);
 }
 
+/// [inset], or the most that [isValid] still accepts where that is less.
+///
+/// A key in a cell too small for the key spacing gets what fits, as a
+/// rectangular one does. Zero when not even an outline without spacing is
+/// valid, such as one in an empty cell.
+///
+/// Internal: not exported from the main library.
+@internal
+double fittingInset(double inset, bool Function(double inset) isValid) {
+  if (inset <= 0) return 0;
+  if (isValid(inset)) return inset;
+  var fits = 0.0;
+  var collapses = inset;
+  // Within a thousandth of the spacing, far less than a pixel.
+  for (var i = 0; i < 10; i++) {
+    final middle = (fits + collapses) / 2;
+    if (isValid(middle)) {
+      fits = middle;
+    } else {
+      collapses = middle;
+    }
+  }
+  return fits;
+}
+
 /// The outline of [points] inset by [inset] on every edge, its mitred
 /// corners rounded by [cornerRadius].
 ///

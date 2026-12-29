@@ -10,6 +10,7 @@ import 'key_binding.dart';
 ///
 /// ```dart
 /// const combo = KeyCombo(
+///   // The keys that type f and j, wherever the layer has them.
 ///   keyIds: {'f', 'j'},
 ///   binding: KeyBinding(
 ///     action: KeyboardAction.dismissKeyboard(),
@@ -26,9 +27,8 @@ import 'key_binding.dart';
 final class KeyCombo {
   /// Creates a combo of [keyIds] that fires [binding].
   ///
-  /// [keyIds] are slot ids, and must hold at least two keys. [timeout] is the
-  /// longest time between the first and the last key press of the combo,
-  /// counted from the first one.
+  /// [keyIds] name at least two keys. [timeout] is the longest time between the
+  /// first and the last key press of the combo, counted from the first one.
   const KeyCombo({
     required this.keyIds,
     required this.binding,
@@ -38,9 +38,15 @@ final class KeyCombo {
     this.slowRelease = false,
   });
 
-  /// The slot ids of the keys that must be pressed together.
+  /// The keys that must be pressed together.
   ///
-  /// At least two, as a combo of one key would be that key.
+  /// Each is a slot id of the layout, else a key's own
+  /// [KeyBinding.fallThroughId], else the character it types, such as `'f'`.
+  /// The first match in that order counts, on the layer that is shown. A slot
+  /// id stays at its place whatever key a layer puts there.
+  ///
+  /// At least two, as a combo of one key would be that key. A keymap with a
+  /// combo that names a key no layer has is rejected.
   final Set<String> keyIds;
 
   /// What the combo does when it activates.

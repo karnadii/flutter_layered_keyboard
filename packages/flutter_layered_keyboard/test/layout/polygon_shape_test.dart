@@ -257,7 +257,7 @@ void main() {
       expect(key.outlinePath.contains(const Offset(25, 7)), isTrue);
     });
 
-    test('a collapse reports the slot', () {
+    test('a polygon too small for the spacing takes what fits', () {
       final layout = const KeyboardLayout(
         'tiny',
         CanvasNode(
@@ -281,19 +281,12 @@ void main() {
           ],
         ),
       );
-      expect(
-        () => resolveLayout(
-          layout,
-          _metrics(width: 100, unitHeight: 100, keyGap: const Size(60, 60)),
-        ),
-        throwsA(
-          isA<ArgumentError>().having(
-            (error) => error.toString(),
-            'message',
-            contains('"tri"'),
-          ),
-        ),
-      );
+      final key = resolveLayout(
+        layout,
+        _metrics(width: 100, unitHeight: 100, keyGap: const Size(60, 60)),
+      )['tri']!;
+      expect(key.outlineInset, inExclusiveRange(0, 30));
+      expect(key.outlinePath.getBounds().isEmpty, isFalse);
     });
 
     test('validate rejects a polygon that intersects itself', () {

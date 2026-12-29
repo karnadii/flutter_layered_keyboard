@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/key_binding.dart';
-import '../models/keyboard_action.dart';
+import '../models/key_names.dart';
 
 /// A round sensor that floats between keys, which are cut to make room for it.
 ///
@@ -77,17 +77,8 @@ FloatingSensor bindFloatingSensor(
   Map<String, KeyBinding> bindings,
 ) {
   String slotOf(String name) {
-    if (bindings.containsKey(name)) return name;
-    for (final MapEntry(key: slot, value: key) in bindings.entries) {
-      if (key.fallThroughId == name) return slot;
-    }
-    for (final MapEntry(key: slot, value: key) in bindings.entries) {
-      if (key.action case CharacterAction(
-        character: final value,
-      ) when value == name) {
-        return slot;
-      }
-    }
+    final slot = slotOfKeyNamed(name, bindings);
+    if (slot != null) return slot;
     throw ArgumentError.value(
       name,
       'between',

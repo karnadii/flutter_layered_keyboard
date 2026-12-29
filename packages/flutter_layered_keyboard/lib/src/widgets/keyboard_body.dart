@@ -1201,7 +1201,6 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
       final plate = group.platePath;
       if (plate == null) continue;
       final bounds = plate.getBounds();
-      if (bounds.isEmpty) continue;
       final id = _GroupPlateBoxId(group.id);
       if (!hasChild(id)) continue;
       layoutChild(id, BoxConstraints.tight(bounds.size));

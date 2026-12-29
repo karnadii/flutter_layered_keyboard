@@ -625,6 +625,13 @@ final class KeyboardLayout {
           'Key group "$groupId" centre radius must be from 0 to 0.8',
         );
       }
+      if (group.centerId != null && group.centerRadius == 0) {
+        throw invalid(
+          group.centerRadius,
+          'Key group "$groupId" centre member "${group.centerId}" needs a '
+          'centre radius above 0',
+        );
+      }
       if (!group.startAngle.isFinite) {
         throw invalid(
           group.startAngle,
