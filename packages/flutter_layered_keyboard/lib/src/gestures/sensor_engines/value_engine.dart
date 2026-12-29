@@ -7,24 +7,25 @@ import '../../models/sensor_event.dart';
 import 'knob_motion.dart';
 import 'sensor_contact.dart';
 import 'sensor_engine.dart';
+import 'steered_sensor_engine.dart';
 
 /// A knob or a slider that stands at a value.
 ///
 /// The controller keeps the value, one for each thing the control does on some
 /// layer. A touch stays with the value it began to move.
-final class ValueEngine extends SensorEngine {
+final class ValueEngine extends SteeredSensorEngine {
   /// Creates a value engine for the sensor of [context].
   ValueEngine({required super.context});
 
-  int? _primaryPointer;
   KnobTurn? _turn;
   bool _hasChanged = false;
 
-  /// The value under the finger before it snaps to a step.
   /// How far the control has to leave an end before it counts again.
   static const double _endMargin = 0.05;
 
   bool _isAtEnd = false;
+
+  /// The value under the finger before it snaps to a step.
   double _rawValue = 0;
 
   ValueSensor get _sensor => sensor as ValueSensor;
@@ -32,8 +33,7 @@ final class ValueEngine extends SensorEngine {
   double get _value => storedValueOf(binding) ?? _sensor.initialValue;
 
   @override
-  void onSequenceStart(SensorContact contact) {
-    _primaryPointer = contact.pointer;
+  void onSteerStart(SensorContact contact) {
     _hasChanged = false;
     _rawValue = _value;
     // The axis may have gone to rest since the last touch, when the app was
@@ -52,8 +52,7 @@ final class ValueEngine extends SensorEngine {
   }
 
   @override
-  void onPointerMove(SensorContact contact, SensorContact previous) {
-    if (contact.pointer != _primaryPointer) return;
+  void onSteer(SensorContact contact, SensorContact previous) {
     switch (_sensor) {
       case KnobSensor(:final sweepAngle):
         final turn = _turn;
@@ -168,8 +167,16 @@ final class ValueEngine extends SensorEngine {
   }
 
   @override
+  void onSteerEnd(SensorContact contact, {required bool isCancelled}) =>
+      _letGo();
+
+  @override
   void onSequenceEnd() {
-    _primaryPointer = null;
+    super.onSequenceEnd();
+    _letGo();
+  }
+
+  void _letGo() {
     _turn = null;
     if (_hasChanged) _report(isChanging: false);
     _hasChanged = false;

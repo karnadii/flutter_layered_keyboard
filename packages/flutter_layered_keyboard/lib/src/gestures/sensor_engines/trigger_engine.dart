@@ -8,9 +8,10 @@ import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
 import 'sensor_contact.dart';
 import 'sensor_engine.dart';
+import 'steered_sensor_engine.dart';
 
 /// One trigger's travel, driving a gamepad trigger or an auxiliary axis.
-final class TriggerEngine extends SensorEngine {
+final class TriggerEngine extends SteeredSensorEngine {
   /// Creates a trigger engine for the sensor of [context].
   TriggerEngine({required super.context});
 
@@ -22,7 +23,6 @@ final class TriggerEngine extends SensorEngine {
   bool _isAtEnd = false;
   bool _isPastThreshold = false;
   Timer? _resetTimer;
-  int? _primaryPointer;
 
   /// What was moved away from its resting value, so it can go back.
   final Set<SensorBinding> _moved = {};
@@ -30,16 +30,11 @@ final class TriggerEngine extends SensorEngine {
   TriggerSensor get _sensor => sensor as TriggerSensor;
 
   @override
-  void onSequenceStart(SensorContact contact) {
-    _primaryPointer = contact.pointer;
-    _update(contact);
-  }
+  void onSteerStart(SensorContact contact) => _update(contact);
 
   @override
-  void onPointerMove(SensorContact contact, SensorContact previous) {
-    if (contact.pointer != _primaryPointer) return;
-    _update(contact);
-  }
+  void onSteer(SensorContact contact, SensorContact previous) =>
+      _update(contact);
 
   void _update(SensorContact contact) {
     final sensor = _sensor;
@@ -134,25 +129,21 @@ final class TriggerEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(SensorContact contact, {required bool isLast}) {
-    if (!isLast) return;
-    press.up(feedback);
-    _releaseTrigger();
-  }
-
-  @override
-  void onPointerCancel(SensorContact contact, {required bool isLast}) {
-    if (!isLast) return;
-    press.cancel();
+  void onSteerEnd(SensorContact contact, {required bool isCancelled}) {
+    if (isCancelled) {
+      press.cancel();
+    } else {
+      press.up(feedback);
+    }
     _releaseTrigger();
   }
 
   @override
   void onSequenceEnd() {
+    super.onSequenceEnd();
     press.cancel();
     _isPastThreshold = false;
     _isAtEnd = false;
-    _primaryPointer = null;
     // Contacts are still held when the keyboard goes away. A normal end has
     // none left, and a trigger that does not self-centre keeps its value.
     if (!hasContacts) return;
@@ -165,7 +156,7 @@ final class TriggerEngine extends SensorEngine {
     super.releaseAll();
     _resetTimer?.cancel();
     _resetTimer = null;
-    _primaryPointer = null;
+    stopSteering();
     _isPastThreshold = false;
     _isAtEnd = false;
     _value = 0;

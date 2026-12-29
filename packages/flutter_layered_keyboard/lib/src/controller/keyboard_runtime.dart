@@ -2891,11 +2891,26 @@ class KeyboardRuntime {
         _ => null,
       };
 
-  /// The fixed table from structural actions to device keys.
+  /// Ctrl and the key that has [letter] on the target's layout, or [usKey]
+  /// without a layout and on one that has no such letter, such as a Russian
+  /// one, whose target reads shortcuts by position.
+  _DeviceInput _shortcut(String letter, PhysicalKeyboardKey usKey) {
+    final strokes = _deviceOutput?.targetLayout?.strokesFor(letter);
+    final stroke = strokes != null && strokes.length == 1
+        ? strokes.single
+        : null;
+    final isPlain = stroke != null && !stroke.isShifted && !stroke.isAltGr;
+    return _ChordInput([
+      PhysicalKeyboardKey.controlLeft,
+      isPlain ? stroke.key : usKey,
+    ]);
+  }
+
+  /// The table from structural actions to device keys.
   ///
   /// The Ctrl chords assume a Windows or Linux host, where Ctrl is the
   /// shortcut modifier.
-  static List<_DeviceInput>? _structuralInputsFor(KeyboardAction action) {
+  List<_DeviceInput>? _structuralInputsFor(KeyboardAction action) {
     return switch (action) {
       EnterAction() => [const _KeyInput(PhysicalKeyboardKey.enter)],
       BackspaceAction() => [const _KeyInput(PhysicalKeyboardKey.backspace)],
@@ -2925,42 +2940,12 @@ class KeyboardRuntime {
           ModifierType.shift => PhysicalKeyboardKey.shiftLeft,
         }),
       ],
-      SelectAllAction() => [
-        const _ChordInput([
-          PhysicalKeyboardKey.controlLeft,
-          PhysicalKeyboardKey.keyA,
-        ]),
-      ],
-      UndoAction() => [
-        const _ChordInput([
-          PhysicalKeyboardKey.controlLeft,
-          PhysicalKeyboardKey.keyZ,
-        ]),
-      ],
-      RedoAction() => [
-        const _ChordInput([
-          PhysicalKeyboardKey.controlLeft,
-          PhysicalKeyboardKey.keyY,
-        ]),
-      ],
-      CutAction() => [
-        const _ChordInput([
-          PhysicalKeyboardKey.controlLeft,
-          PhysicalKeyboardKey.keyX,
-        ]),
-      ],
-      CopyAction() => [
-        const _ChordInput([
-          PhysicalKeyboardKey.controlLeft,
-          PhysicalKeyboardKey.keyC,
-        ]),
-      ],
-      PasteAction() => [
-        const _ChordInput([
-          PhysicalKeyboardKey.controlLeft,
-          PhysicalKeyboardKey.keyV,
-        ]),
-      ],
+      SelectAllAction() => [_shortcut('a', PhysicalKeyboardKey.keyA)],
+      UndoAction() => [_shortcut('z', PhysicalKeyboardKey.keyZ)],
+      RedoAction() => [_shortcut('y', PhysicalKeyboardKey.keyY)],
+      CutAction() => [_shortcut('x', PhysicalKeyboardKey.keyX)],
+      CopyAction() => [_shortcut('c', PhysicalKeyboardKey.keyC)],
+      PasteAction() => [_shortcut('v', PhysicalKeyboardKey.keyV)],
       _ => null,
     };
   }

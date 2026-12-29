@@ -13,9 +13,10 @@ import '../../models/sensor_binding.dart';
 import '../../popup/radial_menu_geometry.dart';
 import 'sensor_contact.dart';
 import 'sensor_engine.dart';
+import 'steered_sensor_engine.dart';
 
 /// An arc of actions that a flick, drag or hold opens.
-final class RadialMenuEngine extends SensorEngine {
+final class RadialMenuEngine extends SteeredSensorEngine {
   /// Creates a radial menu engine for the sensor of [context].
   RadialMenuEngine({required super.context});
 
@@ -33,11 +34,9 @@ final class RadialMenuEngine extends SensorEngine {
   bool _isOpen = false;
   int _highlightedIndex = -1;
   bool _isDimmed = false;
-  int? _primaryPointer;
 
   @override
-  void onSequenceStart(SensorContact contact) {
-    _primaryPointer = contact.pointer;
+  void onSteerStart(SensorContact contact) {
     _downPosition = contact.globalPosition;
     _pointerPosition = contact.globalPosition;
     _holdTimer = Timer(environment.longPressDuration, () {
@@ -49,8 +48,7 @@ final class RadialMenuEngine extends SensorEngine {
   }
 
   @override
-  void onPointerMove(SensorContact contact, SensorContact previous) {
-    if (contact.pointer != _primaryPointer) return;
+  void onSteer(SensorContact contact, SensorContact previous) {
     final down = _downPosition;
     if (down == null) return;
     _pointerPosition = contact.globalPosition;
@@ -125,28 +123,28 @@ final class RadialMenuEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(SensorContact contact, {required bool isLast}) {
-    if (!isLast) return;
-    if (_isOpen && _highlightedIndex >= 0 && _highlightedIndex < items.length) {
+  void onSteerEnd(SensorContact contact, {required bool isCancelled}) {
+    if (!isCancelled &&
+        _isOpen &&
+        _highlightedIndex >= 0 &&
+        _highlightedIndex < items.length) {
       final binding = _bindingFor(items[_highlightedIndex]);
       internals.tapBindingForOutput(binding);
       _performFeedback(KeyboardFeedbackType.press, binding);
     }
-    _close();
+    _letGo();
   }
 
-  @override
-  void onPointerCancel(SensorContact contact, {required bool isLast}) {
-    if (!isLast) return;
+  void _letGo() {
     _close();
+    _downPosition = null;
+    _pointerPosition = null;
   }
 
   @override
   void onSequenceEnd() {
-    _close();
-    _downPosition = null;
-    _pointerPosition = null;
-    _primaryPointer = null;
+    super.onSequenceEnd();
+    _letGo();
   }
 
   @override

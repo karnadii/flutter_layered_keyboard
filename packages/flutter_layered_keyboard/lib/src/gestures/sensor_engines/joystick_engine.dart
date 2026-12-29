@@ -11,9 +11,10 @@ import 'direction_output.dart';
 import 'motion_ticker.dart';
 import 'sensor_contact.dart';
 import 'sensor_engine.dart';
+import 'steered_sensor_engine.dart';
 
 /// A stick whose shaped lean drives the gamepad, the mouse or directions.
-final class JoystickEngine extends SensorEngine {
+final class JoystickEngine extends SteeredSensorEngine {
   /// Creates a joystick engine for the sensor of [context].
   JoystickEngine({required super.context});
 
@@ -42,7 +43,6 @@ final class JoystickEngine extends SensorEngine {
   Offset _rawHeld = Offset.zero;
   Offset _rawAtDown = Offset.zero;
   Offset _origin = Offset.zero;
-  int? _primaryPointer;
   Duration _downTime = Duration.zero;
 
   /// Whether the stick leans on its rim, which answers once per push.
@@ -60,8 +60,7 @@ final class JoystickEngine extends SensorEngine {
       from is DirectionBinding && to is DirectionBinding;
 
   @override
-  void onSequenceStart(SensorContact contact) {
-    _primaryPointer = contact.pointer;
+  void onSteerStart(SensorContact contact) {
     _downTime = contact.timeStamp;
     _rawAtDown = _rawHeld;
     final rect = contact.sensorRect;
@@ -75,11 +74,8 @@ final class JoystickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerMove(SensorContact contact, SensorContact previous) {
-    // The first finger steers; another finger on the sensor does not move it.
-    if (contact.pointer != _primaryPointer) return;
-    _update(contact);
-  }
+  void onSteer(SensorContact contact, SensorContact previous) =>
+      _update(contact);
 
   void _update(SensorContact contact) {
     final rect = contact.sensorRect;
@@ -185,32 +181,38 @@ final class JoystickEngine extends SensorEngine {
   }
 
   void _letGo() {
-    if (!_sensor.isSelfCentering) return;
+    if (!_sensor.isSelfCentering) {
+      // The stick stops at its rim, wherever the finger went.
+      _rawHeld = _withinRim(_rawHeld);
+      return;
+    }
     _rawHeld = Offset.zero;
     _setVector(Offset.zero);
   }
 
+  static Offset _withinRim(Offset raw) {
+    final length = raw.distance;
+    return length > 1 ? raw / length : raw;
+  }
+
   @override
-  void onPointerUp(SensorContact contact, {required bool isLast}) {
-    if (!isLast) return;
+  void onSteerEnd(SensorContact contact, {required bool isCancelled}) {
     final isTap =
+        !isCancelled &&
         !hasMoved &&
         maxPointers == 1 &&
         contact.timeStamp - _downTime <= _pressWindow;
     _letGo();
+    _output.stop();
+    _ticker.stop();
     if (isTap) tapPressKey();
   }
 
   @override
-  void onPointerCancel(SensorContact contact, {required bool isLast}) {
-    if (isLast) _letGo();
-  }
-
-  @override
   void onSequenceEnd() {
+    super.onSequenceEnd();
     _output.stop();
     _ticker.stop();
-    _primaryPointer = null;
     // Contacts are still held when the keyboard goes away. A normal end has
     // none left, and a stick that does not self-centre keeps its value.
     if (!hasContacts) return;
@@ -230,7 +232,7 @@ final class JoystickEngine extends SensorEngine {
     super.releaseAll();
     _output.stop();
     _ticker.stop();
-    _primaryPointer = null;
+    stopSteering();
     _rawHeld = Offset.zero;
     _vector = Offset.zero;
     _isAtRim = false;
@@ -260,9 +262,7 @@ final class JoystickEngine extends SensorEngine {
 
   void _step(Offset delta) {
     if (_sensor.isSelfCentering) return;
-    final raw = _rawHeld + delta;
-    final length = raw.distance;
-    _rawHeld = length > 1 ? raw / length : raw;
+    _rawHeld = _withinRim(_rawHeld + delta);
     final shaped = _sensor.response.apply(_rawHeld.dx, _rawHeld.dy);
     _setVector(Offset(shaped.x, shaped.y));
     // Nothing holds the stick, so no direction may stay down.
