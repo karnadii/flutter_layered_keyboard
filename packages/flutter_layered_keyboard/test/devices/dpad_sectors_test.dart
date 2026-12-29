@@ -59,17 +59,11 @@ void main() {
       final x = math.sin(angle);
       final y = -math.cos(angle);
       expect(
-        const DPadSectors(
-          directions: 8,
-          diagonalAngle: math.pi / 6,
-        ).resolve(x, y),
+        const DPadSectors(directions: 8, diagonalAngle: 30).resolve(x, y),
         {DPadDirection.up},
       );
       expect(
-        const DPadSectors(
-          directions: 8,
-          diagonalAngle: math.pi / 4,
-        ).resolve(x, y),
+        const DPadSectors(directions: 8, diagonalAngle: 45).resolve(x, y),
         {DPadDirection.up, DPadDirection.right},
       );
     });
@@ -79,8 +73,13 @@ void main() {
       expect(const DPadSectors(directions: 8).validate, returnsNormally);
       expect(const DPadSectors(directions: 6).validate, throwsArgumentError);
       expect(const DPadSectors(diagonalAngle: 0).validate, throwsArgumentError);
+      // An angle in radians, as it was before, is far too small.
       expect(
-        const DPadSectors(diagonalAngle: math.pi / 2).validate,
+        const DPadSectors(diagonalAngle: math.pi / 6).validate,
+        throwsArgumentError,
+      );
+      expect(
+        const DPadSectors(diagonalAngle: 90).validate,
         throwsArgumentError,
       );
     });

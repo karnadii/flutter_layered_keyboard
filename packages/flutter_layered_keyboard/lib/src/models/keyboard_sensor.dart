@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/widgets.dart' show Axis, BuildContext, IconData, Widget;
@@ -492,7 +490,7 @@ final class DPadSensor extends KeyboardSensor {
   /// Creates a D-pad.
   const DPadSensor({
     this.directions = 4,
-    this.diagonalAngle = math.pi / 6,
+    this.diagonalAngle = 30,
     this.centerRadius = 0.3,
     this.pressKeyId,
     super.semanticLabel,
@@ -501,7 +499,7 @@ final class DPadSensor extends KeyboardSensor {
   /// The number of sectors: 4 or 8.
   final int directions;
 
-  /// The full angular width of a diagonal sector, in radians.
+  /// The full angular width of a diagonal sector in degrees, from 1 to 45.
   final double diagonalAngle;
 
   /// The fraction of the inscribed radius that belongs to the centre button,
@@ -942,7 +940,7 @@ final class SliderSensor extends ValueSensor {
 final class RadialMenuSensor extends KeyboardSensor {
   /// Creates a radial menu.
   const RadialMenuSensor({
-    this.sweepAngle = math.pi,
+    this.sweepAngle = 180,
     this.radius = 96,
     this.deadZone = 16,
     this.openThreshold = 12,
@@ -951,7 +949,7 @@ final class RadialMenuSensor extends KeyboardSensor {
     super.semanticLabel,
   });
 
-  /// The angle of the arc in radians, a half circle by default.
+  /// The angle of the arc in degrees, from 15 to 360, a half circle by default.
   final double sweepAngle;
 
   /// The distance of the item centres from the down position, before scaling.
@@ -984,10 +982,10 @@ final class RadialMenuSensor extends KeyboardSensor {
   @override
   void validate() {
     _check(
-      sweepAngle > 0 && sweepAngle <= 2 * math.pi,
+      sweepAngle >= 15 && sweepAngle <= 360,
       sweepAngle,
       'RadialMenuSensor.sweepAngle',
-      'must be in (0, 2 * pi]',
+      'must be from 15 to 360 degrees',
     );
     _check(
       radius > 0 && radius.isFinite,

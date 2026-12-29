@@ -640,7 +640,7 @@ void main() {
       isDown: true,
     );
     expect(
-      TargetKeyboardLayout.us.strokeFor('a')?.key,
+      TargetKeyboardLayout.us.strokesFor('a')?.single.key,
       PhysicalKeyboardKey.keyA,
     );
     expect(emulatedKeyLabel(PhysicalKeyboardKey.keyA)?.label, 'A');

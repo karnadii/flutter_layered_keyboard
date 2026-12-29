@@ -1,3 +1,5 @@
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart'
+    show TouchpadContactDetails;
 import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:flutter_layered_keyboard_devices/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,8 +33,12 @@ void main() {
       events.whereType<TouchpadFrameEvent>().toList();
 
   test('assigns the lowest free slot and recycles it', () {
-    source.touchDown(10, x: 0.1, y: 0.2);
-    source.touchDown(20, x: 0.3, y: 0.4);
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 10, x: 0.1, y: 0.2),
+    );
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 20, x: 0.3, y: 0.4),
+    );
 
     expect(frames().last.contacts.map((contact) => contact.id), [0, 1]);
 
@@ -43,25 +49,35 @@ void main() {
       (1, true),
     ]);
 
-    source.touchDown(30, x: 0.5, y: 0.6);
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 30, x: 0.5, y: 0.6),
+    );
     final next = frames().last;
     expect(next.contacts.map((contact) => contact.id), [0, 1]);
     expect(next.contacts.first.x, 0.5);
   });
 
   test('ignores contacts beyond the maximum', () {
-    source.touchDown(10, x: 0.1, y: 0.1);
-    source.touchDown(20, x: 0.2, y: 0.2);
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 10, x: 0.1, y: 0.1),
+    );
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 20, x: 0.2, y: 0.2),
+    );
     final count = frames().length;
 
-    source.touchDown(30, x: 0.3, y: 0.3);
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 30, x: 0.3, y: 0.3),
+    );
 
     expect(frames(), hasLength(count));
     expect(devices.touchpad!.state.value.contacts, hasLength(2));
   });
 
   test('a lift emits one frame with the contact not touching', () {
-    source.touchDown(10, x: 0.5, y: 0.5);
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 10, x: 0.5, y: 0.5),
+    );
     source.touchUp(10);
 
     final frame = frames().last;
@@ -74,7 +90,9 @@ void main() {
   });
 
   test('a cancel emits a frame that is not confident', () {
-    source.touchDown(10, x: 0.5, y: 0.5);
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 10, x: 0.5, y: 0.5),
+    );
     source.touchCancel(10);
 
     final frame = frames().last;
@@ -95,7 +113,7 @@ void main() {
   });
 
   test('clamps the position from 0 to 1', () {
-    source.touchDown(10, x: -1, y: 2);
+    source.touchDown(const TouchpadContactDetails(pointerId: 10, x: -1, y: 2));
 
     final contact = devices.touchpad!.state.value.contacts.single;
     expect(contact.x, 0);
@@ -103,14 +121,31 @@ void main() {
   });
 
   test('keeps omitted pressure and radius on a move', () {
-    source.touchDown(10, x: 0.1, y: 0.1, pressure: 0.5, radius: 0.2);
-    source.touchMove(10, x: 0.2, y: 0.2);
+    source.touchDown(
+      const TouchpadContactDetails(
+        pointerId: 10,
+        x: 0.1,
+        y: 0.1,
+        pressure: 0.5,
+        radius: 0.2,
+      ),
+    );
+    source.touchMove(
+      const TouchpadContactDetails(pointerId: 10, x: 0.2, y: 0.2),
+    );
 
     var contact = devices.touchpad!.state.value.contacts.single;
     expect(contact.pressure, 0.5);
     expect(contact.radius, 0.2);
 
-    source.touchMove(10, x: 0.3, y: 0.3, pressure: 0.9);
+    source.touchMove(
+      const TouchpadContactDetails(
+        pointerId: 10,
+        x: 0.3,
+        y: 0.3,
+        pressure: 0.9,
+      ),
+    );
     contact = devices.touchpad!.state.value.contacts.single;
     expect(contact.pressure, 0.9);
     expect(contact.radius, 0.2);
@@ -118,15 +153,21 @@ void main() {
 
   test('stamps frames with the clock time', () {
     clock.advance(const Duration(milliseconds: 7));
-    source.touchDown(10, x: 0.5, y: 0.5);
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 10, x: 0.5, y: 0.5),
+    );
 
     expect(frames().last.scanTime, const Duration(milliseconds: 7));
   });
 
   test('detach lifts only the contacts of that source', () {
     final other = devices.attach();
-    source.touchDown(10, x: 0.1, y: 0.1);
-    other.touchDown(20, x: 0.2, y: 0.2);
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 10, x: 0.1, y: 0.1),
+    );
+    other.touchDown(
+      const TouchpadContactDetails(pointerId: 20, x: 0.2, y: 0.2),
+    );
 
     source.detach();
 
@@ -138,8 +179,12 @@ void main() {
   });
 
   test('releaseAll lifts every contact', () {
-    source.touchDown(10, x: 0.1, y: 0.1);
-    source.touchDown(20, x: 0.2, y: 0.2);
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 10, x: 0.1, y: 0.1),
+    );
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 20, x: 0.2, y: 0.2),
+    );
 
     devices.releaseAll();
 
@@ -184,14 +229,16 @@ void main() {
   });
 
   test('ignores non-finite contact coordinates', () {
-    source.touchDown(10, x: 0.4, y: 0.6);
+    source.touchDown(
+      const TouchpadContactDetails(pointerId: 10, x: 0.4, y: 0.6),
+    );
     final count = frames().length;
 
     for (final bad in [double.nan, double.infinity, double.negativeInfinity]) {
-      source.touchDown(20, x: bad, y: 0.5);
-      source.touchDown(20, x: 0.5, y: bad);
-      source.touchDown(10, x: bad, y: 0.5);
-      source.touchMove(10, x: 0.5, y: bad);
+      source.touchDown(TouchpadContactDetails(pointerId: 20, x: bad, y: 0.5));
+      source.touchDown(TouchpadContactDetails(pointerId: 20, x: 0.5, y: bad));
+      source.touchDown(TouchpadContactDetails(pointerId: 10, x: bad, y: 0.5));
+      source.touchMove(TouchpadContactDetails(pointerId: 10, x: 0.5, y: bad));
     }
 
     expect(frames(), hasLength(count));
@@ -203,13 +250,37 @@ void main() {
 
   test('ignores non-finite pressure and radius', () {
     for (final bad in [double.nan, double.infinity, double.negativeInfinity]) {
-      source.touchDown(10, x: 0.2, y: 0.3, pressure: bad, radius: bad);
+      source.touchDown(
+        TouchpadContactDetails(
+          pointerId: 10,
+          x: 0.2,
+          y: 0.3,
+          pressure: bad,
+          radius: bad,
+        ),
+      );
       var contact = devices.touchpad!.state.value.contacts.single;
       expect(contact.pressure, isNull);
       expect(contact.radius, isNull);
 
-      source.touchMove(10, x: 0.3, y: 0.4, pressure: 0.5, radius: 0.2);
-      source.touchMove(10, x: 0.4, y: 0.5, pressure: bad, radius: bad);
+      source.touchMove(
+        const TouchpadContactDetails(
+          pointerId: 10,
+          x: 0.3,
+          y: 0.4,
+          pressure: 0.5,
+          radius: 0.2,
+        ),
+      );
+      source.touchMove(
+        TouchpadContactDetails(
+          pointerId: 10,
+          x: 0.4,
+          y: 0.5,
+          pressure: bad,
+          radius: bad,
+        ),
+      );
       contact = devices.touchpad!.state.value.contacts.single;
       expect(contact.pressure, 0.5);
       expect(contact.radius, 0.2);

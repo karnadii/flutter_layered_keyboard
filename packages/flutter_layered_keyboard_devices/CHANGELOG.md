@@ -2,6 +2,15 @@
 
 Targets `flutter_layered_keyboard` `^0.8.0-dev.1`.
 
+Breaking changes since 0.1.0-dev.2, with what to do about each:
+
+- **`EmulatedInputSource.touchDown` and `touchMove` take a
+  `TouchpadContactDetails`** from the core, with the `pointerId`, `x`, `y`,
+  `pressure` and `radius` they had as parameters.
+
+- **`EmulatedInputSource.auxiliaryAxis` returns an `AuxiliaryAxisRange`** in
+  place of a record, with the same fields.
+
 ## 0.1.0-dev.2
 
 Targets `flutter_layered_keyboard` `^0.7.0-dev.1`. No API or behavior changes

@@ -102,8 +102,8 @@ can change. Before 1.0, minor releases may make breaking changes.
 - **Background images** (`KeyboardBackground` in `KeyboardTheme`).
 - **HID wire packages**: pure Dart HID report builder + Bluetooth HID / USB
   gadget / network bridge transports (`doc/design/device_emulation.md`).
-- **Additional `TargetKeyboardLayout`s** (AltGr, dead keys), emoji skin tones,
-  and GIF/sticker panels.
+- **Additional `TargetKeyboardLayout`s** beyond US, emoji skin tones, and
+  GIF/sticker panels.
 
 ## Design principles
 

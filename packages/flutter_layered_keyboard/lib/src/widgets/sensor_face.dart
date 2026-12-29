@@ -320,7 +320,7 @@ class SensorFace extends StatelessWidget {
             RadialMenuBinding(:final items) => items.length,
             _ => 0,
           },
-          sweepAngle: sensor.sweepAngle,
+          sweepAngle: sensor.sweepAngle * math.pi / 180,
           press: press,
         ),
       ),

@@ -72,9 +72,8 @@ final class LogDevice extends DeviceOutput {
   bool get hasTouchpad => _inner.hasTouchpad;
 
   @override
-  ({double min, double max, double restingValue})? auxiliaryAxis(
-    AuxiliaryAxis axis,
-  ) => _inner.auxiliaryAxis(axis);
+  AuxiliaryAxisRange? auxiliaryAxis(AuxiliaryAxis axis) =>
+      _inner.auxiliaryAxis(axis);
 
   @override
   void pressKey(PhysicalKeyboardKey key) => _inner.pressKey(key);
@@ -151,34 +150,10 @@ final class LogDevice extends DeviceOutput {
   }
 
   @override
-  void touchDown(
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) => _inner.touchDown(
-    pointerId,
-    x: x,
-    y: y,
-    pressure: pressure,
-    radius: radius,
-  );
+  void touchDown(TouchpadContactDetails contact) => _inner.touchDown(contact);
 
   @override
-  void touchMove(
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) => _inner.touchMove(
-    pointerId,
-    x: x,
-    y: y,
-    pressure: pressure,
-    radius: radius,
-  );
+  void touchMove(TouchpadContactDetails contact) => _inner.touchMove(contact);
 
   @override
   void touchUp(int pointerId) => _inner.touchUp(pointerId);

@@ -395,6 +395,9 @@ void main() {
       );
       for (final sensor in const [
         RadialMenuSensor(sweepAngle: 0),
+        // An angle in radians, as it was before, is far too small.
+        RadialMenuSensor(sweepAngle: 3.14),
+        RadialMenuSensor(sweepAngle: 361),
         RadialMenuSensor(sweepAngle: double.nan),
         RadialMenuSensor(radius: double.infinity),
         RadialMenuSensor(deadZone: -1),

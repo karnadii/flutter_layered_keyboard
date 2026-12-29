@@ -27,9 +27,7 @@ final class FakeDeviceOutput extends DeviceOutput {
     this.hasHorizontalWheel = false,
     this.hasGamepad = false,
     this.hasTouchpad = false,
-    Map<AuxiliaryAxis, ({double min, double max, double restingValue})>
-        auxiliaryAxes =
-        const {},
+    Map<AuxiliaryAxis, AuxiliaryAxisRange> auxiliaryAxes = const {},
   }) : _auxiliaryAxes = auxiliaryAxes {
     for (final entry in auxiliaryAxes.entries) {
       auxiliaryValues[entry.key] = entry.value.restingValue;
@@ -58,8 +56,7 @@ final class FakeDeviceOutput extends DeviceOutput {
   @override
   final bool hasTouchpad;
 
-  final Map<AuxiliaryAxis, ({double min, double max, double restingValue})>
-  _auxiliaryAxes;
+  final Map<AuxiliaryAxis, AuxiliaryAxisRange> _auxiliaryAxes;
 
   final ValueNotifier<KeyboardLeds?> _leds = ValueNotifier(null);
 
@@ -76,9 +73,7 @@ final class FakeDeviceOutput extends DeviceOutput {
   int get mouseButtonCount => mouseButtons;
 
   @override
-  ({double min, double max, double restingValue})? auxiliaryAxis(
-    AuxiliaryAxis axis,
-  ) => _auxiliaryAxes[axis];
+  AuxiliaryAxisRange? auxiliaryAxis(AuxiliaryAxis axis) => _auxiliaryAxes[axis];
 
   final Map<PhysicalKeyboardKey, int> _keyCounts = {};
   final List<PhysicalKeyboardKey> _keyOrder = [];
@@ -368,13 +363,9 @@ final class FakeDeviceOutput extends DeviceOutput {
   }
 
   @override
-  void touchDown(
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) {
+  void touchDown(TouchpadContactDetails details) {
+    final TouchpadContactDetails(:pointerId, :x, :y, :pressure, :radius) =
+        details;
     final existing = touchContacts[pointerId];
     final contact = (
       x: x.clamp(0.0, 1.0),
@@ -395,13 +386,9 @@ final class FakeDeviceOutput extends DeviceOutput {
   }
 
   @override
-  void touchMove(
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) {
+  void touchMove(TouchpadContactDetails details) {
+    final TouchpadContactDetails(:pointerId, :x, :y, :pressure, :radius) =
+        details;
     final existing = touchContacts[pointerId];
     if (existing == null) return;
     final contact = (

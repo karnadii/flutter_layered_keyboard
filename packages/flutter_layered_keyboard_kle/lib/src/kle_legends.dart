@@ -108,8 +108,8 @@ bool _isSingleCharacter(String text) => text.runes.length == 1;
 
 /// Whether [upper] is the shifted character of [lower] on the US layout.
 bool _isShiftPair(String upper, String lower) {
-  final top = TargetKeyboardLayout.us.strokeFor(upper);
-  final bottom = TargetKeyboardLayout.us.strokeFor(lower);
+  final top = TargetKeyboardLayout.us.strokesFor(upper)?.single;
+  final bottom = TargetKeyboardLayout.us.strokesFor(lower)?.single;
   return top != null &&
       bottom != null &&
       top.key == bottom.key &&

@@ -25,9 +25,7 @@ class _Harness {
 Future<_Harness> _pump(
   WidgetTester tester, {
   Control sensor = const Control(TriggerSensor(), MotionBinding.leftTrigger()),
-  Map<AuxiliaryAxis, ({double min, double max, double restingValue})>
-      auxiliaryAxes =
-      const {},
+  Map<AuxiliaryAxis, AuxiliaryAxisRange> auxiliaryAxes = const {},
   KeyboardFeedback feedback = KeyboardFeedback.none,
 }) async {
   final devices = FakeDeviceOutput(
@@ -269,7 +267,11 @@ void main() {
           MotionBinding.axis(AuxiliaryAxis.throttle),
         ),
         auxiliaryAxes: {
-          AuxiliaryAxis.throttle: (min: 0.0, max: 1.0, restingValue: 0.0),
+          AuxiliaryAxis.throttle: const AuxiliaryAxisRange(
+            min: 0.0,
+            max: 1.0,
+            restingValue: 0.0,
+          ),
         },
       );
       final rect = tester.getRect(sensorBox(_pad));

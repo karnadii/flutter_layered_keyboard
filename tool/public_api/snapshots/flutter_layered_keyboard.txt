@@ -28,6 +28,12 @@ enum AuxiliaryAxis
   value slider
   value dial
 
+final class AuxiliaryAxisRange
+  const new({required double max, required double min, required double restingValue})
+  final double max
+  final double min
+  final double restingValue
+
 final class AxesMotionBinding extends MotionBinding
   const new({AuxiliaryAxis? x, AuxiliaryAxis? y, String? label})
   final AuxiliaryAxis? x
@@ -167,7 +173,7 @@ enum DPadDirection
 final class DPadSensor extends KeyboardSensor
   String get defaultSemanticLabel
   bool supports(SensorBinding binding)
-  const new({String? pressKeyId, String? semanticLabel, double centerRadius = 0.3, double diagonalAngle = math.pi / 6, int directions = 4})
+  const new({String? pressKeyId, String? semanticLabel, double centerRadius = 0.3, double diagonalAngle = 30, int directions = 4})
   final String? pressKeyId
   final double centerRadius
   final double diagonalAngle
@@ -207,7 +213,7 @@ final class DeviceKeyChordAction extends KeyboardAction
   final List<PhysicalKeyboardKey> keys
 
 abstract base class DeviceOutput
-  ({double max, double min, double restingValue})? auxiliaryAxis(AuxiliaryAxis axis)
+  AuxiliaryAxisRange? auxiliaryAxis(AuxiliaryAxis axis)
   TargetKeyboardLayout? get targetLayout
   ValueListenable<KeyboardLeds?> get keyboardLeds
   bool get hasGamepad
@@ -234,8 +240,8 @@ abstract base class DeviceOutput
   void setRightTrigger(double value)
   void setTouchpadButton(bool isPressed)
   void touchCancel(int pointerId)
-  void touchDown(int pointerId, {double? pressure, double? radius, required double x, required double y})
-  void touchMove(int pointerId, {double? pressure, double? radius, required double x, required double y})
+  void touchDown(TouchpadContactDetails contact)
+  void touchMove(TouchpadContactDetails contact)
   void touchUp(int pointerId)
 
 abstract final class DigitPadKeymap
@@ -2221,7 +2227,7 @@ final class RadialMenuItem
 final class RadialMenuSensor extends KeyboardSensor
   String get defaultSemanticLabel
   bool supports(SensorBinding binding)
-  const new({IconData? icon, String? label, String? semanticLabel, double deadZone = 16, double openThreshold = 12, double radius = 96, double sweepAngle = math.pi})
+  const new({IconData? icon, String? label, String? semanticLabel, double deadZone = 16, double openThreshold = 12, double radius = 96, double sweepAngle = 180})
   final IconData? icon
   final String? label
   final double deadZone
@@ -2503,12 +2509,14 @@ final class TapDanceBehavior extends KeyBehavior
   static const String countKey
 
 final class TargetKeyStroke
-  const new(PhysicalKeyboardKey key, {bool isShifted = false})
+  const new(PhysicalKeyboardKey key, {bool isAltGr = false, bool isShifted = false})
   final PhysicalKeyboardKey key
+  final bool isAltGr
   final bool isShifted
 
-abstract interface class TargetKeyboardLayout
-  abstract TargetKeyStroke? strokeFor(String character)
+abstract base class TargetKeyboardLayout
+  abstract List<TargetKeyStroke>? strokesFor(String character)
+  const new()
   static const TargetKeyboardLayout us
 
 abstract final class Tessellations
@@ -2608,6 +2616,14 @@ final class TouchpadBinding extends SensorBinding
   void validate()
 
 final class TouchpadClickAction extends KeyboardAction
+
+final class TouchpadContactDetails
+  const new({double? pressure, double? radius, required double x, required double y, required int pointerId})
+  final double x
+  final double y
+  final double? pressure
+  final double? radius
+  final int pointerId
 
 final class TouchpadGestureEvent extends SensorEvent
   const new(String sensorId, {Offset offset = Offset.zero, double rotation = 0, double scale = 1, required TouchpadGestureKind kind, required TouchpadGesturePhase phase, required int fingers})
@@ -2817,7 +2833,7 @@ export DPadDirection
 
 final class DPadSectors
   Set<DPadDirection> resolve(double x, double y)
-  const new({double diagonalAngle = math.pi / 6, int directions = 4})
+  const new({double diagonalAngle = 30, int directions = 4})
   final double diagonalAngle
   final int directions
   void validate()

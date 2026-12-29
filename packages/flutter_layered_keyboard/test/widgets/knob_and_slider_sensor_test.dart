@@ -59,8 +59,16 @@ Future<_Harness> _pump(
     mouseButtons: 3,
     hasGamepad: true,
     auxiliaryAxes: {
-      AuxiliaryAxis.slider: (min: 0.0, max: 1.0, restingValue: 0.0),
-      AuxiliaryAxis.dial: (min: -1.0, max: 1.0, restingValue: 0.0),
+      AuxiliaryAxis.slider: const AuxiliaryAxisRange(
+        min: 0.0,
+        max: 1.0,
+        restingValue: 0.0,
+      ),
+      AuxiliaryAxis.dial: const AuxiliaryAxisRange(
+        min: -1.0,
+        max: 1.0,
+        restingValue: 0.0,
+      ),
     },
   );
   addTearDown(devices.dispose);

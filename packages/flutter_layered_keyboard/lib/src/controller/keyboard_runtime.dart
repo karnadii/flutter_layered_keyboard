@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 
 import '../behaviors/key_behavior.dart';
 import '../composer/composer_rules.dart';
@@ -2540,12 +2541,30 @@ class KeyboardRuntime {
     };
     if (text == null || text.isEmpty) return null;
     final inputs = <_DeviceInput>[];
-    for (final rune in text.runes) {
-      final stroke = layout.strokeFor(String.fromCharCode(rune));
-      if (stroke == null) return null;
-      inputs.add(_TextInput(stroke));
+    for (final character in text.characters) {
+      final strokes = _targetStrokes(layout, character);
+      if (strokes == null) return null;
+      for (final stroke in strokes) {
+        inputs.add(_TextInput(stroke));
+      }
     }
-    return inputs;
+    return inputs.isEmpty ? null : inputs;
+  }
+
+  /// The strokes of [character], whole or else code point by code point.
+  static List<TargetKeyStroke>? _targetStrokes(
+    TargetKeyboardLayout layout,
+    String character,
+  ) {
+    final whole = layout.strokesFor(character);
+    if (whole != null || character.runes.length == 1) return whole;
+    final strokes = <TargetKeyStroke>[];
+    for (final rune in character.runes) {
+      final part = layout.strokesFor(String.fromCharCode(rune));
+      if (part == null) return null;
+      strokes.addAll(part);
+    }
+    return strokes;
   }
 
   /// [character] as the host types it, which is upper case while the local
@@ -3214,7 +3233,7 @@ final class _KeyInput implements _DeviceInput {
   void release(DeviceOutput output) => output.releaseKey(key);
 }
 
-/// One character of text, typed as the host key that types it.
+/// One stroke of a text, typed as the host key that types it.
 final class _TextInput implements _DeviceInput {
   const _TextInput(this.stroke);
 
@@ -3222,6 +3241,7 @@ final class _TextInput implements _DeviceInput {
 
   @override
   void press(DeviceOutput output) {
+    if (stroke.isAltGr) output.pressKey(PhysicalKeyboardKey.altRight);
     if (stroke.isShifted) output.pressKey(PhysicalKeyboardKey.shiftLeft);
     output.pressKey(stroke.key);
   }
@@ -3230,6 +3250,7 @@ final class _TextInput implements _DeviceInput {
   void release(DeviceOutput output) {
     output.releaseKey(stroke.key);
     if (stroke.isShifted) output.releaseKey(PhysicalKeyboardKey.shiftLeft);
+    if (stroke.isAltGr) output.releaseKey(PhysicalKeyboardKey.altRight);
   }
 }
 

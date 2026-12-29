@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
+import '../../devices/device_output.dart' show TouchpadContactDetails;
 import '../../devices/mouse_button.dart';
 import '../../devices/engines/finger_transform.dart';
 import '../../devices/engines/scroll_axis_lock.dart';
@@ -1061,20 +1062,17 @@ final class TouchpadEngine extends SensorEngine {
   }
 
   void _feedTouchpadDown(SensorContact contact) {
-    final rect = contact.sensorRect;
-    context.deviceOutput?.touchDown(
-      contact.pointer,
-      x: _normalised(contact.localPosition.dx, rect.width),
-      y: _normalised(contact.localPosition.dy, rect.height),
-      pressure: _pressureOf(contact),
-      radius: _radiusOf(contact, rect),
-    );
+    context.deviceOutput?.touchDown(_touchpadContact(contact));
   }
 
   void _feedTouchpadMove(SensorContact contact) {
+    context.deviceOutput?.touchMove(_touchpadContact(contact));
+  }
+
+  static TouchpadContactDetails _touchpadContact(SensorContact contact) {
     final rect = contact.sensorRect;
-    context.deviceOutput?.touchMove(
-      contact.pointer,
+    return TouchpadContactDetails(
+      pointerId: contact.pointer,
       x: _normalised(contact.localPosition.dx, rect.width),
       y: _normalised(contact.localPosition.dy, rect.height),
       pressure: _pressureOf(contact),

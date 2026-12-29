@@ -68,14 +68,13 @@ enum HatSwitchPosition {
 final class DPadSectors {
   /// Creates a sector resolver.
   ///
-  /// [directions] is 4 or 8. [diagonalAngle] is in radians, from above 0 to an
-  /// eighth turn (`pi / 4`).
-  const DPadSectors({this.directions = 4, this.diagonalAngle = math.pi / 6});
+  /// [directions] is 4 or 8. [diagonalAngle] is in degrees, from 1 to 45.
+  const DPadSectors({this.directions = 4, this.diagonalAngle = 30});
 
   /// The number of sectors: 4 or 8.
   final int directions;
 
-  /// The full angular width of each diagonal sector, in radians.
+  /// The full angular width of each diagonal sector, in degrees.
   final double diagonalAngle;
 
   /// The cardinals held by the vector ([x], [y]).
@@ -94,7 +93,7 @@ final class DPadSectors {
     final centre = sector * math.pi / 4;
     var distance = (fromUp - centre).abs();
     if (distance > math.pi) distance = 2 * math.pi - distance;
-    if (distance > diagonalAngle / 2) {
+    if (distance > diagonalAngle * math.pi / 180 / 2) {
       return {_cardinal((fromUp / (math.pi / 2)).round() % 4)};
     }
     return {
@@ -112,11 +111,11 @@ final class DPadSectors {
         'must be 4 or 8',
       );
     }
-    if (!(diagonalAngle > 0 && diagonalAngle <= math.pi / 4)) {
+    if (!(diagonalAngle >= 1 && diagonalAngle <= 45)) {
       throw ArgumentError.value(
         diagonalAngle,
         'DPadSectors.diagonalAngle',
-        'must be in (0, pi / 4]',
+        'must be from 1 to 45 degrees',
       );
     }
   }

@@ -312,8 +312,16 @@ void main() {
           MotionBinding.axes(x: AuxiliaryAxis.twist, y: AuxiliaryAxis.throttle),
         ),
         auxiliaryAxes: {
-          AuxiliaryAxis.twist: (min: -1.0, max: 1.0, restingValue: 0.0),
-          AuxiliaryAxis.throttle: (min: 0.0, max: 1.0, restingValue: 0.0),
+          AuxiliaryAxis.twist: const AuxiliaryAxisRange(
+            min: -1.0,
+            max: 1.0,
+            restingValue: 0.0,
+          ),
+          AuxiliaryAxis.throttle: const AuxiliaryAxisRange(
+            min: 0.0,
+            max: 1.0,
+            restingValue: 0.0,
+          ),
         },
       );
       final rect = tester.getRect(sensorBox(_pad));
@@ -580,9 +588,7 @@ class _DeviceHarness {
 Future<_DeviceHarness> _pumpDevices(
   WidgetTester tester, {
   required Control sensor,
-  Map<AuxiliaryAxis, ({double min, double max, double restingValue})>
-      auxiliaryAxes =
-      const {},
+  Map<AuxiliaryAxis, AuxiliaryAxisRange> auxiliaryAxes = const {},
   KeyboardOutput? output,
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
 }) async {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
 import 'package:flutter/scheduler.dart';
@@ -101,7 +102,7 @@ final class RadialMenuEngine extends SensorEngine {
       popupRect: environment.popupRect,
       topInset: environment.popupTopInset,
       itemCount: items.length,
-      sweepAngle: sensor.sweepAngle,
+      sweepAngle: sensor.sweepAngle * math.pi / 180,
       radius: sensor.radius * scale,
       itemSize: RadialMenuGeometry.itemSizeFor(scale),
     );
