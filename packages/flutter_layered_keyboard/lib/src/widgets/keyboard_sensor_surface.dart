@@ -126,8 +126,13 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
     _syncAttachment();
   }
 
+  /// The mark that was last drawn, so another one's mark rebuilds nothing.
+  KeyMark? _shownMark;
+
   void _onMarksChanged() {
-    if (mounted) setState(() {});
+    if (mounted && _marksListenable?[widget.sensorId] != _shownMark) {
+      setState(() {});
+    }
   }
 
   /// Selects this sensor in select mode. No engine runs; the host's
@@ -605,6 +610,7 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
   @override
   Widget build(BuildContext context) {
     final scope = LayeredKeyboardScope.of(context);
+    _shownMark = scope.marks?[widget.sensorId];
     final sensorTheme = scope.theme.effectiveSensor;
     final engine = _slot?.engine;
     final sensor = _sensor;
@@ -674,7 +680,7 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
                   ? keycapShadows(
                       scope.theme.keycap is FlatKeycap
                           ? scope.theme.keycap as FlatKeycap
-                          : const FlatKeycap(),
+                          : FlatKeycap(elevation: scope.scaleFactor),
                       isPressed: isPressed,
                       scaleFactor: scope.scaleFactor,
                     )

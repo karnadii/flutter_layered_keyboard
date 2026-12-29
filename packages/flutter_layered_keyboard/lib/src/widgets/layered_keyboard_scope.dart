@@ -53,8 +53,9 @@ final class KeySemanticLabelDetails {
 /// The state and settings that the keys below it share.
 ///
 /// `LayeredKeyboard` and `LayeredKeyboardOverlay` create the scope. Custom key
-/// widgets read it with [of].
-final class LayeredKeyboardScope extends InheritedWidget {
+/// widgets read it with [of], and so does a label builder or a press preview of
+/// your own, also in a popup.
+final class LayeredKeyboardScope extends InheritedTheme {
   /// Creates a scope. Use `LayeredKeyboard` or `LayeredKeyboardOverlay`
   /// instead.
   @internal
@@ -236,6 +237,38 @@ final class LayeredKeyboardScope extends InheritedWidget {
   /// The scope above [context], or null.
   static LayeredKeyboardScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LayeredKeyboardScope>();
+
+  @override
+  Widget wrap(BuildContext context, Widget child) => LayeredKeyboardScope._(
+    controller: controller,
+    theme: theme,
+    strings: strings,
+    iconResolver: iconResolver,
+    feedback: feedback,
+    showPressPopups: showPressPopups,
+    enableFocusNavigation: enableFocusNavigation,
+    scaleFactor: scaleFactor,
+    pressPopupBuilder: pressPopupBuilder,
+    pressedBindings: pressedBindings,
+    semanticLabelBuilder: semanticLabelBuilder,
+    enableSpacebarTrackpad: enableSpacebarTrackpad,
+    enableAlternateSlide: enableAlternateSlide,
+    alternateSlideThreshold: alternateSlideThreshold,
+    enableKeyPressAnimation: enableKeyPressAnimation,
+    longPressDuration: longPressDuration,
+    textInputAction: textInputAction,
+    textInputActionLabel: textInputActionLabel,
+    spacebarLabel: spacebarLabel,
+    showKeyHints: showKeyHints,
+    showKeyCaptions: showKeyCaptions,
+    alternatePopupOrientation: alternatePopupOrientation,
+    interaction: interaction,
+    onKeySelected: onKeySelected,
+    onGroupSelected: onGroupSelected,
+    marks: marks,
+    pressedKeyIds: pressedKeyIds,
+    child: child,
+  );
 
   @override
   bool updateShouldNotify(LayeredKeyboardScope oldWidget) =>

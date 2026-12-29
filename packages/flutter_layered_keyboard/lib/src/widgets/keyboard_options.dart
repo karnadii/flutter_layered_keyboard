@@ -378,8 +378,6 @@ final class KeyboardBehavior {
   final AlternatePopupOrientation alternatePopupOrientation;
 
   /// Whether the keyboard darkens while an alternates popup is open.
-  ///
-  /// With false, watch the keyboard's dimming to draw your own.
   final bool isDimmedOnAlternatePopup;
 
   /// Whether sliding down on a key with alternates previews and types

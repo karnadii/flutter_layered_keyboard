@@ -275,5 +275,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.pressedBindings.value, isEmpty);
     });
+
+    testWidgets('keep their space bar still when the trackpad is off', (
+      tester,
+    ) async {
+      final controller = LayeredKeyboardController(
+        keymap: keymapOf(const [
+          [_a],
+        ]),
+      );
+      addTearDown(controller.dispose);
+      final types = <KeyboardAction>[];
+      controller.addKeyEventListener((event) {
+        if (event.type == LayeredKeyboardEventType.keyTap) {
+          types.add(event.effectiveAction);
+        }
+      });
+      for (final isOn in [true, false]) {
+        await pumpHosted(
+          tester,
+          LayeredKeyboardOverlay(
+            controller: controller,
+            theme: KeyboardTheme.materialLight,
+            feedback: KeyboardFeedback.none,
+            behavior: KeyboardBehavior(enableSpacebarTrackpad: isOn),
+            child: const SizedBox(
+              height: 56,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: LayeredKeyboardKey(
+                      binding: KeyBinding(action: KeyboardAction.space()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        types.clear();
+        await tester.timedDrag(
+          find.byType(LayeredKeyboardKey),
+          const Offset(120, 0),
+          const Duration(milliseconds: 200),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          types.whereType<ArrowRightAction>().isNotEmpty,
+          isOn,
+          reason: 'trackpad on: $isOn, typed $types',
+        );
+      }
+    });
   });
 }

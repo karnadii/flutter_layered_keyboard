@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'keyboard_harness.dart';
+
 const _q = KeyBinding(action: KeyboardAction.character('q'), label: 'q');
 const _w = KeyBinding(action: KeyboardAction.character('w'), label: 'w');
 const _x = KeyBinding(action: KeyboardAction.character('x'), label: 'x');
@@ -333,6 +335,30 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(controller.pressedBindings.value, isEmpty);
+    });
+
+    testWidgets('gives the feedback of a touch', (tester) async {
+      final controller = controllerFor(_keymap());
+      final feedback = RecordingFeedback();
+      await pumpHost(
+        tester,
+        controller,
+        LayeredKeyboard(
+          controller: controller,
+          behavior: const KeyboardBehavior(enableFocusNavigation: true),
+          feedback: feedback,
+        ),
+      );
+      await focus(tester, find.text('q'));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+      expect(feedback.events.map((event) => event.type), [
+        KeyboardFeedbackType.press,
+      ]);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+      expect(feedback.events.map((event) => (event.type, event.key)), [
+        (KeyboardFeedbackType.press, _q),
+        (KeyboardFeedbackType.release, _q),
+      ]);
     });
   });
 }

@@ -840,8 +840,11 @@ class _EmptySlotState extends State<_EmptySlot> {
     marks?.addListener(_onMarksChanged);
   }
 
+  /// The mark that was last drawn, so another one's mark rebuilds nothing.
+  KeyMark? _shownMark;
+
   void _onMarksChanged() {
-    if (mounted) setState(() {});
+    if (mounted && _marks?[widget.slotId] != _shownMark) setState(() {});
   }
 
   @override
@@ -930,7 +933,7 @@ class _EmptySlotState extends State<_EmptySlot> {
   Widget build(BuildContext context) {
     final scope = LayeredKeyboardScope.of(context);
     final theme = scope.theme;
-    final mark = scope.marks?[widget.slotId];
+    final mark = _shownMark = scope.marks?[widget.slotId];
     final style = mark == null ? null : _markStyle(scope, mark);
     final border = _isFocused ? theme.effectiveFocus.border : style?.border;
     final margin = EdgeInsets.symmetric(

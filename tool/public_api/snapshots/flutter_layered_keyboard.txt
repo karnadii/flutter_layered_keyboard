@@ -1537,20 +1537,21 @@ final class KeycapGeometry
   final Rect legendBounds
 
 final class KeycapState
-  KeycapState Function({bool isActive, bool isFocused, bool isHovered, bool isMarked, double press, double scale}) get copyWith
-  const new({bool isActive = false, bool isFocused = false, bool isHovered = false, bool isMarked = false, double press = 0, double scale = 1})
+  KeycapState Function({double focusScale, bool isActive, bool isFocused, bool isHovered, bool isMarked, double press}) get copyWith
+  const new({bool isActive = false, bool isFocused = false, bool isHovered = false, bool isMarked = false, double focusScale = 1, double press = 0})
   final bool isActive
   final bool isFocused
   final bool isHovered
   final bool isMarked
+  final double focusScale
   final double press
-  final double scale
   static const KeycapState resting
 
 sealed class KeycapStyle
   may grow: a switch needs a default
   KeycapGeometry geometry(Path outline, Rect bounds)
   KeycapStyle lerpTo(KeycapStyle other, double t)
+  KeycapStyle scaled(double scaleFactor)
   Offset pressOffset(Size size, double press)
   abstract Path face(Path outline, KeycapState state)
   abstract void paint(Canvas canvas, Path outline, KeycapState state, KeycapColors colors)
@@ -1879,8 +1880,9 @@ final class LayeredKeyboardOverlay extends StatelessWidget
   final void Function(KeyGroupSelection)? onGroupSelected
   final void Function(KeySelection)? onKeySelected
 
-final class LayeredKeyboardScope extends InheritedWidget
+final class LayeredKeyboardScope extends InheritedTheme
   IconData resolveIcon(IconData icon)
+  Widget wrap(BuildContext context, Widget child)
   bool updateShouldNotify(LayeredKeyboardScope oldWidget)
   final AlternatePopupOrientation alternatePopupOrientation
   final Duration longPressDuration

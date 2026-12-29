@@ -35,7 +35,7 @@ final class KeycapState {
     this.isHovered = false,
     this.isFocused = false,
     this.isMarked = false,
-    this.scale = 1,
+    this.focusScale = 1,
   });
 
   /// The resting state: no press, no highlight.
@@ -57,7 +57,7 @@ final class KeycapState {
   final bool isMarked;
 
   /// How much the key is grown by focus, such as 1.05.
-  final double scale;
+  final double focusScale;
 
   /// A copy with the given fields replaced.
   ///
@@ -68,7 +68,7 @@ final class KeycapState {
     bool isHovered,
     bool isFocused,
     bool isMarked,
-    double scale,
+    double focusScale,
   })
   get copyWith => _copyWith;
 
@@ -78,14 +78,14 @@ final class KeycapState {
     Object? isHovered = unset,
     Object? isFocused = unset,
     Object? isMarked = unset,
-    Object? scale = unset,
+    Object? focusScale = unset,
   }) => KeycapState(
     press: given(press, this.press),
     isActive: given(isActive, this.isActive),
     isHovered: given(isHovered, this.isHovered),
     isFocused: given(isFocused, this.isFocused),
     isMarked: given(isMarked, this.isMarked),
-    scale: given(scale, this.scale),
+    focusScale: given(focusScale, this.focusScale),
   );
 
   @override
@@ -97,16 +97,16 @@ final class KeycapState {
           other.isHovered == isHovered &&
           other.isFocused == isFocused &&
           other.isMarked == isMarked &&
-          other.scale == scale;
+          other.focusScale == focusScale;
 
   @override
   int get hashCode =>
-      Object.hash(press, isActive, isHovered, isFocused, isMarked, scale);
+      Object.hash(press, isActive, isHovered, isFocused, isMarked, focusScale);
 
   @override
   String toString() =>
       'KeycapState(press: $press, active: $isActive, hovered: $isHovered, '
-      'focused: $isFocused, marked: $isMarked, scale: $scale)';
+      'focused: $isFocused, marked: $isMarked, focusScale: $focusScale)';
 }
 
 /// The colours a keycap is painted with, resolved from the theme, the
@@ -308,12 +308,11 @@ sealed class KeycapStyle {
     return from.lerpTo(to, t);
   }
 
-  /// A copy with lengths in pixels multiplied by [scaleFactor].
+  /// This style with its lengths in pixels multiplied by [scaleFactor].
   ///
-  /// Internal: the keyboard scales its theme to its width, and a cap's
-  /// shadow follows, while the cap's own proportions are fractions and do
-  /// not.
-  @internal
+  /// The keyboard calls it once, with its own scale, before it draws the cap.
+  /// Override it in a style that has such lengths, like the width of an edge.
+  /// Fractions of the key need no scaling, so the default returns this style.
   KeycapStyle scaled(double scaleFactor) => this;
 }
 

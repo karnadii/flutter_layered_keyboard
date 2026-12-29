@@ -22,6 +22,7 @@ import '../widgets/layered_keyboard_key.dart';
 import '../widgets/layered_keyboard_scope.dart';
 import 'alternate_popup.dart';
 import 'key_popup.dart';
+import 'popup_container.dart';
 import 'popup_host_space.dart';
 import 'popup_types.dart';
 
@@ -488,10 +489,16 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
       return;
     }
     if (_entry == null) {
-      if (Overlay.maybeOf(context) == null) return;
+      final overlay = Overlay.maybeOf(context);
+      if (overlay == null) return;
+      // The popup is in the app's overlay, so it takes the keyboard's scope and
+      // text style along: a label is built there as on its key.
+      final themes = InheritedTheme.capture(from: context, to: overlay.context);
       try {
-        _entry = OverlayEntry(builder: _buildOverlay);
-        Overlay.of(context).insert(_entry!);
+        _entry = OverlayEntry(
+          builder: (_) => themes.wrap(Builder(builder: _buildOverlay)),
+        );
+        overlay.insert(_entry!);
       } catch (_) {
         _entry?.dispose();
         _entry = null;
@@ -600,9 +607,8 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
   }
 
   /// One press preview: the host's builder when there is one, else
-  /// the standard bubble. Keyed by its pressed key so previews keep
-  /// their identity as others come and go; a lone preview keeps the
-  /// shared press-popup key existing lookups use.
+  /// the standard bubble. Keyed by its pressed key, so previews keep
+  /// their identity as others come and go.
   Widget _buildPressPopup(
     BuildContext context,
     KeyBinding owner,
@@ -611,17 +617,18 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
     final builder = press.builder;
     if (builder != null) {
       return KeyedSubtree(
-        key: _pressByOwner.length == 1
-            ? LayeredKeyboardWidgetKeys.pressPopup
-            : ObjectKey(owner),
-        child: builder(
-          context,
-          PressPopupDetails(
-            label: press.label,
-            theme: press.theme,
-            keyRect: press.offset & press.size,
-            scaleFactor: press.scaleFactor,
-            isUpperCase: press.isUpperCase,
+        key: ObjectKey(owner),
+        child: KeyedSubtree(
+          key: LayeredKeyboardWidgetKeys.pressPopup,
+          child: builder(
+            context,
+            PressPopupDetails(
+              label: press.label,
+              theme: press.theme,
+              keyRect: press.offset & press.size,
+              scaleFactor: press.scaleFactor,
+              isUpperCase: press.isUpperCase,
+            ),
           ),
         ),
       );
@@ -685,20 +692,21 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
       height: data.size.height,
       child: IgnorePointer(
         child: ExcludeSemantics(
-          // The overlay has no ambient text style of its own.
           child: DefaultTextStyle(
-            style:
-                (theme.keyTextStyle ??
-                        TextStyle(
-                          fontSize: 20 * data.scaleFactor,
-                          fontFamily: theme.popup?.textStyle?.fontFamily,
-                          fontFamilyFallback:
-                              theme.popup?.textStyle?.fontFamilyFallback,
-                        ))
-                    .copyWith(
-                      color: theme.textColor,
-                      decoration: TextDecoration.none,
-                    ),
+            style: withAmbientFont(
+              context,
+              (theme.keyTextStyle ??
+                      TextStyle(
+                        fontSize: 20 * data.scaleFactor,
+                        fontFamily: theme.popup?.textStyle?.fontFamily,
+                        fontFamilyFallback:
+                            theme.popup?.textStyle?.fontFamilyFallback,
+                      ))
+                  .copyWith(
+                    color: theme.textColor,
+                    decoration: TextDecoration.none,
+                  ),
+            ),
             child: DecoratedBox(
               key: LayeredKeyboardWidgetKeys.sourceKeyHighlight,
               decoration: BoxDecoration(
@@ -732,8 +740,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 /// [LayeredKeyboardScope] and the preview and alternates popups. An [Overlay]
 /// must be above, as `MaterialApp` and `WidgetsApp` provide.
 ///
-/// Nothing dims by itself: watch the keyboard's dimming to draw a scrim
-/// while alternates are open.
+/// Nothing dims while alternates are open.
 ///
 /// ```dart
 /// LayeredKeyboardOverlay(
@@ -863,6 +870,7 @@ final class LayeredKeyboardOverlay extends StatelessWidget {
       showKeyHints: behavior.showKeyHints,
       showKeyCaptions: behavior.showKeyCaptions,
       alternatePopupOrientation: behavior.alternatePopupOrientation,
+      enableSpacebarTrackpad: behavior.enableSpacebarTrackpad,
       enableAlternateSlide: behavior.enableAlternateSlide,
       alternateSlideThreshold: behavior.alternateSlideThreshold,
       enableKeyPressAnimation: behavior.enableKeyPressAnimation,

@@ -180,6 +180,18 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
   0,** which `KeyboardLayout.validate` checks. It failed later, when the
   keyboard was laid out.
 
+- **`KeycapState.scale` is `focusScale`,** which is what it holds: how much
+  focus grows the key. A cap of your own that has lengths in pixels overrides
+  `KeycapStyle.scaled`, which the keyboard calls with its own scale.
+
+- **The lip of a `FlatKeycap` in the theme grows once with the keyboard,** not
+  twice. An `elevation` of 1 was drawn as 1.96 on a keyboard at scale 1.4. Raise
+  the elevation if you had lowered it for tablets.
+
+- **An open panel takes the focus only from the keys,** or when no text field has
+  it. With `enableFocusNavigation` on, a tap on the emoji key took it from the
+  field that was being typed in.
+
 Added and fixed:
 
 - A finger that drifts while it stays on its key still types. It typed nothing
@@ -230,6 +242,16 @@ Added and fixed:
 - A keyboard with polygon keys or a D-pad can be laid out at any size. A split
   view that got narrow, or an opening animation from zero, threw. Keys too small
   for the key spacing take what fits, like rectangular ones.
+- A label builder or a press preview of your own finds
+  `LayeredKeyboardScope.of(context)` in a popup too, with your theme extensions.
+  It threw there. Popups also take the font of the text around the keyboard.
+- A press preview from `pressPopupBuilder` no longer starts again when a second
+  finger goes down.
+- With suggestions on, a typed letter rebuilds the suggestions and no key. A
+  mark rebuilds only the key that it is on.
+- A remote reaches the suggestions, and its select button gives the feedback of
+  a touch.
+- `LayeredKeyboardOverlay` follows `KeyboardBehavior.enableSpacebarTrackpad`.
 - Setting `keymap` tells the listeners once, when layers, Shift and panels are
   all new. Some heard about it with the layers of the old one.
 - A key listener may dispose the controller. `tapBinding` and every setter do

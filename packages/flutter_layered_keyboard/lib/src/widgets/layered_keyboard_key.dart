@@ -379,8 +379,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     setState(() {});
   }
 
+  /// The mark that was last drawn, so another key's mark rebuilds nothing.
+  KeyMark? _shownMark;
+
   void _onMarksChanged() {
-    if (mounted) setState(() {});
+    if (mounted && _mark != _shownMark) setState(() {});
   }
 
   void _syncGlobalPressedState() {
@@ -406,9 +409,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   /// The key's own style, merged over [_effectiveTheme]'s role values.
   KeyStyle? get _keyStyle => widget.binding.style;
 
-  /// The cap this key draws: its style's, its mark's, or the theme's.
+  /// The cap this key draws: its mark's, its style's, or the theme's, which is
+  /// scaled already.
   KeycapStyle get _keycapStyle =>
-      _markStyle?.keycap ?? _keyStyle?.keycap ?? _effectiveTheme.keycap;
+      (_markStyle?.keycap ?? _keyStyle?.keycap)?.scaled(_scaleFactor) ??
+      _effectiveTheme.keycap;
 
   /// Whether this key has a homing bump.
   bool get _isHoming => _keyStyle?.isHoming ?? _markStyle?.isHoming ?? false;
@@ -1034,13 +1039,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     bool isFocused,
   ) {
     final keycap = _keycapStyle;
-    final elevation = keycap is FlatKeycap ? keycap.elevation : 1.0;
+    final elevation = keycap is FlatKeycap ? keycap.elevation : scaleFactor;
     if (isFocused) {
       return [
         BoxShadow(
           color: const Color(0xFF000000).withValues(alpha: 0.25),
-          blurRadius: elevation * 4 * scaleFactor,
-          offset: Offset(0, elevation * 2 * scaleFactor),
+          blurRadius: elevation * 4,
+          offset: Offset(0, elevation * 2),
           spreadRadius: 1 * scaleFactor,
         ),
       ];
@@ -1812,7 +1817,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           isHovered: isHovered,
           isFocused: _isVisuallyFocused,
           isMarked: mark != null,
-          scale: _isVisuallyFocused
+          focusScale: _isVisuallyFocused
               ? (_effectiveTheme.effectiveFocus.scale ?? 1)
               : 1,
         );
@@ -2115,6 +2120,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   @override
   Widget build(BuildContext context) {
+    _shownMark = _mark;
     final scope = _scope;
     final hasAlternates = widget.binding.alternates.isNotEmpty;
     final animationsDisabled = MediaQuery.disableAnimationsOf(context);
@@ -2235,6 +2241,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                           KeyboardRuntime.of(controller).tapBinding(key);
                         }
                         KeyboardRuntime.of(controller).releaseBinding(key);
+                        scope.feedback.perform(
+                          KeyboardFeedbackEvent(
+                            KeyboardFeedbackType.release,
+                            key: key,
+                          ),
+                        );
                       }
                       return KeyEventResult.handled;
                     }
@@ -2257,6 +2269,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                     _focusPressedKey = widget.binding;
                     _focusPressedController = _controller;
                     _runtime.pressBinding(widget.binding);
+                    scope.feedback.perform(
+                      KeyboardFeedbackEvent(
+                        KeyboardFeedbackType.press,
+                        key: widget.binding,
+                      ),
+                    );
                     return KeyEventResult.handled;
                   }
                 : _handleSelectFocusKey,
