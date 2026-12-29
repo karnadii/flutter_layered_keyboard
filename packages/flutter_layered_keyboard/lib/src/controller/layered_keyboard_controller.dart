@@ -519,6 +519,10 @@ final class KeyboardTextAttachment {
 
   final TextTarget _target;
   KeyboardLanguage? _language;
+
+  /// The language whose stages run, if any.
+  @internal
+  KeyboardLanguage? get language => _language;
   final void Function() _onDetach;
   bool _detached = false;
 

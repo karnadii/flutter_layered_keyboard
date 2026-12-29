@@ -289,12 +289,16 @@ void removeTargetWriteListener(TextTarget target, VoidCallback listener) =>
 @immutable
 final class TextTargetHints {
   /// Creates hints for a field.
+  ///
+  /// Without [isSuggestionEnabled], a field that forbids learning gets no
+  /// suggestions either.
   const TextTargetHints({
     this.inputType = TextInputType.text,
     this.isObscured = false,
     this.isLearningAllowed = true,
     this.isAutocorrectEnabled = true,
-  });
+    bool? isSuggestionEnabled,
+  }) : isSuggestionEnabled = isSuggestionEnabled ?? isLearningAllowed;
 
   /// The kind of content the field expects, such as a number or a password.
   final TextInputType inputType;
@@ -302,10 +306,11 @@ final class TextTargetHints {
   /// Whether the field hides its text.
   final bool isObscured;
 
-  /// Whether suggestions may learn from what is typed.
+  /// Whether suggestions may learn from what is typed, and whether it may be
+  /// kept.
   ///
-  /// False for obscured fields. A host should also set it to false for other
-  /// sensitive content.
+  /// False for obscured fields and while typing is private. A host should also
+  /// set it to false for other sensitive content.
   final bool isLearningAllowed;
 
   /// Whether the field wants its words corrected.
@@ -313,6 +318,13 @@ final class TextTargetHints {
   /// False turns off the double-space period in the input composer, as do
   /// [isObscured] and a non-prose [inputType].
   final bool isAutocorrectEnabled;
+
+  /// Whether the field wants suggestions, as `TextField.enableSuggestions`
+  /// says. Turn it off for user names, codes and licence keys.
+  ///
+  /// True together with [isLearningAllowed] false shows suggestions and teaches
+  /// them nothing, as in private mode.
+  final bool isSuggestionEnabled;
 
   /// A copy with the given fields replaced.
   ///
@@ -322,6 +334,7 @@ final class TextTargetHints {
     bool isObscured,
     bool isLearningAllowed,
     bool isAutocorrectEnabled,
+    bool isSuggestionEnabled,
   })
   get copyWith => _copyWith;
 
@@ -330,6 +343,7 @@ final class TextTargetHints {
     Object? isObscured = unset,
     Object? isLearningAllowed = unset,
     Object? isAutocorrectEnabled = unset,
+    Object? isSuggestionEnabled = unset,
   }) => TextTargetHints(
     inputType: given(inputType, this.inputType),
     isObscured: given(isObscured, this.isObscured),
@@ -338,6 +352,7 @@ final class TextTargetHints {
       isAutocorrectEnabled,
       this.isAutocorrectEnabled,
     ),
+    isSuggestionEnabled: given(isSuggestionEnabled, this.isSuggestionEnabled),
   );
 
   @override
@@ -346,7 +361,8 @@ final class TextTargetHints {
       other.inputType == inputType &&
       other.isObscured == isObscured &&
       other.isLearningAllowed == isLearningAllowed &&
-      other.isAutocorrectEnabled == isAutocorrectEnabled;
+      other.isAutocorrectEnabled == isAutocorrectEnabled &&
+      other.isSuggestionEnabled == isSuggestionEnabled;
 
   @override
   int get hashCode => Object.hash(
@@ -354,11 +370,13 @@ final class TextTargetHints {
     isObscured,
     isLearningAllowed,
     isAutocorrectEnabled,
+    isSuggestionEnabled,
   );
 
   @override
   String toString() =>
       'TextTargetHints(inputType: $inputType, '
       'isObscured: $isObscured, isLearningAllowed: $isLearningAllowed, '
-      'isAutocorrectEnabled: $isAutocorrectEnabled)';
+      'isAutocorrectEnabled: $isAutocorrectEnabled, '
+      'isSuggestionEnabled: $isSuggestionEnabled)';
 }

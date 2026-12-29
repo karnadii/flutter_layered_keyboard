@@ -26,6 +26,7 @@ import '../models/keyboard_action.dart';
 import '../models/keyboard_interaction.dart';
 import '../models/keymap.dart';
 import '../models/keyboard_output.dart';
+import '../models/keyboard_language.dart';
 import '../models/keyboard_strings.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_panel.dart';
@@ -184,8 +185,8 @@ final class LayeredKeyboard extends StatefulWidget {
   ///
   /// Suggestions are gated by [allowsSuggestions]: never queried, shown
   /// or learned where it says no. While the controller is private they
-  /// still appear, but picking one teaches the provider nothing. See
-  /// [SuggestionProvider].
+  /// still appear, [SuggestionQuery.isPrivate] says so, and the provider
+  /// isn't told what is typed or picked. See [SuggestionProvider].
   final SuggestionProvider? suggestionProvider;
 
   /// The field the suggestion strip reads and edits.
@@ -275,6 +276,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   bool _previousShouldDim = false;
   String? _previousTopPanelId;
   Keymap? _previousKeymap;
+  bool _previousIsPrivate = false;
   KeyboardTheme? _cachedScaledTheme;
   double? _cachedScaleFactor;
   KeyboardTheme? _cachedBaseTheme;
@@ -340,7 +342,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   TextTarget? _suggestionTarget;
   TextTarget? _watchedSuggestionTarget;
   StreamSubscription<TextEditingValue>? _suggestionChanges;
-  Locale? _suggestionLocale;
+  Locale? _appLocale;
   bool _suggestionRefreshScheduled = false;
 
   /// The word the keys are typing, offered to the provider when it ends.
@@ -416,8 +418,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       _animationController.value = widget.isVisible ? 1.0 : 0.0;
     }
     final locale = Localizations.maybeLocaleOf(context);
-    final localeChanged = locale != _suggestionLocale;
-    _suggestionLocale = locale;
+    final localeChanged = locale != _appLocale;
+    _appLocale = locale;
     _syncSuggestionProvider();
     _bindSuggestionTarget();
     if (localeChanged) _scheduleSuggestionRefresh();
@@ -429,6 +431,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _previousShouldDim = _runtime.shouldDim;
     _previousTopPanelId = widget.controller.panels.topPanelId;
     _previousKeymap = widget.controller.keymap;
+    _previousIsPrivate = widget.controller.isPrivate;
   }
 
   /// Tells the controller which panels this widget can show, so a
@@ -522,7 +525,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _keyPressOwner.dispose();
     _sensorPressOwner.dispose();
     _gridPointerPositions.clear();
-    _suggestionChanges?.cancel();
+    _stopWatchingSuggestionTarget();
     _suggestionSession?.dispose();
     for (final controller in _stripControllers.values) {
       controller.dispose();
@@ -587,6 +590,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     final closedPanelId = _previousTopPanelId;
     final panelChanged = c.panels.topPanelId != closedPanelId;
     if (panelChanged) _measureTopBar();
+    if (c.isPrivate != _previousIsPrivate) _scheduleSuggestionRefresh();
     if (layerChanged || keymapChanged || panelChanged) {
       _popupManagerKey.currentState?.dismissAll();
     }
@@ -754,9 +758,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     final value = target.value;
     if (_hasTypedSinceRefresh) {
       _hasTypedSinceRefresh = false;
-      _learn(target, _typedWord.typed(value, locale: _suggestionLocale));
+      _learn(target, _typedWord.typed(value, locale: _textLocale));
     }
-    _learn(target, _typedWord.end(value, locale: _suggestionLocale));
+    _learn(target, _typedWord.end(value, locale: _textLocale));
   }
 
   /// Offers [commit] to the provider, where [target] allows learning.
@@ -768,6 +772,14 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   }
 
   // Suggestions.
+
+  /// The locale of what is typed.
+  Locale? get _textLocale {
+    final language = _inputScope?.language ?? _runtime.attachedLanguage;
+    return language == null
+        ? _appLocale
+        : localeOfLanguage(language, _appLocale);
+  }
 
   void _syncSuggestionProvider() {
     final provider =
@@ -790,8 +802,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   void _bindSuggestionTarget() {
     final target = widget.suggestionTarget ?? _inputScope?.suggestionTarget;
     if (identical(target, _watchedSuggestionTarget)) return;
+    _stopWatchingSuggestionTarget();
     _watchedSuggestionTarget = target;
-    _suggestionChanges?.cancel();
     _suggestionChanges = null;
     _suggestionTarget = target;
     _typedWord.forget();
@@ -799,6 +811,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     // Never leave the old field's words over a new one, even for a frame.
     _suggestionSession?.update(null);
     if (target == null) return;
+    addTargetWriteListener(target, _scheduleSuggestionRefresh);
     _suggestionChanges = target.externalChanges.listen(
       (_) => _scheduleSuggestionRefresh(),
       onDone: () {
@@ -810,6 +823,14 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       },
     );
     _scheduleSuggestionRefresh();
+  }
+
+  void _stopWatchingSuggestionTarget() {
+    unawaited(_suggestionChanges?.cancel());
+    if (_watchedSuggestionTarget case final target?) {
+      removeTargetWriteListener(target, _scheduleSuggestionRefresh);
+    }
+    _watchedSuggestionTarget = null;
   }
 
   /// Reads the target after the current frame, when a key has already edited it.
@@ -840,11 +861,18 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     }
     final value = target.value;
     if (hasTyped) {
-      _learn(target, _typedWord.typed(value, locale: _suggestionLocale));
+      _learn(target, _typedWord.typed(value, locale: _textLocale));
     } else {
       _typedWord.moved(value);
     }
-    session.update(SuggestionQuery.forValue(value, locale: _suggestionLocale));
+    session.update(
+      SuggestionQuery.forValue(
+        value,
+        locale: _textLocale,
+        isPrivate:
+            widget.controller.isPrivate || !target.hints.isLearningAllowed,
+      ),
+    );
   }
 
   void _onSuggestionsChanged() {
@@ -862,18 +890,30 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     setState(() {});
   }
 
-  /// Replaces the current word with [suggestion] and a trailing space.
+  /// Replaces the word at the cursor with [suggestion], and puts the cursor
+  /// where the next word begins.
   void _selectSuggestion(Suggestion suggestion) {
     final target = _suggestionTarget;
     if (target == null) return;
     if (!allowsSuggestions(target.hints)) return;
     final value = target.value;
-    final range = SuggestionQuery.wordRange(value);
+    final range = SuggestionQuery.pickedRange(value);
     if (range.isCollapsed) return;
-    final insert = suggestion.text.endsWith(' ')
-        ? suggestion.text
-        : '${suggestion.text} ';
-    target.replaceRange(range, insert);
+    final rest = value.text.substring(range.end);
+    final isBeforeSpace = rest.startsWith(' ');
+    // Before a comma or a bracket the word takes no space.
+    final needsSpace =
+        !suggestion.text.endsWith(' ') &&
+        (rest.isEmpty || isBeforeSpace || rest.trimLeft().length < rest.length);
+    target.replaceRange(
+      // A space that is there already is written again, so the cursor ends up
+      // behind it.
+      TextRange(
+        start: range.start,
+        end: isBeforeSpace ? range.end + 1 : range.end,
+      ),
+      needsSpace ? '${suggestion.text} ' : suggestion.text,
+    );
     // The pick ends the word, so it is not learned again as a typed one.
     _typedWord.forget();
     _hasTypedSinceRefresh = false;
@@ -884,7 +924,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         word: suggestion.text,
         typedWord: typed == suggestion.text ? null : typed,
         textBefore: SuggestionQuery.textBefore(value.text, range.start),
-        locale: _suggestionLocale,
+        locale: _textLocale,
         isPicked: true,
       ),
     );

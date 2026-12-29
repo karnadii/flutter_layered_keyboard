@@ -183,6 +183,9 @@ class KeyboardRuntime {
   /// The attachment routing activations into a text target, if any.
   KeyboardTextAttachment? _textAttachment;
 
+  /// The language the attached text target is typed in, if the host gave one.
+  KeyboardLanguage? get attachedLanguage => _textAttachment?.language;
+
   /// Routes activation events through a composer into [target], and keeps
   /// automatic Shift in sync with it.
   ///

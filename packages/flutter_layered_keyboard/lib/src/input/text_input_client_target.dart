@@ -18,7 +18,8 @@ import 'text_target.dart';
 /// `LayeredKeyboardInput.maybeOf(context)?.textTarget`, and feeds it the
 /// changes made to the field outside the target.
 final class TextInputClientTarget with TextTarget {
-  /// Edits [client], whose configuration is [configuration].
+  /// Edits [client], whose configuration is [configuration]. [isPrivate] says
+  /// whether typing is private for another reason than that configuration.
   ///
   /// Only `LayeredKeyboardInput` may construct this: its writes go through
   /// [TextInput.updateEditingValue] to the current connection, so it is safe
@@ -28,11 +29,17 @@ final class TextInputClientTarget with TextTarget {
   factory TextInputClientTarget.internal({
     required TextInputClient client,
     required TextInputConfiguration configuration,
-  }) => TextInputClientTarget._(client: client, configuration: configuration);
+    bool Function()? isPrivate,
+  }) => TextInputClientTarget._(
+    client: client,
+    configuration: configuration,
+    isPrivate: isPrivate,
+  );
 
   TextInputClientTarget._({
     required TextInputClient client,
     required TextInputConfiguration configuration,
+    this._isPrivate,
   }) : _client = client,
        _lastSeen = client.currentTextEditingValue ?? TextEditingValue.empty {
     _configuration = configuration;
@@ -40,6 +47,7 @@ final class TextInputClientTarget with TextTarget {
   }
 
   final TextInputClient _client;
+  final bool Function()? _isPrivate;
   late TextInputConfiguration _configuration;
   late final StreamController<TextEditingValue> _changes;
 
@@ -64,8 +72,13 @@ final class TextInputClientTarget with TextTarget {
   TextTargetHints get hints => TextTargetHints(
     inputType: _configuration.inputType,
     isObscured: _configuration.obscureText,
-    isLearningAllowed: TextInputClientTarget.isLearningAllowed(_configuration),
+    isLearningAllowed:
+        TextInputClientTarget.isLearningAllowed(_configuration) &&
+        !(_isPrivate?.call() ?? false),
     isAutocorrectEnabled: _configuration.autocorrect,
+    isSuggestionEnabled:
+        _configuration.enableSuggestions &&
+        TextInputClientTarget.isLearningAllowed(_configuration),
   );
 
   @override

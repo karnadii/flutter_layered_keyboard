@@ -181,7 +181,8 @@ final class LayeredKeyboardInput extends StatefulWidget {
   ///
   /// Suggestions are gated by [allowsSuggestions]: never queried, shown
   /// or learned where it says no. While the controller is private they
-  /// still appear, but picking one teaches the provider nothing.
+  /// still appear, [SuggestionQuery.isPrivate] says so, and the provider
+  /// isn't told what is typed or picked.
   final SuggestionProvider? suggestionProvider;
 
   /// How the keyboard looks for every field. Null keeps the platform
@@ -490,6 +491,13 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     }
     return KeyboardLanguage.usEnglish;
   }
+
+  /// Whether the host said which language is typed. Without a word from it the
+  /// US English keys serve text in the app's language.
+  bool get _hasChosenLanguage =>
+      _options?.language != null ||
+      widget.language != null ||
+      widget.languages != null;
 
   /// Recomputes the active language; returns whether it changed.
   ///
@@ -809,6 +817,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     final target = TextInputClientTarget.internal(
       client: client,
       configuration: _effectiveConfiguration(configuration),
+      isPrivate: () => controller.isPrivate || (_options?.isPrivate ?? false),
     );
     addTargetWriteListener(target, _onTargetWrite);
     _setClientTarget(target);
@@ -1533,6 +1542,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         suggestionProvider: widget.suggestionProvider,
         suggestionTarget: _textTarget.value,
         strings: _resolveStrings(),
+        language: _hasChosenLanguage ? _activeLanguage : null,
         iconResolver: _options?.iconResolver,
         bodyUnits: switch (widget.sizing) {
           UnitKeyboardSizing _ => null,

@@ -362,6 +362,40 @@ Iterable<String> _accentsOf(LetterKey key) => key.alternates.where(
   (alternate) => RegExp(r'^\p{L}$', unicode: true).hasMatch(alternate),
 );
 
+/// The locale of text typed in [language]: the first of its tags, or
+/// [appLocale] when that is a locale of the same language and script, since it
+/// also knows the country.
+Locale localeOfLanguage(KeyboardLanguage language, Locale? appLocale) {
+  final tag = language.locales.isEmpty ? language.id : language.locales.first;
+  final parts = tag.trim().split(RegExp('[-_]'));
+  String? script;
+  String? country;
+  for (final part in parts.skip(1)) {
+    // What follows a single letter is private to whoever made the tag.
+    if (part.length == 1) break;
+    if (script == null && country == null && _scriptTag.hasMatch(part)) {
+      script = part[0].toUpperCase() + part.substring(1).toLowerCase();
+    } else if (country == null && _countryTag.hasMatch(part)) {
+      country = part.toUpperCase();
+    }
+  }
+  final code = parts.first.toLowerCase();
+  if (appLocale != null &&
+      appLocale.languageCode == code &&
+      (country == null || country == appLocale.countryCode) &&
+      (script == null || script == appLocale.scriptCode)) {
+    return appLocale;
+  }
+  return Locale.fromSubtags(
+    languageCode: code.isEmpty ? 'und' : code,
+    scriptCode: script,
+    countryCode: country,
+  );
+}
+
+final RegExp _scriptTag = RegExp(r'^[A-Za-z]{4}$');
+final RegExp _countryTag = RegExp(r'^(?:[A-Za-z]{2}|[0-9]{3})$');
+
 /// The languages a host offers, in picker order.
 ///
 /// The registry is immutable: [languages] holds what it was created with,

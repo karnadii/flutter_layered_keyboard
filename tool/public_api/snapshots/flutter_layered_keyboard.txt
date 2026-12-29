@@ -2394,12 +2394,13 @@ abstract base mixin class SuggestionProvider
   void learn(SuggestionCommit commit)
 
 final class SuggestionQuery
-  SuggestionQuery Function({Locale? locale, String textBeforeCursor, String word}) get copyWith
-  const new({Locale? locale, required String textBeforeCursor, required String word})
+  SuggestionQuery Function({bool isPrivate, Locale? locale, String textBeforeCursor, String word}) get copyWith
+  const new({Locale? locale, bool isPrivate = false, required String textBeforeCursor, required String word})
   final Locale? locale
   final String textBeforeCursor
   final String word
-  static SuggestionQuery? forValue(TextEditingValue value, {Locale? locale})
+  final bool isPrivate
+  static SuggestionQuery? forValue(TextEditingValue value, {Locale? locale, bool isPrivate = false})
   static TextRange wordRange(TextEditingValue value)
   static const int maxTextBeforeCursorLength
 
@@ -2490,12 +2491,13 @@ abstract base mixin class TextTarget
   void setComposing(String text)
 
 final class TextTargetHints
-  TextTargetHints Function({TextInputType inputType, bool isAutocorrectEnabled, bool isLearningAllowed, bool isObscured}) get copyWith
-  const new({TextInputType inputType = TextInputType.text, bool isAutocorrectEnabled = true, bool isLearningAllowed = true, bool isObscured = false})
+  TextTargetHints Function({TextInputType inputType, bool isAutocorrectEnabled, bool isLearningAllowed, bool isObscured, bool isSuggestionEnabled}) get copyWith
+  const new({TextInputType inputType = TextInputType.text, bool isAutocorrectEnabled = true, bool isLearningAllowed = true, bool isObscured = false, bool? isSuggestionEnabled})
   final TextInputType inputType
   final bool isAutocorrectEnabled
   final bool isLearningAllowed
   final bool isObscured
+  final bool isSuggestionEnabled
 
 final class TouchpadBinding extends SensorBinding
   Iterable<KeyboardAction> get actions
