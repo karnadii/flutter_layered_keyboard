@@ -211,13 +211,32 @@ void main() {
         rig.controller.setShift(true);
         rig.down();
         expect(rig.controller.isShifted, isFalse);
-        rig.controller.keymap = _keymap(morph);
+        rig.runtime.cancelBehaviorPress(morph);
         expect(rig.controller.isShifted, isTrue, reason: 'restored by cancel');
 
         rig.up();
         expect(rig.count(LayeredKeyboardEventType.keyDown), 1);
         expect(rig.count(LayeredKeyboardEventType.keyUp), 1);
       });
+    });
+
+    test('another keymap mid-press resets the modifier with the others', () {
+      final morph = KeyBinding.behavior(_morph(), label: '/');
+      final rig = _Rig(
+        LayeredKeyboardController(keymap: _keymap(morph)),
+        morph,
+      );
+      addTearDown(rig.controller.dispose);
+
+      rig.controller.setShift(true);
+      rig.down();
+      rig.controller.keymap = _keymap(morph);
+      expect(rig.controller.isShifted, isFalse);
+      expect(rig.controller.activeModifiers, isEmpty);
+
+      rig.up();
+      expect(rig.count(LayeredKeyboardEventType.keyDown), 1);
+      expect(rig.count(LayeredKeyboardEventType.keyUp), 1);
     });
 
     test('a morphed modifier is held and released with the key', () {

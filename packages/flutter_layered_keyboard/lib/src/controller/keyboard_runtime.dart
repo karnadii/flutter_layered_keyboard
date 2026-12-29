@@ -60,7 +60,7 @@ class KeyboardRuntime {
   KeyboardRuntime(
     this._controller, {
     required KeyboardPanelController panels,
-    required this._notify,
+    required this._notifyListeners,
     required Keymap keymap,
     required DeviceOutput? deviceOutput,
     required KeyboardOutput? output,
@@ -127,8 +127,39 @@ class KeyboardRuntime {
   /// The panels of the controller: the stack itself lives there.
   final KeyboardPanelController _panels;
 
-  /// Tells the controller to notify its listeners.
-  final void Function() _notify;
+  /// Tells the controller to notify its listeners. Call [_notify] instead.
+  final void Function() _notifyListeners;
+
+  /// How many [_notifyOnce] calls are running, and whether one of them has
+  /// something to tell.
+  int _notifyHolds = 0;
+  bool _hasHeldNotification = false;
+
+  /// Tells the controller's listeners that something changed, unless it is
+  /// disposed or [_notifyOnce] waits to tell them.
+  void _notify() {
+    if (isDisposed) return;
+    if (_notifyHolds > 0) {
+      _hasHeldNotification = true;
+      return;
+    }
+    _notifyListeners();
+  }
+
+  /// Runs [body] and tells the listeners once, at the end, so none of them sees
+  /// a half-made change.
+  void _notifyOnce(void Function() body) {
+    _notifyHolds++;
+    try {
+      body();
+    } finally {
+      _notifyHolds--;
+      if (_notifyHolds == 0 && _hasHeldNotification) {
+        _hasHeldNotification = false;
+        _notify();
+      }
+    }
+  }
 
   /// Whether the controller was disposed or is being disposed.
   bool get isDisposed => _disposed || _isDisposing;
@@ -180,6 +211,7 @@ class KeyboardRuntime {
       target: target,
     );
     var detached = false;
+    StreamSubscription<TextEditingValue>? externalChanges;
     late final KeyboardTextAttachment attachment;
     void onActivation(LayeredKeyboardEvent event) {
       if (_disposed || detached) return;
@@ -216,6 +248,7 @@ class KeyboardRuntime {
       onDetach: () {
         if (detached) return;
         detached = true;
+        unawaited(externalChanges?.cancel());
         removeActivationListener(onActivation);
         pipeline.replaceLanguageStages(const [], target: target);
         if (ownedComposer) pipeline.dispose();
@@ -226,11 +259,29 @@ class KeyboardRuntime {
     );
     _textAttachment = attachment;
     addActivationListener(onActivation);
-    if (capitalization != TextCapitalization.none && !_isCapsLocked) {
-      setShift(
-        shouldCapitalizeAt(target.value, capitalization),
-        isAutomatic: true,
-      );
+    if (capitalization != TextCapitalization.none) {
+      if (!_isCapsLocked) {
+        setShift(
+          shouldCapitalizeAt(target.value, capitalization),
+          isAutomatic: true,
+        );
+      }
+      // What the app does to the field, such as clearing it, and a moved
+      // cursor. The user's own Shift and Caps Lock stay.
+      externalChanges = target.externalChanges.listen((_) {
+        if (_disposed ||
+            detached ||
+            target.isDisposed ||
+            _redirectedTextTarget != null ||
+            _isCapsLocked ||
+            (_isShifted && !_isShiftAutomatic)) {
+          return;
+        }
+        setShift(
+          shouldCapitalizeAt(target.value, capitalization),
+          isAutomatic: true,
+        );
+      });
     }
     return attachment;
   }
@@ -241,6 +292,10 @@ class KeyboardRuntime {
   /// The panels controller calls it after every stack change through its
   /// public methods; the keyboard's own taps clear the redirect themselves.
   void handlePanelStackChanged() => _clearRedirect();
+
+  /// Tells the controller's listeners about a stack change that the panels
+  /// controller made.
+  void notifyPanelsChanged() => _notify();
 
   /// Clears the text target a panel redirected the keys to, if any.
   void _clearRedirect() {
@@ -655,7 +710,7 @@ class KeyboardRuntime {
   bool get shouldLatchModifiers => _shouldLatchModifiers;
 
   set shouldLatchModifiers(bool value) {
-    if (_shouldLatchModifiers == value) return;
+    if (_disposed || _shouldLatchModifiers == value) return;
     _shouldLatchModifiers = value;
     _notify();
   }
@@ -668,7 +723,7 @@ class KeyboardRuntime {
       _shouldReturnToDefaultLayerOnSpace;
 
   set shouldReturnToDefaultLayerOnSpace(bool value) {
-    if (_shouldReturnToDefaultLayerOnSpace == value) return;
+    if (_disposed || _shouldReturnToDefaultLayerOnSpace == value) return;
     _shouldReturnToDefaultLayerOnSpace = value;
     _notify();
   }
@@ -744,9 +799,7 @@ class KeyboardRuntime {
   /// Reports [event] to the sensor event listeners.
   void emitSensorEvent(SensorEvent event) {
     if (_disposed) return;
-    for (final listener in List.of(_sensorEventListeners)) {
-      listener(event);
-    }
+    _callListeners(_sensorEventListeners, event);
   }
 
   /// What the sensor [sensorId] does on the active layers.
@@ -984,7 +1037,7 @@ class KeyboardRuntime {
 
   /// Turns the user's private switch on or off.
   set isPrivateModeOn(bool value) {
-    if (_isPrivateModeOn == value) return;
+    if (_disposed || _isPrivateModeOn == value) return;
     _isPrivateModeOn = value;
     _notify();
   }
@@ -1020,6 +1073,7 @@ class KeyboardRuntime {
   KeyboardOutput get output => _output;
 
   set output(KeyboardOutput value) {
+    if (_disposed) return;
     if (value != KeyboardOutput.textInput && _deviceOutput == null) {
       throw StateError(
         'KeyboardOutput.${value.name} needs a DeviceOutput. '
@@ -1489,15 +1543,34 @@ class KeyboardRuntime {
       time: _now(),
     );
 
-    for (final listener in List.of(_keyEventListeners)) {
-      listener(event);
-    }
-    if (event.isActivation) {
-      for (final listener in List.of(_activationListeners)) {
+    _callListeners(_keyEventListeners, event);
+    if (event.isActivation) _callListeners(_activationListeners, event);
+  }
+
+  /// Calls [listeners] with [event], as a [ChangeNotifier] calls its own: one
+  /// that throws is reported and stops neither the others nor the key, and one
+  /// that was removed meanwhile, also by [dispose], isn't called.
+  void _callListeners<T>(List<ValueChanged<T>> listeners, T event) {
+    for (final listener in List.of(listeners)) {
+      if (!listeners.contains(listener)) continue;
+      try {
         listener(event);
+      } catch (error, stack) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'flutter_layered_keyboard',
+            context: ErrorDescription('while telling a listener about $T'),
+          ),
+        );
       }
     }
   }
+
+  /// What [setShift] was last asked for since a tap told its listeners, also
+  /// when Shift was like that already.
+  ({bool value, bool isAutomatic})? _shiftRequest;
 
   /// Turns Shift on or off. Turning it on turns Caps Lock off.
   ///
@@ -1506,6 +1579,7 @@ class KeyboardRuntime {
   /// turned on.
   void setShift(bool value, {bool isAutomatic = false}) {
     if (_disposed) return;
+    _shiftRequest = (value: value, isAutomatic: isAutomatic);
     if (_heldShift case final held? when isAutomatic && held.isApplied) {
       held.automaticShift = value;
       return;
@@ -1668,6 +1742,7 @@ class KeyboardRuntime {
     KeyAlternate? alternate,
     KeyboardAction? actionOverride,
   }) {
+    if (_disposed) return;
     if (_heldShift case final held? when held.isApplied) {
       // It was held for other keys, so its lift is no tap.
       if (identical(held.key, key)) return;
@@ -1871,6 +1946,8 @@ class KeyboardRuntime {
         ? effectiveAction
         : null;
 
+    final outerShiftRequest = _shiftRequest;
+    _shiftRequest = null;
     _emitEvent(
       LayeredKeyboardEventType.keyTap,
       key,
@@ -1882,6 +1959,9 @@ class KeyboardRuntime {
       modifiers: Set.unmodifiable(preEmitModifiers),
       layerName: emitLayerName,
     );
+    if (_disposed) return;
+    final shiftRequest = _shiftRequest;
+    _shiftRequest = shiftRequest ?? outerShiftRequest;
 
     final isTextKey =
         effectiveAction is CharacterAction ||
@@ -1919,6 +1999,14 @@ class KeyboardRuntime {
       );
     }
     _consumeOneShots(preEmitOneShots, effectiveAction);
+    // This key spent its Shift, and a listener wants one for the next.
+    if (shiftRequest != null &&
+        shiftRequest.value &&
+        !_isShifted &&
+        !_isCapsLocked) {
+      _isShifted = true;
+      _isShiftAutomatic = shiftRequest.isAutomatic;
+    }
 
     // Auto-pop one-shot sticky layer after a real key action (only if the
     // listener didn't explicitly switch sticky layers during dispatch).
@@ -1933,6 +2021,10 @@ class KeyboardRuntime {
 
     _syncShiftModifier();
     final currentLayersNow = activeLayerNames;
+    final havePanelsChanged = !const ListEquality<String>().equals(
+      initialPanels,
+      _panels.stack,
+    );
     final stateChanged =
         !const ListEquality<String>().equals(
           initialActiveLayers,
@@ -1944,7 +2036,8 @@ class KeyboardRuntime {
           initialModifiers,
           _activeModifiers,
         ) ||
-        !const ListEquality<String>().equals(initialPanels, _panels.stack);
+        havePanelsChanged;
+    if (havePanelsChanged) _panels.emitChange();
     if (stateChanged) _notify();
   }
 
@@ -3102,22 +3195,30 @@ class KeyboardRuntime {
     value.validate();
     _validateDeviceActions(value, _deviceOutput);
     _validateDeviceSensors(value, _deviceOutput);
-    // Combos of the old keymap end before its layers go away: buffered keys
-    // are dropped as if never pressed, and a held combo gets its release.
-    _comboEngine.reset();
-    releaseAllKeys();
-    if (_disposed) return;
+    _notifyOnce(() {
+      // What the old keymap started ends while its layers are still there:
+      // buffered combo keys are dropped as if never pressed, and a held combo
+      // gets its release.
+      _comboEngine.reset();
+      releaseAllKeys();
+      if (!_disposed) _cancelAllBehaviorPresses();
+      if (!_disposed) _changeKeymap(value);
+    });
+  }
+
+  void _changeKeymap(Keymap value) {
     _keymap = value;
     _baseLayerName = value.defaultLayerName;
     _toggledLayers.clear();
     _stickyLayer = null;
     _momentaryStack.clear();
+    _invalidateLayerCache();
     _heldModifiers.clear();
     _heldShift = null;
     // A panel belongs to the keyboard it was opened on: another keymap may not
     // have the layers or keys it was built for, so it closes instead of
     // silently staying open.
-    if (_panels.clearSilent()) _panels.emitChange();
+    final havePanelsChanged = _panels.clearSilent();
     _clearRedirect();
     _isShifted = false;
     _isShiftAutomatic = false;
@@ -3140,9 +3241,9 @@ class KeyboardRuntime {
     _shiftLongPressTimer = null;
     _focusedBinding = null;
     _virtualFocusSlotId = null;
+    // Listeners hear about it from here on, when all of it is new.
     _virtualFocusChanges.value = null;
-    _cancelAllBehaviorPresses();
-    _invalidateLayerCache();
+    if (havePanelsChanged) _panels.emitChange();
     _notify();
   }
 
