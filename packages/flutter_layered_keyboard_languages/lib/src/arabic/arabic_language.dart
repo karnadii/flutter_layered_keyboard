@@ -13,7 +13,6 @@ final KeyboardLanguage arabicLanguage = KeyboardLanguage(
   locales: const ['ar'],
   direction: TextDirection.rtl,
   alphabet: 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةؤئءآأإى',
-  accents: arabicAccents,
   letters: arabicKeymap,
   strings: arabicStrings,
 );

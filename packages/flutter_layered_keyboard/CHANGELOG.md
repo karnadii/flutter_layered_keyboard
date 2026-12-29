@@ -208,6 +208,17 @@ Breaking changes since 0.7.0-dev.1, with what to do about each:
 - **`backSemanticLabel` of `SuggestionStrip` and `KeyboardPanelHeader` may be
   null,** which takes `KeyboardStrings.back`.
 
+- **A language tag that names a script answers only a locale of that script.**
+  `jv-Java` no longer answers `jv-ID` or `jv-Latn-ID`, and `zh-Hans` no longer
+  answers `zh`. List the other tags too where a language should answer them:
+  `locales: ['zh-Hans', 'zh-CN', 'zh']`. A second layout takes the tags of its
+  language: `id: 'fr-bepo', locales: ['fr']`. And `pt` comes before `pt-BR` for
+  a phone in `pt-PT`.
+
+- **`KeyboardLanguage.accents` is gone.** Nothing read it, and it couldn't hold a
+  letter of two characters. The long presses are in
+  `KeyboardLanguage.letters.rows`.
+
 Added and fixed:
 
 - A finger that drifts while it stays on its key still types. It typed nothing
@@ -260,6 +271,10 @@ Added and fixed:
   for the key spacing take what fits, like rectangular ones.
 - `KeyboardLayer.semanticLabel` is what screen readers call a layer. They read
   out its `name`, such as "num_sym".
+- `ß` becomes `ẞ` under Shift on every platform. A browser typed `SS`.
+- `KeyboardLanguage.resolvedTextKeymap` builds the letters once, and two
+  registries with the same languages are equal, so making one in `build` no
+  longer attaches the field again.
 - A label builder or a press preview of your own finds
   `LayeredKeyboardScope.of(context)` in a popup too, with your theme extensions.
   It threw there. Popups also take the font of the text around the keyboard.

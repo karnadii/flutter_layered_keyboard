@@ -11,7 +11,6 @@ final KeyboardLanguage ukrainianLanguage = KeyboardLanguage(
   nativeName: 'Українська',
   locales: const ['uk'],
   alphabet: 'абвгґдеєжзиіїйклмнопрстуфхцчшщьюя',
-  accents: ukrainianAccents,
   letters: ukrainianKeymap,
   strings: ukrainianStrings,
 );

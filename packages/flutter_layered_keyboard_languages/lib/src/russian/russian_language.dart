@@ -11,7 +11,6 @@ final KeyboardLanguage russianLanguage = KeyboardLanguage(
   nativeName: 'Русский',
   locales: const ['ru'],
   alphabet: 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя',
-  accents: russianAccents,
   letters: russianKeymap,
   strings: russianStrings,
 );

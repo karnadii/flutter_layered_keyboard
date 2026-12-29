@@ -11,7 +11,6 @@ final KeyboardLanguage greekLanguage = KeyboardLanguage(
   nativeName: 'Ελληνικά',
   locales: const ['el'],
   alphabet: 'αβγδεζηθικλμνξοπρστυφχψως',
-  accents: greekAccents,
   letters: greekKeymap,
   strings: greekStrings,
 );

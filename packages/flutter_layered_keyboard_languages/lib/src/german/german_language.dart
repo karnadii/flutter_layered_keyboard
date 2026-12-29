@@ -13,7 +13,6 @@ final KeyboardLanguage germanLanguage = KeyboardLanguage(
   nativeName: 'Deutsch',
   locales: const ['de'],
   alphabet: 'abcdefghijklmnopqrstuvwxyzäöüß',
-  accents: germanAccents,
   letters: germanKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),

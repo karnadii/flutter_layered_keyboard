@@ -16,7 +16,6 @@ final KeyboardLanguage filipinoLanguage = KeyboardLanguage(
   nativeName: 'Filipino',
   locales: const ['fil', 'tl'],
   alphabet: 'abcdefghijklmnñopqrstuvwxyz',
-  accents: filipinoAccents,
   letters: filipinoKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),

@@ -13,7 +13,6 @@ final KeyboardLanguage portugueseLanguage = KeyboardLanguage(
   nativeName: 'Português',
   locales: const ['pt'],
   alphabet: 'abcdefghijklmnopqrstuvwxyzç',
-  accents: portugueseAccents,
   letters: portugueseKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),

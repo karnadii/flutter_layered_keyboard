@@ -1,5 +1,6 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/models/key_alternate.dart';
+import 'package:flutter_layered_keyboard/src/models/text_case.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -69,5 +70,13 @@ void main() {
         '.com',
       );
     });
+  });
+
+  test('a letter becomes one letter, on the web too', () {
+    expect(upperCaseSingleGrapheme('ß'), 'ẞ');
+    expect(upperCaseSingleGrapheme('ΐ'), 'ΐ');
+    expect(upperCaseSingleGrapheme('é'), 'É');
+    expect(upperCaseSingleGrapheme('e\u0301'), 'E\u0301');
+    expect(upperCaseSingleGrapheme('.com'), '.com');
   });
 }

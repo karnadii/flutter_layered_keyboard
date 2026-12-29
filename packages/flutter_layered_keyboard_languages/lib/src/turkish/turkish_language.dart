@@ -14,7 +14,6 @@ final KeyboardLanguage turkishLanguage = KeyboardLanguage(
   nativeName: 'Türkçe',
   locales: const ['tr'],
   alphabet: 'abcçdefgğhıijklmnoöprsştuüvyz',
-  accents: turkishAccents,
   letters: turkishKeymap,
   emailKeymap: EmailKeymap.from(_textKeymap),
   urlKeymap: UrlKeymap.from(_textKeymap),

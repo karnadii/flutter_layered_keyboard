@@ -13,7 +13,6 @@ final KeyboardLanguage urduLanguage = KeyboardLanguage(
   locales: const ['ur'],
   direction: TextDirection.rtl,
   alphabet: 'ابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہھیےآءؤئۂۃۓ',
-  accents: urduAccents,
   letters: urduKeymap,
   strings: urduStrings,
 );
